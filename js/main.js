@@ -25,6 +25,7 @@
   let missionKills = 0;
   let waveNumber = 0;
   let waveRespawnAt = 0;
+  let resumeWaveRegroup = false;
   const missionTitle = document.querySelector(".objective-card strong");
   const missionDetail = document.querySelector(".objective-card>span:last-of-type");
   const missionList = [
@@ -232,6 +233,9 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
+  const industrialDrop = nearestOpenGround(1500, 900, player.r);
+  missionList[2].x = industrialDrop.x;
+  missionList[2].y = industrialDrop.y;
   patrolPoints.forEach(route=>route.forEach((p,i)=>{
     const safe=nearestOpenGround(p.x,p.y,15);
     route[i]={x:safe.x,y:safe.y};
@@ -261,24 +265,30 @@
   }
   function saveGame() {
     try {
-      localStorage.setItem("chaosCityAlpha01", JSON.stringify({ x: player.x, y: player.y, objectiveDone, missionIndex, missionKills, waveNumber }));
+      const snapshot = { version:2, x:player.x, y:player.y, objectiveDone, missionIndex, missionKills, waveNumber, waveRespawnPending:waveRespawnAt>0 };
+      localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
   }
   function loadGame() {
     try {
       const data = JSON.parse(localStorage.getItem("chaosCityAlpha01") || "null");
-      if (data && Number.isFinite(data.x) && Number.isFinite(data.y)) {
-        player.x = clamp(data.x, 20, WORLD.w - 20);
-        player.y = clamp(data.y, 20, WORLD.h - 20);
-        objectiveDone = !!data.objectiveDone;
-        missionIndex=Number.isInteger(data.missionIndex)?clamp(data.missionIndex,0,missionList.length):0;
-        missionKills=Number.isFinite(data.missionKills)?Math.max(0,data.missionKills):0;
-        waveNumber=Number.isFinite(data.waveNumber)?Math.max(0,data.waveNumber):0;
-      }
+      if (!data || typeof data !== "object") return;
+      if (Number.isFinite(data.x)) player.x = clamp(data.x, 20, WORLD.w - 20);
+      if (Number.isFinite(data.y)) player.y = clamp(data.y, 20, WORLD.h - 20);
+      objectiveDone = !!data.objectiveDone;
+      // Older saves only stored objectiveDone. Preserve players who had already
+      // completed the opening contact objective before missionIndex was added.
+      missionIndex = Number.isInteger(data.missionIndex)
+        ? clamp(data.missionIndex, 0, missionList.length)
+        : (objectiveDone ? 1 : 0);
+      missionKills = Number.isFinite(data.missionKills) ? Math.max(0, data.missionKills) : 0;
+      waveNumber = Number.isFinite(data.waveNumber) ? Math.max(0, data.waveNumber) : 0;
+      resumeWaveRegroup = !!data.waveRespawnPending;
     } catch (_) {}
   }
   loadGame();
+  if (resumeWaveRegroup) waveRespawnAt = performance.now() + 25000;
   function renderMission(){
     const m=missionList[missionIndex];
     if(!m){missionTitle.textContent="OPERATION COMPLETE";missionDetail.textContent="The city is quiet. More contracts coming soon.";objectiveCard.classList.remove("objective-complete-hidden");progressEl.style.width="100%";return;}
@@ -296,13 +306,13 @@
   }
   function missionKill(){
     const m=missionList[missionIndex];if(!m)return;
-    if(m.kind==="kills"){missionKills++;renderMission();if(missionKills>=m.goal)completeMission();}
+    if(m.kind==="kills"){missionKills++;renderMission();if(missionKills>=m.goal)completeMission();else saveGame();}
     if(m.kind==="waves"){
       missionKills++;
       if(enemies.every(e=>e.health<=0)){
         waveNumber++;
         if(waveNumber>=m.goal)completeMission();
-        else{waveRespawnAt=performance.now()+25000;showToast("WAVE "+waveNumber+" CLEARED — REGROUP 25 SECONDS");renderMission();}
+        else{waveRespawnAt=performance.now()+25000;showToast("WAVE "+waveNumber+" CLEARED — REGROUP 25 SECONDS");renderMission();saveGame();}
       }
     }
   }
@@ -351,7 +361,7 @@
     if(activeMission && activeMission.kind==="waves" && waveRespawnAt>0 && performance.now()>=waveRespawnAt){
       const dead=enemies.filter(e=>e.health<=0);
       dead.slice(0,3).forEach((e,i)=>{const safe=nearestOpenGround(clamp(player.x+360+i*65,20,WORLD.w-20),clamp(player.y+220,20,WORLD.h-20),e.r);e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.respawnAt=0;});
-      waveRespawnAt=0;showToast("WAVE "+(waveNumber+1)+" — HOSTILES INBOUND");
+      waveRespawnAt=0;showToast("WAVE "+(waveNumber+1)+" — HOSTILES INBOUND");saveGame();
     }
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
   }
