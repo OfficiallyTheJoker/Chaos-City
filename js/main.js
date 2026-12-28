@@ -323,7 +323,7 @@
     const finished=missionList[missionIndex];
     if(!finished)return;
     showToast(finished.title+" — CONTRACT COMPLETE");
-    if(missionIndex===2 && !specialUnlocked){specialUnlocked=true;specialReadyAt=0;showToast("PACKAGE RECOVERED — CHATTERING TEETH UNLOCKED");}
+    if(missionIndex===2 && !specialUnlocked){specialUnlocked=true;specialReadyAt=0;updateSpecialButton();showToast("PACKAGE RECOVERED — CHATTERING TEETH UNLOCKED");}
     missionIndex++;missionKills=0;waveNumber=0;waveRespawnAt=0;objectiveDone=missionIndex>0;
     renderMission();saveGame();
   }
@@ -526,7 +526,8 @@
 
   function updateSpecialButton(){
     const btn=document.getElementById("special-btn");if(!btn)return;
-    if(!specialUnlocked){btn.textContent="TEETH LOCKED";btn.disabled=true;btn.title="Recover the Industrial Zone package to unlock";return;}
+    btn.style.display=specialUnlocked?"":"none";
+    if(!specialUnlocked){btn.disabled=true;return;}
     const left=Math.max(0,specialReadyAt-Date.now());
     btn.disabled=left>0;
     btn.textContent=left>0?"TEETH "+Math.ceil(left/60000)+"M":"DROP TEETH [G]";
