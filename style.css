@@ -192,3 +192,13 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
     right:12px !important;bottom:16px !important;
   }
 }
+
+
+/* Destructive save-reset action: deliberately distinct from Resume. */
+.reset-save-btn{
+  display:block;width:100%;margin-top:12px;padding:12px 14px;
+  border:1px solid #f04444;background:#241015;color:#ff8b94;
+  font-size:10px;font-weight:900;letter-spacing:1.2px;cursor:pointer;
+}
+.reset-save-btn:active{background:#40151d}
+.reset-warning{margin:10px 0 0!important;font-size:10px!important;color:#e58b91!important}
