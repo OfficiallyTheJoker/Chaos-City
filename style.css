@@ -126,3 +126,29 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
  .touch-action.dodge{right:72px;bottom:8px;width:44px;height:44px}
  .touch-action.interact{right:74px;bottom:58px;width:44px;height:44px}
 }
+
+/* Combat controls: deliberately separated touch targets on narrow screens. */
+@media(max-width:700px){
+  .mobile-controls{height:150px;bottom:max(12px, env(safe-area-inset-bottom));}
+  .mobile-controls .touch-action{
+    width:54px;height:54px;min-width:54px;min-height:54px;
+    margin:0;transform:none;
+  }
+  .mobile-controls .touch-action.attack{
+    right:14px !important;bottom:112px !important;
+    width:56px;height:56px;
+  }
+  .mobile-controls .touch-action.dodge{
+    right:14px !important;bottom:48px !important;
+    width:48px;height:48px;
+  }
+  .mobile-controls .touch-action.interact{
+    right:76px !important;bottom:48px !important;
+    width:48px;height:48px;
+  }
+}
+@media(max-width:380px){
+  .mobile-controls .touch-action.attack{right:10px !important;bottom:112px !important;width:52px;height:52px}
+  .mobile-controls .touch-action.dodge{right:10px !important;bottom:50px !important;width:44px;height:44px}
+  .mobile-controls .touch-action.interact{right:66px !important;bottom:50px !important;width:44px;height:44px}
+}
