@@ -167,10 +167,42 @@
     }
   }
   function makeBuilding(x, y, w, h, id) {
-    const colors = ["#21192a", "#1b2029", "#251b30", "#1a2427"];
-    return { x, y, w, h, color: colors[id % colors.length], neon: id % 3 ? "#8529cf" : "#39d353", label: ["HOTEL", "ARCADE", "GARAGE", "MARKET", "CLUB"][id % 5] };
+    const styles = [
+      { color:"#21192a", roof:"#383044", neon:"#8529cf", label:"HOTEL", type:"tower" },
+      { color:"#1b2029", roof:"#343d4b", neon:"#39d353", label:"ARCADE", type:"glass" },
+      { color:"#251b30", roof:"#40304b", neon:"#f04444", label:"GARAGE", type:"industrial" },
+      { color:"#1a2427", roof:"#30423e", neon:"#39d353", label:"MARKET", type:"shop" },
+      { color:"#211b29", roof:"#3d2d4b", neon:"#d56cff", label:"CLUB", type:"club" }
+    ];
+    return { x,y,w,h,id,...styles[id%styles.length] };
   }
   buildCity();
+
+  // Buildings stay sealed during this alpha. Enemy spawns and patrol nodes
+  // are snapped to open streets/sidewalks after the city geometry is generated.
+  function openGround(x,y,r=15) {
+    return x>=r && y>=r && x<=WORLD.w-r && y<=WORLD.h-r &&
+      !buildings.some(b=>circleRect(x,y,r,b));
+  }
+  function nearestOpenGround(x,y,r=15) {
+    if(openGround(x,y,r)) return {x,y};
+    for(let radius=18;radius<=260;radius+=12){
+      for(let a=0;a<Math.PI*2;a+=Math.PI/12){
+        const px=clamp(x+Math.cos(a)*radius,r,WORLD.w-r);
+        const py=clamp(y+Math.sin(a)*radius,r,WORLD.h-r);
+        if(openGround(px,py,r)) return {x:px,y:py};
+      }
+    }
+    return {x:WORLD.road/2+12,y:WORLD.road/2+12};
+  }
+  patrolPoints.forEach(route=>route.forEach((p,i)=>{
+    const safe=nearestOpenGround(p.x,p.y,15);
+    route[i]={x:safe.x,y:safe.y};
+  }));
+  enemies.forEach(e=>{
+    const safe=nearestOpenGround(e.route[0].x,e.route[0].y,e.r);
+    e.x=safe.x;e.y=safe.y;e.index=1;
+  });
 
   function resize() {
     const rect = viewport.getBoundingClientRect();
@@ -271,24 +303,43 @@
       else { ctx.fillStyle = "#153326"; ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#39d35355"; ctx.stroke(); }
     });
     buildings.forEach(b => {
-      ctx.fillStyle = "#07080b66"; ctx.fillRect(b.x + 9, b.y + 10, b.w, b.h);
-      ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.strokeStyle = "#a45bd066"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
-      ctx.fillStyle = "#ffffff08"; ctx.fillRect(b.x + 8, b.y + 8, b.w - 16, b.h - 16);
-      ctx.fillStyle = b.neon; ctx.shadowColor = b.neon; ctx.shadowBlur = 12; ctx.fillRect(b.x + b.w * .2, b.y + 5, b.w * .6, 3); ctx.shadowBlur = 0;
-      ctx.fillStyle = "#d6c8df"; ctx.font = "bold 10px Inter"; ctx.textAlign = "center"; ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
-      // rooftop vents, skylights and illuminated window rows
-      ctx.fillStyle = "#353541"; ctx.fillRect(b.x + 15, b.y + 18, 24, 16); ctx.fillRect(b.x + b.w - 43, b.y + b.h - 34, 28, 18);
-      ctx.fillStyle = "#8b78a0"; ctx.globalAlpha=.55;
-      for(let wx=b.x+12;wx<b.x+b.w-10;wx+=22){
-        for(let wy=b.y+42;wy<b.y+b.h-12;wy+=24){
-          ctx.fillStyle=seeded(Math.floor(wx+wy))>.42?b.neon:"#687080";
-          ctx.fillRect(wx,wy,8,5);
+      // Raised footprint, roof deck and detailed facade.
+      ctx.fillStyle="#05060a99";ctx.fillRect(b.x+12,b.y+14,b.w,b.h);
+      ctx.fillStyle="#0b0c12";ctx.fillRect(b.x-4,b.y-4,b.w+8,b.h+8);
+      ctx.fillStyle=b.roof;ctx.fillRect(b.x-1,b.y-1,b.w+2,b.h+2);
+      ctx.fillStyle=b.color;ctx.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);
+      ctx.strokeStyle=b.neon+"99";ctx.lineWidth=2;ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4);
+      // Rooftop machinery and service hatches.
+      ctx.fillStyle="#10131c";ctx.fillRect(b.x+13,b.y+14,Math.max(24,b.w*.28),18);
+      ctx.strokeStyle="#77809488";ctx.lineWidth=1;ctx.strokeRect(b.x+13,b.y+14,Math.max(24,b.w*.28),18);
+      ctx.fillStyle="#596273";ctx.fillRect(b.x+18,b.y+19,Math.max(14,b.w*.28-10),3);
+      ctx.fillStyle="#151923";ctx.fillRect(b.x+b.w-38,b.y+b.h-34,25,19);
+      ctx.strokeStyle="#a9b3c555";ctx.strokeRect(b.x+b.w-38,b.y+b.h-34,25,19);
+      // Repeating illuminated windows and structural ribs.
+      for(let wx=b.x+12;wx<b.x+b.w-10;wx+=20){
+        ctx.fillStyle="#090d16";ctx.fillRect(wx,b.y+43,11,b.h-58);
+        for(let wy=b.y+48;wy<b.y+b.h-18;wy+=23){
+          ctx.fillStyle=seeded(Math.floor(wx*3+wy+b.id))>.38?b.neon:"#647080";
+          ctx.globalAlpha=seeded(Math.floor(wx+wy))>.5?.82:.28;
+          ctx.fillRect(wx+2,wy,7,7);
         }
+        ctx.globalAlpha=1;
+        ctx.strokeStyle="#ffffff18";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(wx-2,b.y+38);ctx.lineTo(wx-2,b.y+b.h-9);ctx.stroke();
       }
-      ctx.globalAlpha=1;
-      ctx.fillStyle="#090a10";ctx.fillRect(b.x+b.w*.42,b.y+b.h-15,b.w*.16,10);
-      ctx.fillStyle=b.neon;ctx.globalAlpha=.7;ctx.fillRect(b.x+b.w*.42,b.y+b.h-16,b.w*.16,2);ctx.globalAlpha=1;
+      // Large rooftop sign and sealed entrance.
+      ctx.fillStyle="#080910";ctx.fillRect(b.x+b.w*.18,b.y+b.h*.42,b.w*.64,22);
+      ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.strokeRect(b.x+b.w*.18,b.y+b.h*.42,b.w*.64,22);
+      ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=10;
+      ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,b.y+b.h*.42+15);ctx.shadowBlur=0;
+      ctx.fillStyle="#090a10";ctx.fillRect(b.x+b.w*.39,b.y+b.h-17,b.w*.22,12);
+      ctx.fillStyle="#f04444";ctx.fillRect(b.x+b.w*.39,b.y+b.h-18,b.w*.22,2);
+      ctx.fillStyle="#f7a0a5";ctx.font="bold 6px Inter";ctx.fillText("LOCKED",b.x+b.w/2,b.y+b.h-22);
+      // Four glowing corner beacons.
+      [[b.x+5,b.y+5],[b.x+b.w-5,b.y+5],[b.x+5,b.y+b.h-5],[b.x+b.w-5,b.y+b.h-5]].forEach(([px,py])=>{
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;ctx.fillRect(px-2,py-2,4,4);
+      });
+      ctx.shadowBlur=0;
     });
     // Enemies and combat effects
     drawCombat(ctx);
