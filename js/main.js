@@ -250,6 +250,11 @@
     if (x < player.r || y < player.r || x > WORLD.w - player.r || y > WORLD.h - player.r) return true;
     return buildings.some(b => circleRect(x, y, player.r, b));
   }
+  // If a saved position overlaps a newly sealed building, relocate to the nearest street.
+  if (blocked(player.x,player.y)) {
+    const safe=nearestOpenGround(player.x,player.y,player.r);
+    player.x=safe.x;player.y=safe.y;
+  }
   function update(dt) {
     if (paused) return;
     updateCombat(dt);
