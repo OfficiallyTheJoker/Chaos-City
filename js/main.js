@@ -30,7 +30,7 @@
   const missionList = [
     {title:"MAKE YOUR MARK",detail:"Meet the contact in the Carnival District.",kind:"reach",x:2040,y:1430},
     {title:"WAREHOUSE SWEEP",detail:"Clear the warehouse patrol. Neutralize 5 hostiles.",kind:"kills",goal:5},
-    {title:"RECOVER THE DROP",detail:"Reach the marked drop point in the Industrial Zone.",kind:"reach",x:1440,y:840},
+    {title:"RECOVER THE DROP",detail:"Reach the marked drop point at the Industrial Zone street junction.",kind:"reach",x:1500,y:900},
     {title:"HOLD THE BLOCK",detail:"Survive and clear 3 enemy waves. Each wave regroups before reinforcements arrive.",kind:"waves",goal:3},
     {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown.",kind:"reach",x:660,y:540},
     {title:"NIGHT SHIFT",detail:"Break the nearby patrol network. Neutralize 6 hostiles.",kind:"kills",goal:6},
@@ -39,7 +39,7 @@
     {title:"CLEAN THE ROUTE",detail:"Neutralize 5 remaining hostiles along the extraction route.",kind:"kills",goal:5},
     {title:"FINAL EXTRACTION",detail:"Reach the extraction point in the Outskirts to finish the operation.",kind:"reach",x:300,y:1500}
   ];
-  const missionMarkers = [{x:1440,y:840},{x:660,y:540},{x:300,y:1500}];
+  const missionMarkers = [{x:1500,y:900},{x:660,y:540},{x:300,y:1500}];
   let resettingSave = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
@@ -432,7 +432,7 @@
       ctx.strokeStyle = "#39d353"; ctx.shadowColor = "#39d353"; ctx.shadowBlur = 20; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, 22 * pulse, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(34, 0); ctx.moveTo(0, -34); ctx.lineTo(0, 34); ctx.stroke();
-      ctx.fillStyle="#39d353";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText(missionIndex===0?"CONTACT":"OBJECTIVE",0,-43);
+      ctx.fillStyle="#39d353";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText(missionIndex===0?"CONTACT":missionIndex===2?"DROP":"OBJECTIVE",0,-43);
       ctx.restore();
     }
     // Animated original player sprite, isolated from game logic.
