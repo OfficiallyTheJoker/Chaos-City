@@ -15,7 +15,7 @@
         <span class="brand-mark">✦</span>
         <span><strong>CHAOS CITY</strong><small>THE LAST LAUGH</small></span>
       </a>
-      <div class="build-tag">ALPHA <b>0.1</b></div>
+      <div class="build-tag">ALPHA <b>0.2</b></div>
       <button id="pause-btn" class="icon-btn" aria-label="Pause game">Ⅱ</button>
     </header>
 
@@ -27,6 +27,7 @@
           <strong id="district">THE OUTSKIRTS</strong>
           <span class="status-line"><i></i> CITY SIGNAL ONLINE</span>
         </div>
+        <div class="hud-card combat-card"><span class="eyebrow">THREAT LEVEL</span><strong id="threat-level">CLEAR</strong><span id="enemy-count">NO HOSTILES NEARBY</span></div>
         <div class="hud-card objective-card">
           <span class="eyebrow">ACTIVE OBJECTIVE</span>
           <strong>MAKE YOUR MARK</strong>
@@ -47,13 +48,15 @@
         <div class="stick-zone" id="stick-zone"><div class="stick" id="stick"></div></div>
         <button id="run-btn" class="touch-action">RUN</button>
         <button id="interact-btn" class="touch-action interact">INTERACT</button>
+        <button id="attack-btn" class="touch-action attack">ATTACK</button>
+        <button id="dodge-btn" class="touch-action dodge">DODGE</button>
       </div>
       <div class="map-frame"><canvas id="minimap" width="150" height="150"></canvas><span>LOCAL GRID</span></div>
     </section>
 
     <footer class="bottom-bar">
-      <div class="player-stats"><span class="stat-label">HEALTH</span><div class="health-track"><i></i></div><span class="stat-value">100</span></div>
-      <div class="controls-hint"><kbd>WASD</kbd> MOVE <kbd>SHIFT</kbd> RUN <kbd>E</kbd> INTERACT <kbd>ESC</kbd> PAUSE</div>
+      <div class="player-stats"><span class="stat-label">HEALTH</span><div class="health-track"><i id="health-fill"></i></div><span class="stat-value" id="health-value">100</span></div>
+      <div class="controls-hint"><kbd>WASD</kbd> MOVE <kbd>SHIFT</kbd> RUN <kbd>SPACE</kbd> ATTACK <kbd>F</kbd> DODGE <kbd>E</kbd> INTERACT <kbd>ESC</kbd> PAUSE</div>
       <div class="save-state" id="save-state"><i></i> LOCAL SAVE READY</div>
     </footer>
   </main>
