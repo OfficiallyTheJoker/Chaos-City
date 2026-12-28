@@ -21,6 +21,21 @@
   const props = [];
   let width = 800, height = 600, dpr = 1, last = 0, paused = false, toastTimer = 0;
   let objectiveDone = false;
+  let missionIndex = 0;
+  let missionKills = 0;
+  let waveNumber = 0;
+  let waveRespawnAt = 0;
+  const missionTitle = document.querySelector(".objective-card strong");
+  const missionDetail = document.querySelector(".objective-card>span:last-of-type");
+  const missionList = [
+    {title:"MAKE YOUR MARK",detail:"Meet the contact in the Carnival District.",kind:"reach",x:2040,y:1430},
+    {title:"WAREHOUSE SWEEP",detail:"Neutralize 3 hostiles around the warehouse blocks.",kind:"kills",goal:3},
+    {title:"RECOVER THE DROP",detail:"Reach the marked drop point in the Industrial Zone.",kind:"reach",x:1440,y:840},
+    {title:"HOLD THE BLOCK",detail:"Clear 2 controlled enemy waves. Reinforcements arrive after a regroup.",kind:"waves",goal:2},
+    {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown and secure the area.",kind:"reach",x:660,y:540},
+    {title:"FINAL EXTRACTION",detail:"Reach the extraction point in the Outskirts to finish the operation.",kind:"reach",x:300,y:1500}
+  ];
+  const missionMarkers = [{x:1440,y:840},{x:660,y:540},{x:300,y:1500}];
   let resettingSave = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
@@ -39,7 +54,8 @@
   ];
   patrolPoints.forEach((route,i)=>enemies.push({
     x:route[0].x,y:route[0].y,r:13,health:60,maxHealth:60,route,index:1,
-    state:"patrol",facing:0,speed:68,alert:0,attackCooldown:0,hitFlash:0,id:i
+    state:"patrol",facing:0,speed:68,alert:0,attackCooldown:0,hitFlash:0,id:i,
+    homeX:route[0].x,homeY:route[0].y,respawnAt:0
   }));
   const healthFill=document.getElementById("health-fill");
   const healthValue=document.getElementById("health-value");
@@ -76,7 +92,7 @@
       if(dist<reach+e.r&&Math.abs(diff)<arc){
         e.health=Math.max(0,e.health-35);e.hitFlash=.18;e.state="chase";e.alert=5;
         const push=18/(dist||1);e.x+=dx*push;e.y+=dy*push;hits++;
-        if(e.health<=0){combat.defeated++;showToast("HOSTILE NEUTRALIZED");}
+        if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;missionKill();showToast("HOSTILE NEUTRALIZED");}
       }
     });
     if(!hits)showToast("SWING — NO TARGET IN RANGE");
@@ -95,7 +111,15 @@
     combat.attackCooldown=Math.max(0,combat.attackCooldown-dt);
     combat.attackFlash=Math.max(0,combat.attackFlash-dt);
     enemies.forEach(e=>{
-      if(e.health<=0)return;
+      if(e.health<=0){
+        if(e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<5){
+          const angle=rand(0,Math.PI*2),dist=rand(360,520);
+          const safe=nearestOpenGround(clamp(player.x+Math.cos(angle)*dist,20,WORLD.w-20),clamp(player.y+Math.sin(angle)*dist,20,WORLD.h-20),e.r);
+          e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.attackCooldown=0;e.respawnAt=0;
+          showToast("PATROL REINFORCEMENTS ENTERED THE DISTRICT");
+        }
+        return;
+      }
       e.attackCooldown=Math.max(0,e.attackCooldown-dt);
       e.hitFlash=Math.max(0,e.hitFlash-dt);
       const dist=Math.hypot(player.x-e.x,player.y-e.y);
@@ -232,7 +256,7 @@
   }
   function saveGame() {
     try {
-      localStorage.setItem("chaosCityAlpha01", JSON.stringify({ x: player.x, y: player.y, objectiveDone }));
+      localStorage.setItem("chaosCityAlpha01", JSON.stringify({ x: player.x, y: player.y, objectiveDone, missionIndex, missionKills, waveNumber }));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
   }
@@ -243,12 +267,41 @@
         player.x = clamp(data.x, 20, WORLD.w - 20);
         player.y = clamp(data.y, 20, WORLD.h - 20);
         objectiveDone = !!data.objectiveDone;
+        missionIndex=Number.isInteger(data.missionIndex)?clamp(data.missionIndex,0,missionList.length):0;
+        missionKills=Number.isFinite(data.missionKills)?Math.max(0,data.missionKills):0;
+        waveNumber=Number.isFinite(data.waveNumber)?Math.max(0,data.waveNumber):0;
       }
     } catch (_) {}
   }
   loadGame();
-  // Completed directives stay cleared after reload because objectiveDone is saved locally.
-  if (objectiveDone) objectiveCard.classList.add("objective-complete-hidden");
+  function renderMission(){
+    const m=missionList[missionIndex];
+    if(!m){missionTitle.textContent="OPERATION COMPLETE";missionDetail.textContent="The city is quiet. More contracts coming soon.";objectiveCard.classList.remove("objective-complete-hidden");progressEl.style.width="100%";return;}
+    objectiveCard.classList.remove("objective-complete-hidden");
+    missionTitle.textContent=m.title;
+    missionDetail.textContent=m.kind==="kills" ? m.detail+" ("+missionKills+"/"+m.goal+")" : m.kind==="waves" ? m.detail+" ("+waveNumber+"/"+m.goal+")" : m.detail;
+    progressEl.style.width=(m.kind==="kills"?missionKills/m.goal:m.kind==="waves"?waveNumber/m.goal:0)*100+"%";
+  }
+  function completeMission(){
+    const finished=missionList[missionIndex];
+    if(!finished)return;
+    showToast(finished.title+" — CONTRACT COMPLETE");
+    missionIndex++;missionKills=0;waveNumber=0;waveRespawnAt=0;objectiveDone=missionIndex>0;
+    renderMission();saveGame();
+  }
+  function missionKill(){
+    const m=missionList[missionIndex];if(!m)return;
+    if(m.kind==="kills"){missionKills++;renderMission();if(missionKills>=m.goal)completeMission();}
+    if(m.kind==="waves"){
+      missionKills++;
+      if(enemies.every(e=>e.health<=0)){
+        waveNumber++;
+        if(waveNumber>=m.goal)completeMission();
+        else{waveRespawnAt=performance.now()+25000;showToast("WAVE "+waveNumber+" CLEARED — REGROUP 25 SECONDS");renderMission();}
+      }
+    }
+  }
+  renderMission();
 
   function circleRect(cx, cy, r, b) {
     const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
@@ -285,8 +338,15 @@
     }
     camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
     camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
-    if (!objectiveDone && Math.hypot(player.x - contact.x, player.y - contact.y) < 65) {
-      objectiveDone = true; progressEl.style.width = "100%"; objectiveCard.classList.add("objective-complete-hidden"); showToast("CONTACT FOUND — OBJECTIVE COMPLETE"); saveGame();
+    const activeMission=missionList[missionIndex];
+    if(activeMission && activeMission.kind==="reach" && Math.hypot(player.x-activeMission.x,player.y-activeMission.y)<68){
+      if(missionIndex===0)showToast("CONTACT FOUND — CONTRACT ACCEPTED");
+      completeMission();
+    }
+    if(activeMission && activeMission.kind==="waves" && waveRespawnAt>0 && performance.now()>=waveRespawnAt){
+      const dead=enemies.filter(e=>e.health<=0);
+      dead.slice(0,3).forEach((e,i)=>{const safe=nearestOpenGround(clamp(player.x+360+i*65,20,WORLD.w-20),clamp(player.y+220,20,WORLD.h-20),e.r);e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.respawnAt=0;});
+      waveRespawnAt=0;showToast("WAVE "+(waveNumber+1)+" — HOSTILES INBOUND");
     }
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
   }
@@ -359,14 +419,15 @@
     });
     // Enemies and combat effects
     drawCombat(ctx);
-    // Contact marker
-    if (!objectiveDone) {
-      const pulse = 1 + Math.sin(performance.now() / 250) * .16;
-      ctx.save(); ctx.translate(contact.x, contact.y);
+    // Active mission destination marker
+    const activeMission=missionList[missionIndex];
+    if(activeMission && activeMission.kind==="reach"){
+      const pulse=1+Math.sin(performance.now()/250)*.16;
+      ctx.save();ctx.translate(activeMission.x,activeMission.y);
       ctx.strokeStyle = "#39d353"; ctx.shadowColor = "#39d353"; ctx.shadowBlur = 20; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, 22 * pulse, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(34, 0); ctx.moveTo(0, -34); ctx.lineTo(0, 34); ctx.stroke();
-      ctx.fillStyle = "#39d353"; ctx.font = "bold 10px Inter"; ctx.textAlign = "center"; ctx.fillText("CONTACT", 0, -43);
+      ctx.fillStyle="#39d353";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText(missionIndex===0?"CONTACT":"OBJECTIVE",0,-43);
       ctx.restore();
     }
     // Animated original player sprite, isolated from game logic.
@@ -394,10 +455,10 @@
   requestAnimationFrame(frame);
 
   function interact() {
-    if (!objectiveDone && Math.hypot(player.x - contact.x, player.y - contact.y) < 105) {
-      objectiveDone = true; progressEl.style.width = "100%"; objectiveCard.classList.add("objective-complete-hidden"); showToast("CONTACT FOUND — OBJECTIVE COMPLETE"); saveGame();
-    } else if (!objectiveDone) showToast("NO CONTACT IN RANGE — FOLLOW THE GREEN MARKER");
-    else showToast("OBJECTIVE COMPLETE — MORE CHAOS COMING SOON");
+    const m=missionList[missionIndex];
+    if(m && m.kind==="reach" && Math.hypot(player.x-m.x,player.y-m.y)<105){completeMission();}
+    else if(m)showToast(m.kind==="kills"?"CONTRACT: NEUTRALIZE "+m.goal+" HOSTILES":m.kind==="waves"?"CONTRACT: CLEAR "+m.goal+" ENEMY WAVES":"NO OBJECTIVE IN RANGE — FOLLOW THE GREEN MARKER");
+    else showToast("OPERATION COMPLETE — MORE CONTRACTS COMING SOON");
   }
   function togglePause(force) {
     paused = typeof force === "boolean" ? force : !paused;
@@ -444,9 +505,9 @@
   function releaseStick() { joystick.active = false; joystick.pointer = null; joystick.x = 0; joystick.y = 0; stick.style.transform = "translate(0,0)"; }
   zone.addEventListener("pointerup", releaseStick); zone.addEventListener("pointercancel", releaseStick);
 
-  if (objectiveDone) progressEl.style.width = "100%";
+  renderMission();
   updateHealthUI();
-  showToast("WELCOME TO CHAOS CITY — FIND THE GREEN CONTACT");
+  showToast("WELCOME TO CHAOS CITY — YOUR FIRST CONTRACT IS LIVE");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
 })();
