@@ -223,6 +223,7 @@
   function update(dt) {
     if (paused) return;
     updateCombat(dt);
+    if (combat.gameOver) return;
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
     dx += joystick.x; dy += joystick.y;
