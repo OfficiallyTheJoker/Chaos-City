@@ -26,21 +26,27 @@
   let waveNumber = 0;
   let waveRespawnAt = 0;
   let resumeWaveRegroup = false;
+  let specialUnlocked = false;
+  let specialReadyAt = 0;
+  const chatteringTeeth = [];
+  const toothBursts = [];
+  const healthDrops = [];
+  let nextHealthSpawnAt = 0;
   const missionTitle = document.querySelector(".objective-card strong");
   const missionDetail = document.querySelector(".objective-card>span:last-of-type");
   const missionList = [
     {title:"MAKE YOUR MARK",detail:"Meet the contact in the Carnival District.",kind:"reach",x:2040,y:1430},
-    {title:"WAREHOUSE SWEEP",detail:"Clear the warehouse patrol. Neutralize 5 hostiles.",kind:"kills",goal:5},
+    {title:"WAREHOUSE SWEEP",detail:"Clear the warehouse patrol. Neutralize 5 hostiles.",kind:"kills",goal:5,x:1200,y:780},
     {title:"RECOVER THE DROP",detail:"Reach the marked drop point at the Industrial Zone street junction.",kind:"reach",x:1500,y:900},
-    {title:"HOLD THE BLOCK",detail:"Survive and clear 3 enemy waves. Each wave regroups before reinforcements arrive.",kind:"waves",goal:3},
+    {title:"HOLD THE BLOCK",detail:"Survive and clear 3 enemy waves. Each wave regroups before reinforcements arrive.",kind:"waves",goal:3,x:1140,y:780},
     {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown.",kind:"reach",x:660,y:540},
-    {title:"NIGHT SHIFT",detail:"Break the nearby patrol network. Neutralize 6 hostiles.",kind:"kills",goal:6},
+    {title:"NIGHT SHIFT",detail:"Break the nearby patrol network. Neutralize 6 hostiles.",kind:"kills",goal:6,x:1740,y:1160},
     {title:"SAFEHOUSE RUN",detail:"Reach the marked safehouse in the Outskirts.",kind:"reach",x:360,y:1440},
-    {title:"BACK ALLEY AMBUSH",detail:"Clear 2 controlled enemy waves without letting the district overwhelm you.",kind:"waves",goal:2},
-    {title:"CLEAN THE ROUTE",detail:"Neutralize 5 remaining hostiles along the extraction route.",kind:"kills",goal:5},
+    {title:"BACK ALLEY AMBUSH",detail:"Clear 2 controlled enemy waves without letting the district overwhelm you.",kind:"waves",goal:2,x:480,y:1080},
+    {title:"CLEAN THE ROUTE",detail:"Neutralize 5 remaining hostiles along the extraction route.",kind:"kills",goal:5,x:1500,y:360},
     {title:"FINAL EXTRACTION",detail:"Reach the extraction point in the Outskirts to finish the operation.",kind:"reach",x:300,y:1500}
   ];
-  const missionMarkers = [{x:1500,y:900},{x:660,y:540},{x:300,y:1500}];
+  const missionMarkers = [];
   let resettingSave = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
@@ -84,6 +90,11 @@
     if(combat.health<=0){combat.gameOver=true;showToast("YOU'RE DOWN — RELOAD TO RESTART FROM YOUR LAST SAVE");}
     updateHealthUI();
   }
+  function damageEnemy(e,amount){
+    if(!e||e.health<=0)return;
+    e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
+    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;missionKill();}
+  }
   function attack(){
     if(paused||combat.gameOver||combat.attackCooldown>0)return;
     combat.attackCooldown=.42;combat.attackFlash=.18;
@@ -95,9 +106,9 @@
       const angle=Math.atan2(dy,dx);
       let diff=Math.atan2(Math.sin(angle-player.direction),Math.cos(angle-player.direction));
       if(dist<reach+e.r&&Math.abs(diff)<arc){
-        e.health=Math.max(0,e.health-35);e.hitFlash=.18;e.state="chase";e.alert=5;
+        damageEnemy(e,35);e.state="chase";e.alert=5;
         const push=18/(dist||1);e.x+=dx*push;e.y+=dy*push;hits++;
-        if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;missionKill();showToast("HOSTILE NEUTRALIZED");}
+        if(e.health<=0)showToast("HOSTILE NEUTRALIZED");
       }
     });
     if(!hits)showToast("SWING — NO TARGET IN RANGE");
@@ -128,6 +139,9 @@
       }
       e.attackCooldown=Math.max(0,e.attackCooldown-dt);
       e.hitFlash=Math.max(0,e.hitFlash-dt);
+      if(e.burnUntil && performance.now()<e.burnUntil && performance.now()>=e.burnNextAt){
+        e.burnNextAt=performance.now()+500;damageEnemy(e,5);
+      }
       const dist=Math.hypot(player.x-e.x,player.y-e.y);
       if(dist<245){e.state="chase";e.alert=4.5;}
       else if(e.state==="chase"||e.state==="attack"){
@@ -236,6 +250,11 @@
   const industrialDrop = nearestOpenGround(1500, 900, player.r);
   missionList[2].x = industrialDrop.x;
   missionList[2].y = industrialDrop.y;
+  missionList.forEach(m=>{
+    if(Number.isFinite(m.x)&&Number.isFinite(m.y)){
+      const safe=nearestOpenGround(m.x,m.y,player.r);m.x=safe.x;m.y=safe.y;
+    }
+  });
   patrolPoints.forEach(route=>route.forEach((p,i)=>{
     const safe=nearestOpenGround(p.x,p.y,15);
     route[i]={x:safe.x,y:safe.y};
@@ -265,7 +284,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = { version:2, x:player.x, y:player.y, objectiveDone, missionIndex, missionKills, waveNumber, waveRespawnPending:waveRespawnAt>0 };
+      const snapshot = { version:3, x:player.x, y:player.y, objectiveDone, missionIndex, missionKills, waveNumber, waveRespawnPending:waveRespawnAt>0, specialUnlocked, specialReadyAt };
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -285,6 +304,8 @@
       missionKills = Number.isFinite(data.missionKills) ? Math.max(0, data.missionKills) : 0;
       waveNumber = Number.isFinite(data.waveNumber) ? Math.max(0, data.waveNumber) : 0;
       resumeWaveRegroup = !!data.waveRespawnPending;
+      specialUnlocked = !!data.specialUnlocked;
+      specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
     } catch (_) {}
   }
   loadGame();
@@ -296,11 +317,13 @@
     missionTitle.textContent=m.title;
     missionDetail.textContent=m.kind==="kills" ? m.detail+" ("+missionKills+"/"+m.goal+")" : m.kind==="waves" ? m.detail+" ("+waveNumber+"/"+m.goal+")" : m.detail;
     progressEl.style.width=(m.kind==="kills"?missionKills/m.goal:m.kind==="waves"?waveNumber/m.goal:0)*100+"%";
+    updateSpecialButton();
   }
   function completeMission(){
     const finished=missionList[missionIndex];
     if(!finished)return;
     showToast(finished.title+" — CONTRACT COMPLETE");
+    if(missionIndex===2 && !specialUnlocked){specialUnlocked=true;specialReadyAt=0;showToast("PACKAGE RECOVERED — CHATTERING TEETH UNLOCKED");}
     missionIndex++;missionKills=0;waveNumber=0;waveRespawnAt=0;objectiveDone=missionIndex>0;
     renderMission();saveGame();
   }
@@ -334,6 +357,8 @@
   function update(dt) {
     if (paused) return;
     updateCombat(dt);
+    updateChatteringTeeth(dt);
+    updateHealthDrops();
     if (combat.gameOver) return;
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
@@ -434,33 +459,57 @@
     });
     // Enemies and combat effects
     drawCombat(ctx);
-    // Active mission destination marker
+    // Active mission destination marker for both travel and combat contracts.
     const activeMission=missionList[missionIndex];
-    if(activeMission && activeMission.kind==="reach"){
+    if(activeMission && Number.isFinite(activeMission.x)){
       const pulse=1+Math.sin(performance.now()/250)*.16;
       ctx.save();ctx.translate(activeMission.x,activeMission.y);
-      ctx.strokeStyle = "#39d353"; ctx.shadowColor = "#39d353"; ctx.shadowBlur = 20; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 22 * pulse, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(34, 0); ctx.moveTo(0, -34); ctx.lineTo(0, 34); ctx.stroke();
-      ctx.fillStyle="#39d353";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText(missionIndex===0?"CONTACT":missionIndex===2?"DROP":"OBJECTIVE",0,-43);
+      ctx.strokeStyle="#39d353";ctx.shadowColor="#39d353";ctx.shadowBlur=20;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,0,22*pulse,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(34,0);ctx.moveTo(0,-34);ctx.lineTo(0,34);ctx.stroke();
+      ctx.fillStyle="#39d353";ctx.font="bold 10px Inter";ctx.textAlign="center";
+      ctx.fillText(missionIndex===0?"CONTACT":missionIndex===2?"DROP":activeMission.kind==="reach"?"OBJECTIVE":"MISSION AREA",0,-43);
       ctx.restore();
     }
+    healthDrops.forEach(p=>{
+      ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor="#39dfff";ctx.shadowBlur=15;
+      ctx.fillStyle="#123a48";ctx.strokeStyle="#55e8ff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(0,0,10+Math.sin(performance.now()/180)*1.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#d8fbff";ctx.font="bold 12px Inter";ctx.textAlign="center";ctx.fillText("+",0,4);ctx.restore();
+    });
+    chatteringTeeth.forEach(t=>{
+      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(performance.now()/90);
+      ctx.shadowColor="#ff4fa3";ctx.shadowBlur=14;ctx.fillStyle="#f5e8d8";ctx.strokeStyle="#ff4fa3";ctx.lineWidth=2;
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*13,Math.sin(a)*13);ctx.lineTo(Math.cos(a+.22)*5,Math.sin(a+.22)*5);ctx.lineTo(Math.cos(a+.44)*13,Math.sin(a+.44)*13);ctx.closePath();ctx.fill();ctx.stroke();}
+      ctx.restore();
+    });
+    toothBursts.forEach(b=>{
+      const age=(performance.now()-b.at)/350;ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle="#ff7b28";ctx.shadowColor="#ff3b18";ctx.shadowBlur=25;ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(b.x,b.y,18+age*75,0,Math.PI*2);ctx.stroke();ctx.restore();
+    });
     // Animated original player sprite, isolated from game logic.
     if(window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
     ctx.restore();
   }
 
   function drawMiniMap() {
-    const w = mini.width, h = mini.height; mctx.fillStyle = "#0b1013"; mctx.fillRect(0, 0, w, h);
-    const sx = w / WORLD.w, sy = h / WORLD.h;
-    mctx.fillStyle = "#252630";
-    for (let x = 0; x <= WORLD.w; x += WORLD.block) mctx.fillRect((x - WORLD.road / 2) * sx, 0, WORLD.road * sx, h);
-    for (let y = 0; y <= WORLD.h; y += WORLD.block) mctx.fillRect(0, (y - WORLD.road / 2) * sy, w, WORLD.road * sy);
-    mctx.fillStyle = "#6a4a79";
-    buildings.forEach(b => mctx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy));
-    if (!objectiveDone) { mctx.fillStyle = "#39d353"; mctx.beginPath(); mctx.arc(contact.x * sx, contact.y * sy, 3, 0, Math.PI * 2); mctx.fill(); }
-    mctx.strokeStyle = "#39d353"; mctx.lineWidth = 1; mctx.strokeRect(camera.x * sx, camera.y * sy, width * sx, height * sy);
-    mctx.fillStyle = "#fff"; mctx.beginPath(); mctx.arc(player.x * sx, player.y * sy, 3, 0, Math.PI * 2); mctx.fill();
+    const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
+    const sx=w/WORLD.w,sy=h/WORLD.h;
+    mctx.fillStyle="#252630";
+    for(let x=0;x<=WORLD.w;x+=WORLD.block)mctx.fillRect((x-WORLD.road/2)*sx,0,WORLD.road*sx,h);
+    for(let y=0;y<=WORLD.h;y+=WORLD.block)mctx.fillRect(0,(y-WORLD.road/2)*sy,w,WORLD.road*sy);
+    mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
+    const m=missionList[missionIndex];
+    if(m&&Number.isFinite(m.x)){
+      const mx=m.x*sx,my=m.y*sy;
+      mctx.save();mctx.strokeStyle="#39d353";mctx.fillStyle="#39d353";mctx.lineWidth=2;
+      mctx.beginPath();mctx.arc(mx,my,5,0,Math.PI*2);mctx.fill();
+      mctx.beginPath();mctx.moveTo(mx,my-9);mctx.lineTo(mx-5,my-3);mctx.lineTo(mx+5,my-3);mctx.closePath();mctx.fill();
+      mctx.restore();
+    }
+    healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
+    mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
+    mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,3,0,Math.PI*2);mctx.fill();
   }
 
   function frame(time) {
@@ -469,6 +518,64 @@
   }
   requestAnimationFrame(frame);
 
+  function updateSpecialButton(){
+    const btn=document.getElementById("special-btn");if(!btn)return;
+    if(!specialUnlocked){btn.textContent="TEETH LOCKED";btn.disabled=true;btn.title="Recover the Industrial Zone package to unlock";return;}
+    const left=Math.max(0,specialReadyAt-Date.now());
+    btn.disabled=left>0;
+    btn.textContent=left>0?"TEETH "+Math.ceil(left/60000)+"M":"DROP TEETH [G]";
+    btn.title=left>0?"Chattering Teeth cooldown":"Deploy chattering teeth";
+  }
+  function useSpecialAbility(){
+    if(paused||combat.gameOver)return;
+    if(!specialUnlocked){showToast("RECOVER THE INDUSTRIAL PACKAGE TO UNLOCK THIS ABILITY");return;}
+    if(Date.now()<specialReadyAt){updateSpecialButton();showToast("CHATTERING TEETH RECHARGING");return;}
+    const targets=enemies.filter(e=>e.health>0&&(e.state==="chase"||e.state==="attack"||Math.hypot(e.x-player.x,e.y-player.y)<245));
+    if(!targets.length){showToast("NO DETECTED HOSTILES — TEETH NOT DEPLOYED");return;}
+    chatteringTeeth.push({x:player.x,y:player.y,createdAt:performance.now(),expiresAt:performance.now()+4200,biteAt:0,targetId:null});
+    specialReadyAt=Date.now()+20*60*1000;saveGame();updateSpecialButton();
+    showToast("CHATTERING TEETH DEPLOYED — TARGET ACQUIRED");
+  }
+  function updateChatteringTeeth(dt){
+    const now=performance.now();
+    for(let i=chatteringTeeth.length-1;i>=0;i--){
+      const t=chatteringTeeth[i];
+      const candidates=enemies.filter(e=>e.health>0&&(e.state==="chase"||e.state==="attack"||Math.hypot(e.x-player.x,e.y-player.y)<245));
+      let target=candidates.find(e=>e.id===t.targetId)||candidates.sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
+      if(target){
+        t.targetId=target.id;const dx=target.x-t.x,dy=target.y-t.y,d=Math.hypot(dx,dy)||1;
+        if(d>18){t.x+=dx/d*230*dt;t.y+=dy/d*230*dt;}
+        else if(now>=t.biteAt){damageEnemy(target,5);target.state="chase";target.alert=4;t.biteAt=now+450;}
+      }
+      if(now>=t.expiresAt){
+        toothBursts.push({x:t.x,y:t.y,at:now});
+        enemies.forEach(e=>{if(e.health>0&&Math.hypot(e.x-t.x,e.y-t.y)<=105){damageEnemy(e,28);if(e.health>0){e.burnUntil=now+2500;e.burnNextAt=now+500;}}});
+        chatteringTeeth.splice(i,1);showToast("TEETH DETONATED — FIRE DAMAGE");
+      }
+    }
+    for(let i=toothBursts.length-1;i>=0;i--)if(now-toothBursts[i].at>350)toothBursts.splice(i,1);
+  }
+  function spawnHealthDrop(){
+    if(healthDrops.length>=4)return;
+    for(let tries=0;tries<18;tries++){
+      const a=rand(0,Math.PI*2),d=rand(260,620);
+      const p=nearestOpenGround(clamp(player.x+Math.cos(a)*d,25,WORLD.w-25),clamp(player.y+Math.sin(a)*d,25,WORLD.h-25),10);
+      if(Math.hypot(p.x-player.x,p.y-player.y)>180&&!healthDrops.some(h=>Math.hypot(h.x-p.x,h.y-p.y)<90)){
+        healthDrops.push({x:p.x,y:p.y,expiresAt:performance.now()+90000});return;
+      }
+    }
+  }
+  function updateHealthDrops(){
+    const now=performance.now();
+    if(!nextHealthSpawnAt)nextHealthSpawnAt=now+12000;
+    if(now>=nextHealthSpawnAt){spawnHealthDrop();nextHealthSpawnAt=now+45000;}
+    for(let i=healthDrops.length-1;i>=0;i--){
+      const p=healthDrops[i];
+      if(Math.hypot(player.x-p.x,player.y-p.y)<24){
+        if(combat.health<combat.maxHealth){combat.health=Math.min(combat.maxHealth,combat.health+combat.maxHealth*.10);showToast("HEALTH PICKUP +10%");updateHealthUI();healthDrops.splice(i,1);}
+      }else if(now>=p.expiresAt)healthDrops.splice(i,1);
+    }
+  }
   function interact() {
     const m=missionList[missionIndex];
     if(m && m.kind==="reach" && Math.hypot(player.x-m.x,player.y-m.y)<105){completeMission();}
@@ -493,6 +600,7 @@
   document.getElementById("interact-btn").addEventListener("click", interact);
   document.getElementById("attack-btn").addEventListener("pointerdown", e=>{e.preventDefault();attack();});
   document.getElementById("dodge-btn").addEventListener("pointerdown", e=>{e.preventDefault();dodge();});
+  document.getElementById("special-btn").addEventListener("click", useSpecialAbility);
   document.getElementById("run-btn").addEventListener("pointerdown", e => { e.preventDefault(); runTouch = true; });
   ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.getElementById("run-btn").addEventListener(ev, () => runTouch = false));
   window.addEventListener("keydown", e => {
@@ -501,6 +609,7 @@
     keys.add(key);
     if ((key === " " || key === "q") && !e.repeat) attack();
     if (key === "f" && !e.repeat) dodge();
+    if (key === "g" && !e.repeat) useSpecialAbility();
     if (key === "e" && !e.repeat) interact();
     if (key === "escape" && !e.repeat) togglePause();
   });
@@ -522,6 +631,7 @@
 
   renderMission();
   updateHealthUI();
+  updateSpecialButton();
   showToast("WELCOME TO CHAOS CITY — YOUR FIRST CONTRACT IS LIVE");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
