@@ -29,10 +29,14 @@
   const missionDetail = document.querySelector(".objective-card>span:last-of-type");
   const missionList = [
     {title:"MAKE YOUR MARK",detail:"Meet the contact in the Carnival District.",kind:"reach",x:2040,y:1430},
-    {title:"WAREHOUSE SWEEP",detail:"Neutralize 3 hostiles around the warehouse blocks.",kind:"kills",goal:3},
+    {title:"WAREHOUSE SWEEP",detail:"Clear the warehouse patrol. Neutralize 5 hostiles.",kind:"kills",goal:5},
     {title:"RECOVER THE DROP",detail:"Reach the marked drop point in the Industrial Zone.",kind:"reach",x:1440,y:840},
-    {title:"HOLD THE BLOCK",detail:"Clear 2 controlled enemy waves. Reinforcements arrive after a regroup.",kind:"waves",goal:2},
-    {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown and secure the area.",kind:"reach",x:660,y:540},
+    {title:"HOLD THE BLOCK",detail:"Survive and clear 3 enemy waves. Each wave regroups before reinforcements arrive.",kind:"waves",goal:3},
+    {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown.",kind:"reach",x:660,y:540},
+    {title:"NIGHT SHIFT",detail:"Break the nearby patrol network. Neutralize 6 hostiles.",kind:"kills",goal:6},
+    {title:"SAFEHOUSE RUN",detail:"Reach the marked safehouse in the Outskirts.",kind:"reach",x:360,y:1440},
+    {title:"BACK ALLEY AMBUSH",detail:"Clear 2 controlled enemy waves without letting the district overwhelm you.",kind:"waves",goal:2},
+    {title:"CLEAN THE ROUTE",detail:"Neutralize 5 remaining hostiles along the extraction route.",kind:"kills",goal:5},
     {title:"FINAL EXTRACTION",detail:"Reach the extraction point in the Outskirts to finish the operation.",kind:"reach",x:300,y:1500}
   ];
   const missionMarkers = [{x:1440,y:840},{x:660,y:540},{x:300,y:1500}];
