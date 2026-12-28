@@ -7,6 +7,7 @@
   const viewport = document.getElementById("viewport");
   const districtEl = document.getElementById("district");
   const progressEl = document.getElementById("objective-progress");
+  const objectiveCard = document.querySelector(".objective-card");
   const toastEl = document.getElementById("toast");
   const pauseOverlay = document.getElementById("pause-overlay");
   const saveState = document.getElementById("save-state");
@@ -206,6 +207,8 @@
     } catch (_) {}
   }
   loadGame();
+  // Completed directives stay cleared after reload because objectiveDone is saved locally.
+  if (objectiveDone) objectiveCard.classList.add("objective-complete-hidden");
 
   function circleRect(cx, cy, r, b) {
     const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
@@ -238,7 +241,7 @@
     camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
     camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
     if (!objectiveDone && Math.hypot(player.x - contact.x, player.y - contact.y) < 65) {
-      objectiveDone = true; progressEl.style.width = "100%"; showToast("CONTACT FOUND — ALPHA OBJECTIVE COMPLETE"); saveGame();
+      objectiveDone = true; progressEl.style.width = "100%"; objectiveCard.classList.add("objective-complete-hidden"); showToast("CONTACT FOUND — OBJECTIVE COMPLETE"); saveGame();
     }
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
   }
@@ -325,7 +328,7 @@
 
   function interact() {
     if (!objectiveDone && Math.hypot(player.x - contact.x, player.y - contact.y) < 105) {
-      objectiveDone = true; progressEl.style.width = "100%"; showToast("CONTACT FOUND — ALPHA OBJECTIVE COMPLETE"); saveGame();
+      objectiveDone = true; progressEl.style.width = "100%"; objectiveCard.classList.add("objective-complete-hidden"); showToast("CONTACT FOUND — OBJECTIVE COMPLETE"); saveGame();
     } else if (!objectiveDone) showToast("NO CONTACT IN RANGE — FOLLOW THE GREEN MARKER");
     else showToast("OBJECTIVE COMPLETE — MORE CHAOS COMING SOON");
   }
