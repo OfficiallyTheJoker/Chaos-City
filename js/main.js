@@ -174,7 +174,15 @@
       { color:"#1a2427", roof:"#30423e", neon:"#39d353", label:"MARKET", type:"shop" },
       { color:"#211b29", roof:"#3d2d4b", neon:"#d56cff", label:"CLUB", type:"club" }
     ];
-    return { x,y,w,h,id,...styles[id%styles.length] };
+    const selected={...styles[id%styles.length]};
+    // Some nightlife venues are adult-only strip clubs; the rest remain regular clubs.
+    if(selected.type==="club" && id%10===4){
+      selected.label="STRIP CLUB";
+      selected.neon="#ff4fa3";
+      selected.roof="#48243c";
+      selected.type="stripClub";
+    }
+    return { x,y,w,h,id,...selected };
   }
   buildCity();
 
@@ -333,10 +341,13 @@
         ctx.beginPath();ctx.moveTo(wx-2,b.y+38);ctx.lineTo(wx-2,b.y+b.h-9);ctx.stroke();
       }
       // Large rooftop sign and sealed entrance.
-      ctx.fillStyle="#080910";ctx.fillRect(b.x+b.w*.18,b.y+b.h*.42,b.w*.64,22);
-      ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.strokeRect(b.x+b.w*.18,b.y+b.h*.42,b.w*.64,22);
+      const signWidth=b.type==="stripClub"?Math.min(b.w-12,Math.max(54,b.w*.82)):b.w*.64;
+      const signX=b.x+(b.w-signWidth)/2;
+      ctx.fillStyle="#080910";ctx.fillRect(signX,b.y+b.h*.42,signWidth,22);
+      ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.strokeRect(signX,b.y+b.h*.42,signWidth,22);
       ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=10;
-      ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,b.y+b.h*.42+15);ctx.shadowBlur=0;
+      ctx.font=b.type==="stripClub"?"900 7px Inter":"900 10px Inter";
+      ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,b.y+b.h*.42+15);ctx.shadowBlur=0;
       ctx.fillStyle="#090a10";ctx.fillRect(b.x+b.w*.39,b.y+b.h-17,b.w*.22,12);
       ctx.fillStyle="#f04444";ctx.fillRect(b.x+b.w*.39,b.y+b.h-18,b.w*.22,2);
       ctx.fillStyle="#f7a0a5";ctx.font="bold 6px Inter";ctx.fillText("LOCKED",b.x+b.w/2,b.y+b.h-22);
