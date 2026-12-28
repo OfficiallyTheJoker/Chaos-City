@@ -59,3 +59,20 @@ The project is intentionally starting as a 2D single-player game. Its systems wi
 - GitHub Pages
 
 All game-world art and mechanics are original to CHAOS CITY: THE LAST LAUGH.
+
+
+## Alpha 0.2 — Combat and Enemies
+
+- Player health with live HUD and damage feedback
+- Basic directional melee attack (Space / Q, or ATTACK on mobile)
+- Dodge burst with brief invulnerability (F, or DODGE on mobile)
+- Five enemy patrols with line-of-sight-style proximity detection
+- Hostile pursuit and close-range attacks
+- Enemy health bars, hit feedback, alert markers, and defeat count
+- Game-over state when player health reaches zero
+
+### Combat controls
+| Action | Desktop | Mobile |
+|---|---|---|
+| Attack | Space or Q | ATTACK |
+| Dodge | F | DODGE |
