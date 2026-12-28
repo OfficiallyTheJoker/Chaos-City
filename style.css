@@ -202,3 +202,7 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
 }
 .reset-save-btn:active{background:#40151d}
 .reset-warning{margin:10px 0 0!important;font-size:10px!important;color:#e58b91!important}
+
+
+/* Completed tasks no longer occupy the active directive HUD. */
+.objective-card.objective-complete-hidden{display:none!important}
