@@ -123,19 +123,13 @@
   function drawCombat(ctx){
     enemies.forEach(e=>{
       if(e.health<=0)return;
-      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);
-      ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(2,6,14,9,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=e.hitFlash>0?"#fff":"#4a1724";ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=e.state==="chase"||e.state==="attack"?"#f04444":"#8529cf";ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle="#f04444";ctx.shadowColor="#f04444";ctx.shadowBlur=10;ctx.fillRect(2,-4,7,3);ctx.fillRect(2,2,7,3);ctx.shadowBlur=0;
-      ctx.fillStyle="#d7cbdc";ctx.fillRect(-4,-5,5,10);
-      ctx.restore();
+      if(window.ChaosArt) window.ChaosArt.drawEnemy(ctx,e,performance.now());
       if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
-        ctx.fillStyle="#1b1118";ctx.fillRect(e.x-16,e.y-25,32,4);
-        ctx.fillStyle="#f04444";ctx.fillRect(e.x-16,e.y-25,32*(e.health/e.maxHealth),4);
+        ctx.fillStyle="#1b1118";ctx.fillRect(e.x-17,e.y-29,34,4);
+        ctx.fillStyle="#f04444";ctx.fillRect(e.x-17,e.y-29,34*(e.health/e.maxHealth),4);
       }
       if(e.state==="chase"||e.state==="attack"){
-        ctx.fillStyle="#f04444";ctx.font="bold 9px Inter";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-32);
+        ctx.fillStyle="#f04444";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-36);
       }
     });
     if(combat.attackFlash>0){
@@ -279,8 +273,18 @@
       ctx.fillStyle = "#ffffff08"; ctx.fillRect(b.x + 8, b.y + 8, b.w - 16, b.h - 16);
       ctx.fillStyle = b.neon; ctx.shadowColor = b.neon; ctx.shadowBlur = 12; ctx.fillRect(b.x + b.w * .2, b.y + 5, b.w * .6, 3); ctx.shadowBlur = 0;
       ctx.fillStyle = "#d6c8df"; ctx.font = "bold 10px Inter"; ctx.textAlign = "center"; ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
-      // rooftop vents
+      // rooftop vents, skylights and illuminated window rows
       ctx.fillStyle = "#353541"; ctx.fillRect(b.x + 15, b.y + 18, 24, 16); ctx.fillRect(b.x + b.w - 43, b.y + b.h - 34, 28, 18);
+      ctx.fillStyle = "#8b78a0"; ctx.globalAlpha=.55;
+      for(let wx=b.x+12;wx<b.x+b.w-10;wx+=22){
+        for(let wy=b.y+42;wy<b.y+b.h-12;wy+=24){
+          ctx.fillStyle=seeded(Math.floor(wx+wy))>.42?b.neon:"#687080";
+          ctx.fillRect(wx,wy,8,5);
+        }
+      }
+      ctx.globalAlpha=1;
+      ctx.fillStyle="#090a10";ctx.fillRect(b.x+b.w*.42,b.y+b.h-15,b.w*.16,10);
+      ctx.fillStyle=b.neon;ctx.globalAlpha=.7;ctx.fillRect(b.x+b.w*.42,b.y+b.h-16,b.w*.16,2);ctx.globalAlpha=1;
     });
     // Enemies and combat effects
     drawCombat(ctx);
@@ -294,14 +298,8 @@
       ctx.fillStyle = "#39d353"; ctx.font = "bold 10px Inter"; ctx.textAlign = "center"; ctx.fillText("CONTACT", 0, -43);
       ctx.restore();
     }
-    // Player shadow and character
-    ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.direction);
-    ctx.fillStyle = "#0009"; ctx.beginPath(); ctx.ellipse(2, 5, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#25202e"; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#39d353"; ctx.shadowColor = "#39d353"; ctx.shadowBlur = 13; ctx.beginPath(); ctx.arc(3, -2, 7, -.9, .9); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.fillStyle = "#d8d5df"; ctx.fillRect(-5, -4, 7, 8);
-    ctx.strokeStyle = "#c6c6ce"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(15, 0); ctx.stroke();
-    ctx.restore();
+    // Animated original player sprite, isolated from game logic.
+    if(window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
     ctx.restore();
   }
 
