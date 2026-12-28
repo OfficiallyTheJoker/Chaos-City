@@ -116,7 +116,8 @@
     combat.attackFlash=Math.max(0,combat.attackFlash-dt);
     enemies.forEach(e=>{
       if(e.health<=0){
-        if(e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<5){
+        const controlledWave=missionList[missionIndex] && missionList[missionIndex].kind==="waves";
+        if(!controlledWave && e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<5){
           const angle=rand(0,Math.PI*2),dist=rand(360,520);
           const safe=nearestOpenGround(clamp(player.x+Math.cos(angle)*dist,20,WORLD.w-20),clamp(player.y+Math.sin(angle)*dist,20,WORLD.h-20),e.r);
           e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.attackCooldown=0;e.respawnAt=0;
