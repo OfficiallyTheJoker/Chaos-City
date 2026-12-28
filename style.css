@@ -206,3 +206,12 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
 
 /* Completed tasks no longer occupy the active directive HUD. */
 .objective-card.objective-complete-hidden{display:none!important}
+
+
+/* Chattering Teeth special ability control */
+.special-btn{position:absolute;left:18px;bottom:18px;z-index:4;padding:11px 14px;border:1px solid #ff4fa3;background:#241225ed;color:#ffd9ef;font-size:9px;font-weight:900;letter-spacing:1px;box-shadow:0 0 16px #ff4fa344;cursor:pointer;pointer-events:auto}
+.special-btn:disabled{opacity:.58;cursor:not-allowed;border-color:#66516a;color:#b5a9ba;box-shadow:none}
+.special-btn:not(:disabled){animation:teethPulse 2s infinite}
+@keyframes teethPulse{50%{box-shadow:0 0 22px #ff4fa388}}
+@media(max-width:700px){.special-btn{left:auto;right:74px;bottom:max(14px,env(safe-area-inset-bottom));width:48px;height:48px;padding:3px;font-size:7px;line-height:1.1;border-radius:50%;z-index:6}}
+@media(max-width:380px){.special-btn{right:68px;bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;font-size:6px}}
