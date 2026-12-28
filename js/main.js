@@ -357,9 +357,9 @@
   function update(dt) {
     if (paused) return;
     updateCombat(dt);
+    if (combat.gameOver) return;
     updateChatteringTeeth(dt);
     updateHealthDrops();
-    if (combat.gameOver) return;
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
     dx += joystick.x; dy += joystick.y;
@@ -634,5 +634,6 @@
   updateSpecialButton();
   showToast("WELCOME TO CHAOS CITY — YOUR FIRST CONTRACT IS LIVE");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
+  setInterval(updateSpecialButton,1000);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
 })();
