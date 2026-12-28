@@ -81,3 +81,26 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
   .mobile-controls{bottom:max(8px, env(safe-area-inset-bottom))}
   .toast{bottom:112px}
 }
+
+/* Final mobile layout: reserve the lower-right corner for touch actions. */
+@media(max-width:700px){
+  #viewport{isolation:isolate}
+  .hud{z-index:2}
+  .map-frame{
+    top:180px !important;
+    right:10px;
+    bottom:auto !important;
+    z-index:2;
+    transform:none;
+  }
+  .mobile-controls{z-index:4}
+  .touch-action{z-index:5}
+  .stick-zone{z-index:4}
+  .pause-overlay{z-index:10}
+}
+@media(max-width:380px){
+  .map-frame{top:180px !important}
+}
+@media(max-height:700px) and (max-width:700px) and (orientation:portrait){
+  .map-frame{top:150px !important;transform:scale(.82);transform-origin:top right}
+}
