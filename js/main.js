@@ -20,6 +20,7 @@
   const props = [];
   let width = 800, height = 600, dpr = 1, last = 0, paused = false, toastTimer = 0;
   let objectiveDone = false;
+  let resettingSave = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
   // Alpha 0.2 — combat and enemy AI
@@ -336,6 +337,13 @@
   }
   document.getElementById("pause-btn").addEventListener("click", () => togglePause());
   document.getElementById("resume-btn").addEventListener("click", () => togglePause(false));
+  document.getElementById("reset-save-btn").addEventListener("click", () => {
+    const confirmed = window.confirm("Wipe all CHAOS CITY save data on this device and start a completely new game? This cannot be undone.");
+    if (!confirmed) return;
+    resettingSave = true;
+    try { localStorage.removeItem("chaosCityAlpha01"); } catch (_) {}
+    window.location.reload();
+  });
   document.getElementById("interact-btn").addEventListener("click", interact);
   document.getElementById("attack-btn").addEventListener("pointerdown", e=>{e.preventDefault();attack();});
   document.getElementById("dodge-btn").addEventListener("pointerdown", e=>{e.preventDefault();dodge();});
@@ -369,6 +377,6 @@
   if (objectiveDone) progressEl.style.width = "100%";
   updateHealthUI();
   showToast("WELCOME TO CHAOS CITY — FIND THE GREEN CONTACT");
-  setInterval(saveGame, 15000);
-  window.addEventListener("beforeunload", saveGame);
+  setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
+  window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
 })();
