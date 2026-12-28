@@ -37,7 +37,7 @@
   const missionList = [
     {title:"MAKE YOUR MARK",detail:"Meet the contact in the Carnival District.",kind:"reach",x:2040,y:1430},
     {title:"WAREHOUSE SWEEP",detail:"Clear the warehouse patrol. Neutralize 5 hostiles.",kind:"kills",goal:5,x:1200,y:780},
-    {title:"RECOVER THE DROP",detail:"Reach the marked drop point at the Industrial Zone street junction.",kind:"reach",x:1500,y:900},
+    {title:"RECOVER THE DROP",detail:"Recover the marked package at the Industrial Zone drop point. It unlocks Chattering Teeth.",kind:"reach",x:1500,y:900},
     {title:"HOLD THE BLOCK",detail:"Survive and clear 3 enemy waves. Each wave regroups before reinforcements arrive.",kind:"waves",goal:3,x:1140,y:780},
     {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown.",kind:"reach",x:660,y:540},
     {title:"NIGHT SHIFT",detail:"Break the nearby patrol network. Neutralize 6 hostiles.",kind:"kills",goal:6,x:1740,y:1160},
@@ -459,6 +459,12 @@
     });
     // Enemies and combat effects
     drawCombat(ctx);
+    // The Industrial Zone package is a visible pickup inside its objective marker.
+    if(missionIndex===2){
+      const p=missionList[2];ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor="#ffcf5a";ctx.shadowBlur=18;
+      ctx.fillStyle="#4b3215";ctx.strokeStyle="#ffcf5a";ctx.lineWidth=2;ctx.fillRect(-11,-9,22,18);ctx.strokeRect(-11,-9,22,18);
+      ctx.fillStyle="#ffcf5a";ctx.fillRect(-2,-9,4,18);ctx.fillRect(-11,-2,22,4);ctx.restore();
+    }
     // Active mission destination marker for both travel and combat contracts.
     const activeMission=missionList[missionIndex];
     if(activeMission && Number.isFinite(activeMission.x)){
