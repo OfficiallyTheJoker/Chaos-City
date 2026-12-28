@@ -104,3 +104,25 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
 @media(max-height:700px) and (max-width:700px) and (orientation:portrait){
   .map-frame{top:150px !important;transform:scale(.82);transform-origin:top right}
 }
+
+/* Alpha 0.2 combat HUD and touch actions */
+.combat-card{border-left-color:var(--red);min-width:150px}
+.combat-card strong{color:#b9ffbf}
+.combat-card.alert strong{color:#ff6565;text-shadow:0 0 12px #f04444}
+.health-track i{transition:width .18s,background .18s}
+@media(max-width:700px){
+ .combat-card{position:absolute;top:74px;left:0;min-width:118px;max-width:132px;padding:7px 9px}
+ .combat-card strong{font-size:13px}
+ .combat-card>span:last-of-type{font-size:7px!important}
+ .objective-card{margin-left:auto}
+ .touch-action.attack{right:18px;bottom:82px;width:58px;height:58px;border-color:var(--red);background:#321014e8}
+ .touch-action.dodge{right:84px;bottom:10px;width:48px;height:48px;border-color:#8f9cff;background:#171b35e8;font-size:8px}
+ .touch-action.interact{right:88px;bottom:65px;width:48px;height:48px}
+ .touch-action{right:12px}
+}
+@media(max-width:380px){
+ .combat-card{top:78px;max-width:116px}
+ .touch-action.attack{right:12px;bottom:78px;width:52px;height:52px}
+ .touch-action.dodge{right:72px;bottom:8px;width:44px;height:44px}
+ .touch-action.interact{right:74px;bottom:58px;width:44px;height:44px}
+}
