@@ -22,6 +22,129 @@
   let objectiveDone = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
+  // Alpha 0.2 — combat and enemy AI
+  const combat = {
+    health: 100, maxHealth: 100, invulnerable: 0, dodgeTime: 0, dodgeCooldown: 0,
+    attackCooldown: 0, attackFlash: 0, defeated: 0, gameOver: false
+  };
+  const enemies = [];
+  const patrolPoints = [
+    [{x:560,y:240},{x:760,y:240},{x:760,y:420},{x:560,y:420}],
+    [{x:1120,y:680},{x:1320,y:680},{x:1320,y:860},{x:1120,y:860}],
+    [{x:1740,y:1160},{x:1940,y:1160},{x:1940,y:1360},{x:1740,y:1360}],
+    [{x:430,y:1050},{x:620,y:1050},{x:620,y:1240},{x:430,y:1240}],
+    [{x:1460,y:300},{x:1660,y:300},{x:1660,y:470},{x:1460,y:470}]
+  ];
+  patrolPoints.forEach((route,i)=>enemies.push({
+    x:route[0].x,y:route[0].y,r:13,health:60,maxHealth:60,route,index:1,
+    state:"patrol",facing:0,speed:68,alert:0,attackCooldown:0,hitFlash:0,id:i
+  }));
+  const healthFill=document.getElementById("health-fill");
+  const healthValue=document.getElementById("health-value");
+  const threatEl=document.getElementById("threat-level");
+  const enemyCountEl=document.getElementById("enemy-count");
+  const combatCard=document.querySelector(".combat-card");
+  function updateHealthUI(){
+    healthFill.style.width=(combat.health/combat.maxHealth*100)+"%";
+    healthFill.style.background=combat.health<30?"#f04444":combat.health<60?"#e6b94b":"#39d353";
+    healthValue.textContent=Math.ceil(combat.health);
+    threatEl.textContent=combat.gameOver?"DOWN":enemies.some(e=>e.state==="chase"||e.state==="attack")?"HOSTILE":enemies.some(e=>e.state==="search")?"SEARCHING":"CLEAR";
+    const active=enemies.filter(e=>e.health>0 && Math.hypot(e.x-player.x,e.y-player.y)<520).length;
+    enemyCountEl.textContent=active+" HOSTILE"+(active===1?"":"S")+" IN RANGE";
+    combatCard.classList.toggle("alert",threatEl.textContent!=="CLEAR");
+  }
+  function damagePlayer(amount){
+    if(combat.invulnerable>0||combat.dodgeTime>0||combat.gameOver)return;
+    combat.health=Math.max(0,combat.health-amount);
+    combat.invulnerable=.75;
+    showToast("HIT TAKEN — "+Math.ceil(combat.health)+" HEALTH");
+    if(combat.health<=0){combat.gameOver=true;showToast("YOU'RE DOWN — RELOAD TO RESTART FROM YOUR LAST SAVE");}
+    updateHealthUI();
+  }
+  function attack(){
+    if(paused||combat.gameOver||combat.attackCooldown>0)return;
+    combat.attackCooldown=.42;combat.attackFlash=.18;
+    const reach=74,arc=.82;
+    let hits=0;
+    enemies.forEach(e=>{
+      if(e.health<=0)return;
+      const dx=e.x-player.x,dy=e.y-player.y,dist=Math.hypot(dx,dy);
+      const angle=Math.atan2(dy,dx);
+      let diff=Math.atan2(Math.sin(angle-player.direction),Math.cos(angle-player.direction));
+      if(dist<reach+e.r&&Math.abs(diff)<arc){
+        e.health=Math.max(0,e.health-35);e.hitFlash=.18;e.state="chase";e.alert=5;
+        const push=18/(dist||1);e.x+=dx*push;e.y+=dy*push;hits++;
+        if(e.health<=0){combat.defeated++;showToast("HOSTILE NEUTRALIZED");}
+      }
+    });
+    if(!hits)showToast("SWING — NO TARGET IN RANGE");
+    updateHealthUI();
+  }
+  function dodge(){
+    if(paused||combat.gameOver||combat.dodgeCooldown>0)return;
+    combat.dodgeTime=.28;combat.dodgeCooldown=1.15;combat.invulnerable=Math.max(combat.invulnerable,.34);
+    showToast("DODGE!");
+  }
+  function updateCombat(dt){
+    if(combat.gameOver)return;
+    combat.invulnerable=Math.max(0,combat.invulnerable-dt);
+    combat.dodgeTime=Math.max(0,combat.dodgeTime-dt);
+    combat.dodgeCooldown=Math.max(0,combat.dodgeCooldown-dt);
+    combat.attackCooldown=Math.max(0,combat.attackCooldown-dt);
+    combat.attackFlash=Math.max(0,combat.attackFlash-dt);
+    enemies.forEach(e=>{
+      if(e.health<=0)return;
+      e.attackCooldown=Math.max(0,e.attackCooldown-dt);
+      e.hitFlash=Math.max(0,e.hitFlash-dt);
+      const dist=Math.hypot(player.x-e.x,player.y-e.y);
+      if(dist<245){e.state="chase";e.alert=4.5;}
+      else if(e.state==="chase"||e.state==="attack"){
+        e.alert-=dt;if(e.alert<=0)e.state="search";
+      }
+      if(e.state==="patrol"){
+        const p=e.route[e.index],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
+        if(d<8)e.index=(e.index+1)%e.route.length;
+        else{e.facing=Math.atan2(dy,dx);moveEnemy(e,dx/d*e.speed*dt,dy/d*e.speed*dt);}
+      }else if(e.state==="chase"||e.state==="attack"){
+        if(dist>30){e.facing=Math.atan2(player.y-e.y,player.x-e.x);moveEnemy(e,Math.cos(e.facing)*112*dt,Math.sin(e.facing)*112*dt);e.state="chase";}
+        else{e.state="attack";if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
+      }else if(e.state==="search"){
+        e.alert-=dt;if(e.alert<=0)e.state="patrol";
+      }
+    });
+    updateHealthUI();
+  }
+  function moveEnemy(e,dx,dy){
+    const nx=e.x+dx,ny=e.y+dy;
+    const blockedByBuilding=(x,y)=>buildings.some(b=>circleRect(x,y,e.r,b));
+    if(!blockedByBuilding(nx,e.y))e.x=clamp(nx,10,WORLD.w-10);
+    if(!blockedByBuilding(e.x,ny))e.y=clamp(ny,10,WORLD.h-10);
+  }
+  function drawCombat(ctx){
+    enemies.forEach(e=>{
+      if(e.health<=0)return;
+      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);
+      ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(2,6,14,9,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=e.hitFlash>0?"#fff":"#4a1724";ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=e.state==="chase"||e.state==="attack"?"#f04444":"#8529cf";ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle="#f04444";ctx.shadowColor="#f04444";ctx.shadowBlur=10;ctx.fillRect(2,-4,7,3);ctx.fillRect(2,2,7,3);ctx.shadowBlur=0;
+      ctx.fillStyle="#d7cbdc";ctx.fillRect(-4,-5,5,10);
+      ctx.restore();
+      if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
+        ctx.fillStyle="#1b1118";ctx.fillRect(e.x-16,e.y-25,32,4);
+        ctx.fillStyle="#f04444";ctx.fillRect(e.x-16,e.y-25,32*(e.health/e.maxHealth),4);
+      }
+      if(e.state==="chase"||e.state==="attack"){
+        ctx.fillStyle="#f04444";ctx.font="bold 9px Inter";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-32);
+      }
+    });
+    if(combat.attackFlash>0){
+      ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.direction);
+      ctx.strokeStyle="#39d353";ctx.shadowColor="#39d353";ctx.shadowBlur=15;ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(0,0,57,-.72,.72);ctx.stroke();ctx.restore();
+    }
+  }
+
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -99,6 +222,7 @@
   }
   function update(dt) {
     if (paused) return;
+    updateCombat(dt);
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
     dx += joystick.x; dy += joystick.y;
@@ -106,7 +230,7 @@
     if (len > 1) { dx /= len; dy /= len; }
     player.moving = len > .08;
     const running = keys.has("shift") || runTouch;
-    const velocity = player.speed * (running ? player.run : 1) * dt;
+    const velocity = player.speed * (running ? player.run : 1) * (combat.dodgeTime>0?2.5:1) * dt;
     if (player.moving) {
       player.direction = Math.atan2(dy, dx);
       const nx = player.x + dx * velocity;
@@ -157,6 +281,8 @@
       // rooftop vents
       ctx.fillStyle = "#353541"; ctx.fillRect(b.x + 15, b.y + 18, 24, 16); ctx.fillRect(b.x + b.w - 43, b.y + b.h - 34, 28, 18);
     });
+    // Enemies and combat effects
+    drawCombat(ctx);
     // Contact marker
     if (!objectiveDone) {
       const pulse = 1 + Math.sin(performance.now() / 250) * .16;
@@ -212,12 +338,16 @@
   document.getElementById("pause-btn").addEventListener("click", () => togglePause());
   document.getElementById("resume-btn").addEventListener("click", () => togglePause(false));
   document.getElementById("interact-btn").addEventListener("click", interact);
+  document.getElementById("attack-btn").addEventListener("pointerdown", e=>{e.preventDefault();attack();});
+  document.getElementById("dodge-btn").addEventListener("pointerdown", e=>{e.preventDefault();dodge();});
   document.getElementById("run-btn").addEventListener("pointerdown", e => { e.preventDefault(); runTouch = true; });
   ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.getElementById("run-btn").addEventListener(ev, () => runTouch = false));
   window.addEventListener("keydown", e => {
     const key = e.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) e.preventDefault();
     keys.add(key);
+    if ((key === " " || key === "q") && !e.repeat) attack();
+    if (key === "f" && !e.repeat) dodge();
     if (key === "e" && !e.repeat) interact();
     if (key === "escape" && !e.repeat) togglePause();
   });
@@ -238,6 +368,7 @@
   zone.addEventListener("pointerup", releaseStick); zone.addEventListener("pointercancel", releaseStick);
 
   if (objectiveDone) progressEl.style.width = "100%";
+  updateHealthUI();
   showToast("WELCOME TO CHAOS CITY — FIND THE GREEN CONTACT");
   setInterval(saveGame, 15000);
   window.addEventListener("beforeunload", saveGame);
