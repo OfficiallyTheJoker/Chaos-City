@@ -97,17 +97,14 @@
   ];
   hostileAnchors.forEach((anchor,i)=>{
     const role=hostileTypes[i%hostileTypes.length];
-    const center=nearestOpenGround(anchor.x,anchor.y,14);
-    const route=[
-      nearestOpenGround(center.x-58,center.y-42,14),
-      nearestOpenGround(center.x+58,center.y-42,14),
-      nearestOpenGround(center.x+58,center.y+42,14),
-      nearestOpenGround(center.x-58,center.y+42,14)
-    ];
+    const radius=role.type==="bruiser"||role.type==="enforcer"?15:12;
+    const center=nearestOpenGround(anchor.x,anchor.y,radius);
+    const route=buildPatrolLoop(center,radius);
     enemies.push({
-      ...role,x:center.x,y:center.y,r:role.type==="bruiser"||role.type==="enforcer"?15:12,
-      maxHealth:role.health,route,index:1,state:"patrol",facing:0,alert:0,
-      attackCooldown:0,hitFlash:0,id:5+i,homeX:center.x,homeY:center.y,respawnAt:0
+      ...role,x:center.x,y:center.y,r:radius,
+      maxHealth:role.health,route,index:0,state:"patrol",facing:0,alert:0,
+      attackCooldown:0,hitFlash:0,id:5+i,homeX:center.x,homeY:center.y,respawnAt:0,
+      navPath:[],navIndex:0,navTimer:0,stuckTime:0,lastNavX:center.x,lastNavY:center.y
     });
   });
   const healthFill=document.getElementById("health-fill");
@@ -219,25 +216,40 @@
         if(e.alert<=0){e.state="search";e.searchX=e.lastSeenX??player.x;e.searchY=e.lastSeenY??player.y;e.alert=3.5;}
       }
       if(e.state==="patrol"){
-        const p=e.route[e.index],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
-        if(d<8)e.index=(e.index+1)%e.route.length;
-        else{e.facing=Math.atan2(dy,dx);moveEnemy(e,dx/d*e.speed*dt,dy/d*e.speed*dt);}
+        if(!e.route||!e.route.length)e.route=buildPatrolLoop({x:e.homeX,y:e.homeY},e.r);
+        const p=e.route[e.index]||e.route[0];
+        if(Math.hypot(p.x-e.x,p.y-e.y)<10)e.index=(e.index+1)%e.route.length;
+        else{
+          if(!e.navPath||!e.navPath.length){e.navPath=findGroundPath({x:e.x,y:e.y},p,e.r);e.navIndex=0;}
+          if(!followEnemyNavigation(e,dt,e.speed)){e.index=(e.index+1)%e.route.length;e.navPath=[];}
+        }
       }else if(e.state==="chase"||e.state==="attack"){
-        if(dist>30){e.facing=Math.atan2(player.y-e.y,player.x-e.x);moveEnemy(e,Math.cos(e.facing)*112*dt,Math.sin(e.facing)*112*dt);e.state="chase";}
-        else{e.state="attack";if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
+        if(dist>34){
+          e.state="chase";e.navTimer=(e.navTimer||0)-dt;
+          const goalMoved=Math.hypot((e.navGoalX??-9999)-player.x,(e.navGoalY??-9999)-player.y)>54;
+          if(e.navTimer<=0||goalMoved||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,player.x,player.y);
+          if(!followEnemyNavigation(e,dt,e.chaseSpeed||112)){
+            e.stuckTime=(e.stuckTime||0)+dt;
+            if(e.stuckTime>.7){const safe=nearestOpenGround(e.homeX,e.homeY,e.r);setEnemyNavigation(e,safe.x,safe.y);e.stuckTime=0;}
+          }else e.stuckTime=0;
+        }else{e.state="attack";e.navPath=[];if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
       }else if(e.state==="search"){
-        const sx=(e.searchX??e.x)-e.x,sy=(e.searchY??e.y)-e.y,sd=Math.hypot(sx,sy);
-        if(sd>12){e.facing=Math.atan2(sy,sx);moveEnemy(e,sx/sd*e.speed*.8*dt,sy/sd*e.speed*.8*dt);}
-        e.alert-=dt;if(e.alert<=0)e.state="patrol";
+        const sx=e.searchX??e.x,sy=e.searchY??e.y;
+        e.navTimer=(e.navTimer||0)-dt;
+        if(e.navTimer<=0||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,sx,sy);
+        if(!followEnemyNavigation(e,dt,e.speed*.8)){e.alert=Math.min(e.alert,0);}
+        e.alert-=dt;if(e.alert<=0){e.state="patrol";e.navPath=[];}
       }
     });
     updateHealthUI();
   }
   function moveEnemy(e,dx,dy){
+    const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b));
     const nx=e.x+dx,ny=e.y+dy;
-    const blockedByBuilding=(x,y)=>buildings.some(b=>circleRect(x,y,e.r,b));
-    if(!blockedByBuilding(nx,e.y))e.x=clamp(nx,10,WORLD.w-10);
-    if(!blockedByBuilding(e.x,ny))e.y=clamp(ny,10,WORLD.h-10);
+    if(!blockedByBuilding(nx,ny)){e.x=nx;e.y=ny;return true;}
+    if(!blockedByBuilding(nx,e.y)){e.x=nx;return true;}
+    if(!blockedByBuilding(e.x,ny)){e.y=ny;return true;}
+    return false;
   }
   function drawCombat(ctx){
     enemies.forEach(e=>{
@@ -331,6 +343,85 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
+  // Grid-based A*: every waypoint is walkable and diagonal steps cannot cut corners.
+  const ENEMY_NAV_CELL=28;
+  function findGroundPath(from,to,r=15){
+    const cell=ENEMY_NAV_CELL,cols=Math.floor((WORLD.w-2*r)/cell)+1,rows=Math.floor((WORLD.h-2*r)/cell)+1,total=cols*rows;
+    const px=i=>r+(i%cols)*cell,py=i=>r+Math.floor(i/cols)*cell;
+    const valid=new Uint8Array(total),g=new Float32Array(total),parent=new Int32Array(total),closed=new Uint8Array(total);
+    g.fill(Infinity);parent.fill(-1);
+    for(let i=0;i<total;i++)if(openGround(px(i),py(i),r))valid[i]=1;
+    const nearest=(x,y)=>{
+      const cx=clamp(Math.round((x-r)/cell),0,cols-1),cy=clamp(Math.round((y-r)/cell),0,rows-1);
+      let best=-1,bestD=Infinity;
+      for(let ring=0;ring<=9&&best<0;ring++){
+        for(let oy=-ring;oy<=ring;oy++)for(let ox=-ring;ox<=ring;ox++){
+          if(Math.max(Math.abs(ox),Math.abs(oy))!==ring)continue;
+          const xx=cx+ox,yy=cy+oy;if(xx<0||yy<0||xx>=cols||yy>=rows)continue;
+          const id=yy*cols+xx;if(!valid[id])continue;
+          const d=(px(id)-x)**2+(py(id)-y)**2;if(d<bestD){best=id;bestD=d;}
+        }
+      }
+      return best;
+    };
+    const start=nearest(from.x,from.y),goal=nearest(to.x,to.y);
+    if(start<0||goal<0)return [];
+    if(start===goal)return [{x:px(goal),y:py(goal)}];
+    const heap=[],score=i=>g[i]+Math.hypot(px(i)-px(goal),py(i)-py(goal));
+    const push=(id,f)=>{let i=heap.length;heap.push({id,f});while(i>0){const p=(i-1)>>1;if(heap[p].f<=f)break;heap[i]=heap[p];i=p;}heap[i]={id,f};};
+    const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1].f<heap[c].f)c++;if(heap[c].f>=last.f)break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;};
+    g[start]=0;push(start,score(start));
+    const dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+    let found=false,guard=0;
+    while(heap.length&&guard++<total*3){
+      const cur=pop(),id=cur.id;if(closed[id])continue;
+      if(id===goal){found=true;break;}closed[id]=1;
+      const x=id%cols,y=Math.floor(id/cols);
+      for(const [dx,dy] of dirs){
+        const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=cols||ny>=rows)continue;
+        const ni=ny*cols+nx;if(!valid[ni]||closed[ni])continue;
+        if(dx&&dy&&(!valid[y*cols+nx]||!valid[ny*cols+x]))continue;
+        const ng=g[id]+(dx&&dy?cell*Math.SQRT2:cell);
+        if(ng<g[ni]){g[ni]=ng;parent[ni]=id;push(ni,ng+Math.hypot(px(ni)-px(goal),py(ni)-py(goal)));}
+      }
+    }
+    if(!found)return [];
+    const path=[];for(let at=goal;at!==start&&at>=0;at=parent[at])path.push({x:px(at),y:py(at)});
+    path.reverse();return path;
+  }
+  function buildPatrolLoop(center,r=15){
+    const radius=96,targets=[
+      nearestOpenGround(center.x-radius,center.y-radius,r),
+      nearestOpenGround(center.x+radius,center.y-radius,r),
+      nearestOpenGround(center.x+radius,center.y+radius,r),
+      nearestOpenGround(center.x-radius,center.y+radius,r)
+    ];
+    const route=[];let cursor={x:center.x,y:center.y};
+    for(const target of [...targets,targets[0]]){
+      const leg=findGroundPath(cursor,target,r);
+      if(leg.length)route.push(...leg);
+      cursor=target;
+    }
+    return route.length?route:[{x:center.x,y:center.y}];
+  }
+  function setEnemyNavigation(e,x,y){
+    const goal=nearestOpenGround(x,y,e.r);
+    const path=findGroundPath({x:e.x,y:e.y},goal,e.r);
+    e.navPath=path;e.navIndex=0;e.navGoalX=goal.x;e.navGoalY=goal.y;e.navTimer=.9;
+    return path.length>0;
+  }
+  function followEnemyNavigation(e,dt,speed){
+    if(!e.navPath||e.navIndex>=e.navPath.length)return false;
+    let p=e.navPath[e.navIndex],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
+    while(d<9&&e.navIndex<e.navPath.length-1){p=e.navPath[++e.navIndex];dx=p.x-e.x;dy=p.y-e.y;d=Math.hypot(dx,dy);}
+    if(d<9){e.navPath=[];return false;}
+    e.facing=Math.atan2(dy,dx);
+    const step=Math.min(d,speed*dt),mx=dx/d*step,my=dy/d*step;
+    moveEnemy(e,mx,my);
+    if(Math.hypot(p.x-e.x,p.y-e.y)<9)e.navIndex++;
+    return true;
+  }
+
   // Pedestrians use a sidewalk/crosswalk waypoint network. Sidewalk lanes sit
   // 55 units from each road centre (46 road half-width + 9 sidewalk inset).
   function makePedestrianRoute(vertical,laneIndex,side){
