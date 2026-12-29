@@ -17,7 +17,7 @@
   const keys = new Set();
   const player = { x: 260, y: 260, r: 12, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
   const camera = { x: 0, y: 0 };
-  const contact = { x: 2040, y: 1430, r: 28 };
+  const contact = { x: 1740, y: 1260, r: 28 };
   const buildings = [];
   const props = [];
   let width = 800, height = 600, dpr = 1, last = 0, paused = false, toastTimer = 0;
@@ -347,6 +347,8 @@
   });
   const homeGarage=nearestOpenGround(390,260,player.r);
   const publicGarages=buildings.filter(b=>b.publicDealership);
+  // One street-facing entrance per dealership: midpoint of its south facade.
+  function garageEntrance(b){return {x:b.x+b.w/2,y:b.y+b.h+24};}
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   const flagGunDrop = nearestOpenGround(2250, 1200, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
@@ -1033,6 +1035,8 @@
       ctx.globalAlpha=.28;ctx.fill();ctx.globalAlpha=1;
       ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(0,-70);ctx.stroke();ctx.restore();
     }
+    // Dealerships can only be entered at their marked street-facing doorway.
+    publicGarages.forEach(b=>{const door=garageEntrance(b);ctx.save();ctx.translate(door.x,door.y);ctx.fillStyle="#0a0d13";ctx.strokeStyle=b.neon;ctx.lineWidth=2;ctx.shadowColor=b.neon;ctx.shadowBlur=12;ctx.fillRect(-9,-8,18,16);ctx.strokeRect(-9,-8,18,16);ctx.fillStyle=b.neon;ctx.fillRect(4,-1,2,2);ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("ENTRANCE",0,22);ctx.restore();});
     // Contract contact marker remains visible when a job is ready to accept.
     if(!activeContract){
       ctx.save();ctx.translate(contractContact.x,contractContact.y);
@@ -1235,7 +1239,7 @@
     if(progressionPanelOpen){closeProgressionPanel();return;}
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<82){collectFlagGun();return;}
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
-    const nearbyGarage=publicGarages.map(b=>({b,d:Math.hypot(player.x-clamp(player.x,b.x,b.x+b.w),player.y-clamp(player.y,b.y,b.y+b.h))})).filter(v=>v.d<108).sort((a,b)=>a.d-b.d)[0];
+    const nearbyGarage=publicGarages.map(b=>{const door=garageEntrance(b);return {b,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
     if(nearbyGarage){
       if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}
       interiorGarage=nearbyGarage.b;player.moving=false;
