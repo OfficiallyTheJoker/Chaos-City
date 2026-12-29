@@ -37,7 +37,7 @@
     {id:"outskirts",gang:"DUST DEVILS",color:"#39d353",x:0,y:900,w:1200,h:900,control:66},
     {id:"carnival",gang:"LAUGHING SKULLS",color:"#f04444",x:1200,y:900,w:1200,h:900,control:84}
   ];
-  let wantedLevel=0,policeHeat=0,policeUnits=[],encounter=null,nextEncounterAt=0;
+  let wantedLevel=0,policeHeat=0,lastCrimeReportAt=0,policeUnits=[],encounter=null,nextEncounterAt=0;
   let tournament={active:false,checkpoint:0,startedAt:0,route:[],best:0};
   let worldEventMessage="NO ACTIVE STREET EVENT";
   // Alpha 0.3 vehicle system: persistent world cars, arcade handling and mounted weapons.
@@ -495,8 +495,10 @@
   function reportCrimeAt(x,y,reason){
     const witness=policeUnits.find(cop=>Math.hypot(cop.x-x,cop.y-y)<250&&lineOfSight(cop.x,cop.y,x,y));
     if(!witness)return false;
-    if(wantedLevel===0)showToast("CRIME WITNESSED — POLICE ARE RESPONDING");
-    wantedLevel=Math.min(5,Math.max(1,wantedLevel+1));
+    const now=Date.now();
+    if(wantedLevel===0){wantedLevel=1;showToast("CRIME WITNESSED — POLICE ARE RESPONDING");}
+    else if(now-lastCrimeReportAt>5000)wantedLevel=Math.min(5,wantedLevel+1);
+    lastCrimeReportAt=now;
     policeHeat=0;
     policeUnits.forEach(cop=>cop.responding=true);
     worldEventMessage="POLICE RESPONSE · "+reason;
