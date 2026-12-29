@@ -1118,6 +1118,15 @@
       ctx.fillStyle="#0c111c";
       ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+dx,b.y+dy);
       ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
+      // Beveled silhouette catches cool ambient light on exposed roof and side edges.
+      ctx.save();ctx.lineJoin="round";
+      ctx.strokeStyle="#b8c7dc38";ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+dx,b.y+dy);ctx.stroke();
+      ctx.strokeStyle="#02050b99";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(b.x+1,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.stroke();
+      ctx.strokeStyle=b.neon+"55";ctx.lineWidth=.8;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-1,b.y+dy+5);ctx.lineTo(b.x+b.w+dx-1,b.y+b.h+dy-3);ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle=b.neon+"66";ctx.lineWidth=1;
       for(let f=1;f<=3;f++){
         const fy=b.y+b.h+dy*f/4;
