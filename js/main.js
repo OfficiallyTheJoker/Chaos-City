@@ -31,6 +31,15 @@
   const pedestrians=[];
   const cityTraffic=[];
   let cityClock=0;
+  const territories=[
+    {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:1200,h:900,control:72},
+    {id:"industrial",gang:"IRON SERPENTS",color:"#e6b94b",x:1200,y:0,w:1200,h:900,control:78},
+    {id:"outskirts",gang:"DUST DEVILS",color:"#39d353",x:0,y:900,w:1200,h:900,control:66},
+    {id:"carnival",gang:"LAUGHING SKULLS",color:"#f04444",x:1200,y:900,w:1200,h:900,control:84}
+  ];
+  let wantedLevel=0,policeHeat=0,policeUnits=[],encounter=null,nextEncounterAt=0;
+  let tournament={active:false,checkpoint:0,startedAt:0,route:[],best:0};
+  let worldEventMessage="NO ACTIVE STREET EVENT";
   // Alpha 0.3 vehicle system: persistent world cars, arcade handling and mounted weapons.
   const vehicles = [
     {id:1,x:300,y:145,angle:Math.PI/2,color:"#a82f55",style:"sedan",health:100,maxHealth:100,speed:0,occupied:false},
@@ -96,7 +105,7 @@
   function damageEnemy(e,amount){
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
-    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;}
+    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;wantedLevel=Math.min(5,wantedLevel+1);policeHeat=0;showToast("VIOLENCE REPORTED — POLICE RESPONSE INCOMING");}
   }
   function attack(){
     if(activeVehicle){fireVehicleWeapon();return;}
@@ -325,7 +334,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:7,x:player.x,y:player.y,specialUnlocked,specialReadyAt,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
+      const snapshot = {version:8,x:player.x,y:player.y,specialUnlocked,specialReadyAt,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -346,6 +355,9 @@
       combat.maxHealth=100+equipment.health*20;combat.health=combat.maxHealth;
       player.speed=190*(1+equipment.speed*.12);combatDamage=35+equipment.damage*8;
       activeContract=contracts.find(c=>c.id===data.activeContractId)||null;
+      wantedLevel=clamp(data.wantedLevel||0,0,5);
+      if(Array.isArray(data.territories))data.territories.forEach(saved=>{const t=territories.find(v=>v.id===saved.id);if(t&&Number.isFinite(saved.control))t.control=clamp(saved.control,0,100);});
+      tournament.best=Number.isFinite(data.tournamentBest)?data.tournamentBest:0;
       if(Array.isArray(data.vehicles)){
         data.vehicles.forEach(saved=>{
           const v=vehicles.find(item=>item.id===saved.id);if(!v)return;
@@ -433,6 +445,67 @@
     const safe=nearestOpenGround(player.x,player.y,player.r);
     player.x=safe.x;player.y=safe.y;
   }
+  const raceStart=nearestOpenGround(2050,1450,18);
+  const raceRoutes=[nearestOpenGround(2200,1450,18),nearestOpenGround(2200,1650,18),nearestOpenGround(1850,1650,18),nearestOpenGround(1850,1300,18)];
+  function spawnStreetEncounter(){
+    const a=rand(0,Math.PI*2),d=rand(230,390),p=nearestOpenGround(clamp(player.x+Math.cos(a)*d,30,WORLD.w-30),clamp(player.y+Math.sin(a)*d,30,WORLD.h-30),18);
+    const types=[{name:"DISTRESS CALL",reward:180},{name:"GANG SHAKEDOWN",reward:240},{name:"HOT PACKAGE",reward:210}];
+    const type=types[Math.floor(rand(0,types.length))];encounter={...type,x:p.x,y:p.y,expiresAt:Date.now()+90000};
+    worldEventMessage=type.name+" — INTERACT TO RESPOND";showToast("STREET ENCOUNTER: "+type.name);
+  }
+  function resolveEncounter(){
+    if(!encounter)return;const name=encounter.name,reward=encounter.reward;credits+=reward;playerXP+=75;encounter=null;
+    worldEventMessage=name+" COMPLETE · +$"+reward;showToast(name+" COMPLETE — $"+reward+" / 75 XP");saveGame();renderContractHUD();
+  }
+  function startTournament(){
+    if(!vehicles.some(v=>v.health>0)){showToast("NO ROADWORTHY VEHICLE AVAILABLE");return;}
+    tournament.active=true;tournament.checkpoint=0;tournament.startedAt=Date.now();tournament.route=raceRoutes.slice();
+    worldEventMessage="NIGHT RUN · CHECKPOINT 1/"+tournament.route.length;showToast("NIGHT RUN STARTED — HIT EVERY CHECKPOINT");
+  }
+  function advanceTournament(){
+    if(!tournament.active)return;tournament.checkpoint++;
+    if(tournament.checkpoint>=tournament.route.length){
+      const seconds=(Date.now()-tournament.startedAt)/1000,reward=Math.max(250,Math.round(1100-seconds*8));
+      credits+=reward;playerXP+=180;tournament.best=tournament.best?Math.min(tournament.best,seconds):seconds;tournament.active=false;
+      worldEventMessage="NIGHT RUN COMPLETE · "+seconds.toFixed(1)+"s";showToast("NIGHT RUN COMPLETE — $"+reward+" · "+seconds.toFixed(1)+"s");saveGame();renderContractHUD();
+    }else{worldEventMessage="NIGHT RUN · CHECKPOINT "+(tournament.checkpoint+1)+"/"+tournament.route.length;showToast("CHECKPOINT "+tournament.checkpoint+"/"+tournament.route.length);}
+  }
+  function updateWorldSystems(dt){
+    const territory=territories.find(t=>player.x>=t.x&&player.x<t.x+t.w&&player.y>=t.y&&player.y<t.y+t.h)||territories[0];
+    if(!activeVehicle&&territory.control>65&&Math.random()<dt*.025&&wantedLevel===0){wantedLevel=1;policeHeat=0;showToast("TERRITORY TRESPASS — "+territory.gang+" HAVE NOTICED YOU");}
+    if(wantedLevel>0){
+      policeHeat+=dt;
+      if(policeHeat>35&&!policeUnits.length){wantedLevel=Math.max(0,wantedLevel-1);policeHeat=0;}
+      if(policeUnits.length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.18){
+        const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);policeUnits.push({x:p.x,y:p.y,attack:0});
+      }
+    }else{policeHeat=0;policeUnits=[];}
+    policeUnits.forEach(cop=>{
+      const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
+      if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
+      cop.attack=Math.max(0,cop.attack-dt);
+      if(d<34&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
+    });
+    if(!encounter&&Date.now()>nextEncounterAt&&Math.hypot(player.x,player.y)>180){nextEncounterAt=Date.now()+rand(65000,105000);spawnStreetEncounter();}
+    if(encounter&&Date.now()>encounter.expiresAt){encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";}
+    if(tournament.active){
+      const p=tournament.route[tournament.checkpoint];
+      if(Math.hypot(player.x-p.x,player.y-p.y)<48)advanceTournament();
+      if(Date.now()-tournament.startedAt>180000){tournament.active=false;worldEventMessage="NIGHT RUN FAILED";showToast("RACE FAILED — TIME LIMIT EXCEEDED");}
+    }
+    const status=document.getElementById("world-event-status");if(status)status.textContent=(wantedLevel?"WANTED "+wantedLevel+"/5 · ":"")+worldEventMessage;
+  }
+  function drawTerritories(){
+    territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
+  }
+  function drawWorldEventMarkers(){
+    if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
+    if(!tournament.active){ctx.save();ctx.translate(raceStart.x,raceStart.y);ctx.strokeStyle="#e6b94b";ctx.shadowColor="#e6b94b";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(14,0);ctx.lineTo(0,18);ctx.lineTo(-14,0);ctx.closePath();ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("NIGHT RUN",0,-27);ctx.restore();}
+    if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  }
+  function drawPolice(){
+    policeUnits.forEach(cop=>{ctx.save();ctx.translate(cop.x,cop.y);ctx.fillStyle="#06101b";ctx.beginPath();ctx.ellipse(0,5,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#243a58";ctx.fillRect(-7,-10,14,18);ctx.fillStyle="#b8c7d9";ctx.beginPath();ctx.arc(0,-13,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=12;ctx.shadowColor="#4da6ff";ctx.fillStyle="#4da6ff";ctx.fillRect(-7,-12,5,3);ctx.shadowColor="#f04444";ctx.fillStyle="#f04444";ctx.fillRect(2,-12,5,3);ctx.restore();});
+  }
   function updateCityLife(dt){
     cityClock+=dt;
     pedestrians.forEach(p=>{
@@ -450,6 +523,7 @@
   function update(dt) {
     if (paused||progressionPanelOpen) return;
     updateCityLife(dt);
+    updateWorldSystems(dt);
     updateCombat(dt);
     if (combat.gameOver) return;
     updateChatteringTeeth(dt);
@@ -727,6 +801,8 @@
       ctx.beginPath();ctx.arc(0,0,15+Math.sin(performance.now()/240)*3,0,Math.PI*2);ctx.stroke();
       ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("FIXER",0,-23);ctx.restore();
     }
+    drawTerritories();
+    drawWorldEventMarkers();
     // Stage 6: moving background traffic uses road lanes and never blocks player vehicles.
     cityTraffic.forEach(v=>drawTrafficCar(v));
     // Cars are world objects: render them above road markings and below combat actors.
@@ -737,6 +813,7 @@
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
       ctx.fillRect(-7,-2,14,4);ctx.restore();
     });
+    drawPolice();
     // Enemies and combat effects
     drawCombat(ctx);
     // The Industrial package is a one-time world discovery, not a campaign mission.
@@ -833,6 +910,8 @@
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
     mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
     vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,4,4);});
+    policeUnits.forEach(cop=>{mctx.fillStyle="#4da6ff";mctx.fillRect(cop.x*sx-2,cop.y*sy-2,4,4);});
+    if(encounter){mctx.fillStyle="#55e8ff";mctx.fillRect(encounter.x*sx-2,encounter.y*sy-2,4,4);}
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,3,0,Math.PI*2);mctx.fill();
   }
 
@@ -909,10 +988,12 @@
     if(Math.hypot(player.x-garage.x,player.y-garage.y)<82){openProgressionPanel("garage");return;}
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
     if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
+    if(encounter&&Math.hypot(player.x-encounter.x,player.y-encounter.y)<62){resolveEncounter();return;}
+    if(!tournament.active&&Math.hypot(player.x-raceStart.x,player.y-raceStart.y)<76){startTournament();return;}
     const nearby=vehicles.filter(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
     if(nearby){enterVehicle(nearby);return;}
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
-    showToast(specialUnlocked?"NO INTERACTION HERE — FIND A PARKED VEHICLE OR KEEP EXPLORING":"EXPLORE THE INDUSTRIAL ZONE — THE GOLD PACKAGE IS MARKED ON YOUR MAP");
+    showToast(specialUnlocked?"NO INTERACTION HERE — CHECK THE EVENT MARKERS":"EXPLORE THE CITY — WATCH FOR STREET EVENTS AND RACES");
   }
   function openProgressionPanel(mode){
     progressionPanelMode=mode;
