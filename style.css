@@ -434,3 +434,49 @@ html,body{
 .world-event-status{margin-top:6px;padding-top:6px;border-top:1px solid #e6b94b35;color:#f0d18a;font-size:8px;font-weight:900;letter-spacing:.65px;line-height:1.35;text-shadow:0 0 10px #e6b94b22}
 @media(max-width:700px){.world-event-status{font-size:6.5px;margin-top:5px;padding-top:4px;max-width:145px;letter-spacing:.25px}}
 @media(max-width:380px){.world-event-status{max-width:125px;font-size:6px}}
+
+
+/* HUD collision fix: reserve a dedicated vertical lane for the minimap.
+   The objective card stays in the top HUD; the map sits beneath it on phones. */
+@media(min-width:701px){
+  .hud{right:196px}
+  .objective-card{max-width:285px}
+  .map-frame{right:16px;bottom:16px}
+}
+@media(max-width:700px){
+  .hud{right:10px;left:10px;top:10px}
+  .hud .objective-card{
+    position:absolute;top:0;right:0;margin:0;
+    width:min(166px,calc(100vw - 184px));max-width:166px;
+    max-height:158px;overflow:hidden;
+  }
+  .objective-card>span:last-of-type{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+    overflow:hidden;line-height:1.3;
+  }
+  .contract-status,.world-event-status{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .map-frame{
+    top:184px !important;right:10px;bottom:auto !important;
+    width:116px;z-index:2;transform:none;
+  }
+  .map-frame canvas{width:106px;height:106px}
+}
+@media(max-width:380px){
+  .hud .objective-card{width:132px;max-height:150px}
+  .objective-card>span:last-of-type{-webkit-line-clamp:2}
+  .map-frame{top:174px !important;width:104px}
+  .map-frame canvas{width:94px;height:94px}
+}
+@media(max-height:700px) and (max-width:700px) and (orientation:portrait){
+  .hud .objective-card{max-height:132px}
+  .map-frame{top:154px !important;transform:scale(.82);transform-origin:top right}
+}
+@media(max-height:560px) and (orientation:landscape) and (max-width:900px){
+  .hud{right:150px}
+  .hud .objective-card{max-width:138px;max-height:116px}
+  .objective-card>span:last-of-type{-webkit-line-clamp:2}
+  .map-frame{top:8px !important;right:8px;bottom:auto !important;width:108px;transform:none}
+  .map-frame canvas{width:98px;height:98px}
+}
