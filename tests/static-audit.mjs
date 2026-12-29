@@ -50,7 +50,7 @@ console.log("PASS front/rear/side profile selectors and forward-facing side-prof
 
 assert.match(main, /player\.direction = Math\.atan2\(dy, dx\)/);
 assert.match(main, /p\.facing=Math\.atan2\(dy,dx\)/);
-assert.match(main, /cop\.walking=followEnemyNavigation\(cop,dt,/);
+assert.match(main, /cop\.walking=followPoliceNavigation\(cop,dt,/);
 assert.match(main, /e\.facing=angleToPlayer/);
 assert.match(main, /cop\.facing=Math\.atan2\(target\.y-cop\.y,target\.x-cop\.x\)/);
 assert.match(main, /drawPoliceFootActor\(cop\)/);
