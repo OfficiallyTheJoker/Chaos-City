@@ -441,18 +441,21 @@
     return moved;
   }
 
-  // Pedestrians use a sidewalk/crosswalk waypoint network. Sidewalk lanes sit
-  // 55 units from each road centre (46 road half-width + 9 sidewalk inset).
+  // Pedestrians stay on the 18-unit sidewalk strips. Their only road
+  // transitions are straight, marked crosswalks at block intersections.
+  // Sidewalk centre lines are 55 units from each road centre.
   function makePedestrianRoute(vertical,laneIndex,side){
     const lane=laneIndex*WORLD.block+side*55,points=[];
     const max=vertical?WORLD.h:WORLD.w;
     for(let center=WORLD.block;center<max;center+=WORLD.block){
       if(vertical){
-        const x=lane,y=center;
-        points.push({x,y:center-55},{x:laneIndex*WORLD.block,y:center-55},{x:laneIndex*WORLD.block,y:center+55},{x,y:center+55});
+        // Walk parallel to the north/south street, then cross the east/west
+        // road on the zebra crossing without cutting diagonally through it.
+        points.push({x:lane,y:center-55},{x:lane,y:center+55});
       }else{
-        const x=center,y=lane;
-        points.push({x:center-55,y},{x:center-55,y:laneIndex*WORLD.block},{x:center+55,y:laneIndex*WORLD.block},{x:center+55,y});
+        // Walk parallel to the east/west street, crossing the north/south
+        // road only along its marked pedestrian crossing.
+        points.push({x:center-55,y:lane},{x:center+55,y:lane});
       }
     }
     return points;
@@ -467,7 +470,7 @@
     const start={x:vertical?lane:along,y:vertical?along:lane};
     let targetIndex=route.findIndex(p=>dir>0?(vertical?p.y>along:p.x>along):(vertical?p.y<along:p.x<along));
     if(targetIndex<0)targetIndex=0;
-    pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
+    pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,facing:vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),walking:true,accessory:i%4===0,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
   }
   for(let i=0;i<16;i++){
     const vertical=i%2===0,roadIndex=(i*3)%8,lane=(i%4<2?-17:17),dir=i%3===0?-1:1;
@@ -915,8 +918,16 @@
     pedestrians.forEach(p=>{
       if(!p.route||!p.route.length)return;
       let target=p.route[p.targetIndex],dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
-      if(d<4){p.x=target.x;p.y=target.y;p.targetIndex=(p.targetIndex+1)%p.route.length;target=p.route[p.targetIndex];dx=target.x-p.x;dy=target.y-p.y;d=Math.hypot(dx,dy);}
-      if(d>0){const step=Math.min(d,p.speed*dt);p.x+=dx/d*step;p.y+=dy/d*step;}
+      if(d<3){
+        p.x=target.x;p.y=target.y;
+        p.targetIndex=(p.targetIndex+1)%p.route.length;
+        target=p.route[p.targetIndex];dx=target.x-p.x;dy=target.y-p.y;d=Math.hypot(dx,dy);
+      }
+      if(d>0){
+        const step=Math.min(d,p.speed*dt);
+        p.x+=dx/d*step;p.y+=dy/d*step;
+        p.facing=Math.atan2(dy,dx);p.walking=true;
+      }else p.walking=false;
     });
     cityTraffic.forEach(v=>{
       const limit=v.vertical?WORLD.h:WORLD.w;v[v.vertical?"y":"x"]+=v.dir*v.speed*dt;
@@ -1754,12 +1765,33 @@
   }
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
-    const walk=Math.sin(cityClock*8+p.phase)*1.8;
-    ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(1,5,6,3,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=p.skin;ctx.lineWidth=2;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
-    ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-4,-4,8,9,2);ctx.fill();
-    ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(0,-7,3.2,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-8.4,3.3,Math.PI,Math.PI*2);ctx.fill();
+    const phase=cityClock*9+p.phase,step=p.walking?Math.sin(phase)*2.1:0;
+    const swing=p.walking?Math.sin(phase+Math.PI)*1.35:0;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate((p.facing||0)+Math.PI/2);
+    // Soft contact shadow anchors a clearly human, upright silhouette.
+    const shadow=ctx.createRadialGradient(0,5,1,0,5,10);
+    shadow.addColorStop(0,"#020308a8");shadow.addColorStop(1,"#02030800");
+    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(0,5,9,5,0,0,Math.PI*2);ctx.fill();
+    // Legs and shoes: alternating stride remains visible at normal gameplay zoom.
+    ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.strokeStyle="#171923";ctx.lineWidth=3.2;
+    ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-2+step,7);ctx.moveTo(2,1);ctx.lineTo(2-step,7);ctx.stroke();
+    ctx.strokeStyle="#aeb5c2";ctx.lineWidth=2.1;
+    ctx.beginPath();ctx.moveTo(-2+step,7);ctx.lineTo(-4+step,8);ctx.moveTo(2-step,7);ctx.lineTo(4-step,8);ctx.stroke();
+    // Coat/shirt torso with shoulder taper, waist and a subtle clothing highlight.
+    ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-4,-7);ctx.quadraticCurveTo(-5,-5,-4,-1);ctx.lineTo(-3,3);ctx.lineTo(3,3);ctx.lineTo(4,-1);ctx.quadraticCurveTo(5,-5,4,-7);ctx.quadraticCurveTo(0,-10,-4,-7);ctx.fill();
+    ctx.strokeStyle="#ffffff38";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-2,-6);ctx.lineTo(-1,1);ctx.stroke();
+    // Arms swing opposite the legs; hands are visible beyond the sleeves.
+    ctx.strokeStyle=p.color;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(-6-swing,-2);ctx.moveTo(4,-6);ctx.lineTo(6+swing,-2);ctx.stroke();
+    ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(-6-swing,-1.5,1.25,0,Math.PI*2);ctx.arc(6+swing,-1.5,1.25,0,Math.PI*2);ctx.fill();
+    // Neck, face, ears and hair cap.
+    ctx.fillStyle=p.skin;ctx.fillRect(-1.5,-9,3,2.5);
+    ctx.beginPath();ctx.arc(0,-12,3.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-13.2,3.7,Math.PI,Math.PI*2);ctx.lineTo(3.3,-12);ctx.quadraticCurveTo(0,-10.2,-3.3,-12);ctx.fill();
+    ctx.fillStyle="#17131b";ctx.fillRect(-1.5,-12,1,1);
+    // Small backpack or shoulder strap adds human variety without changing scale.
+    if(p.accessory){ctx.fillStyle="#171923";ctx.beginPath();ctx.roundRect(-5,-6,2.2,6,1);ctx.fill();}
     ctx.restore();
   }
   function drawMiniMap() {
