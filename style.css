@@ -505,3 +505,6 @@ html,body{
   .mobile-controls .stick-zone{z-index:11;pointer-events:auto;touch-action:none!important;-webkit-user-select:none;user-select:none}
   .mobile-controls .stick{pointer-events:none;touch-action:none}
 }
+
+/* BOOM! flag gun touch control */
+@media(max-width:700px){.touch-action.flag-fire{display:none;right:142px;bottom:8px;width:54px;height:54px;border-color:#ff4fa3;background:#32152be8;color:#fff;font-size:8px;box-shadow:0 0 14px #ff4fa355}.touch-action.flag-fire[style*="display: none"]{display:none!important}}
