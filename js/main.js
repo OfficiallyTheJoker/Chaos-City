@@ -465,6 +465,26 @@
     if(Math.hypot(p.x-e.x,p.y-e.y)<9)e.navIndex++;
     return moved;
   }
+  function followPoliceNavigation(cop,dt,speed){
+    if(!cop.navPath||cop.navIndex>=cop.navPath.length)return false;
+    let p=cop.navPath[cop.navIndex],dx=p.x-cop.x,dy=p.y-cop.y,d=Math.hypot(dx,dy);
+    while(d<11&&cop.navIndex<cop.navPath.length-1){
+      p=cop.navPath[++cop.navIndex];dx=p.x-cop.x;dy=p.y-cop.y;d=Math.hypot(dx,dy);
+    }
+    if(d<11){cop.navPath=[];return false;}
+    const desired=Math.atan2(dy,dx);
+    if(!Number.isFinite(cop.navHeading))cop.navHeading=Number.isFinite(cop.facing)?cop.facing:desired;
+    const delta=Math.atan2(Math.sin(desired-cop.navHeading),Math.cos(desired-cop.navHeading));
+    const maxTurn=5.2*dt;
+    cop.navHeading+=clamp(delta,-maxTurn,maxTurn);
+    cop.facing=cop.navHeading;
+    const turnLoad=Math.abs(delta);
+    const pace=clamp(1-turnLoad*.34,.58,1);
+    const step=Math.min(d,speed*pace*dt);
+    const moved=moveEnemy(cop,Math.cos(cop.navHeading)*step,Math.sin(cop.navHeading)*step);
+    if(Math.hypot(p.x-cop.x,p.y-cop.y)<11)cop.navIndex++;
+    return moved;
+  }
 
   // Pedestrians stay on the 18-unit sidewalk strips. Their only road
   // transitions are straight, marked crosswalks at block intersections.
@@ -931,7 +951,7 @@
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
           setPoliceNavigation(cop,target.x,target.y);
         }
-        cop.walking=followEnemyNavigation(cop,dt,32);
+        cop.walking=followPoliceNavigation(cop,dt,32);
         return;
       }
       if(!wantedLevel)return;
@@ -949,7 +969,7 @@
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
           setPoliceNavigation(cop,target.x,target.y);
         }
-        cop.walking=followEnemyNavigation(cop,dt,43);
+        cop.walking=followPoliceNavigation(cop,dt,43);
         return;
       }
       const target=activeVehicle?{x:activeVehicle.x,y:activeVehicle.y}:{x:player.x,y:player.y};
@@ -961,7 +981,7 @@
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
           setPoliceNavigation(cop,target.x,target.y);
         }
-        cop.walking=followEnemyNavigation(cop,dt,activeVehicle?150:105);
+        cop.walking=followPoliceNavigation(cop,dt,activeVehicle?150:105);
       }else{
         cop.navPath=[];cop.navIndex=0;
         cop.facing=Math.atan2(target.y-cop.y,target.x-cop.x);
