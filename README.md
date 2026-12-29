@@ -87,3 +87,15 @@ All game-world art and mechanics are original to CHAOS CITY: THE LAST LAUGH.
 - Police pursuit escalates through five wanted levels, spawns pursuing officers and pressures the player on foot or in a vehicle. Heat cools after surviving and breaking contact.
 - NIGHT RUN vehicle tournament begins at its marked start point and routes through sequential checkpoints for timed cash/XP rewards.
 - Gang influence, wanted level and best race time are stored in the device-local save.
+
+
+## Stage 7 — District activities and vehicle ownership
+
+- Police cruiser light bars alternate red/blue strobes while actively responding; neutral patrol lights remain subdued.
+- Fixer contracts cycle indefinitely through the starter job templates and continue awarding cash and XP after the first rotation.
+- The district activity pool rotates through six event types, with more frequent street activity and limited response windows.
+- City auto dealership offers four purchasable vehicle classes; purchases persist in the local save.
+- A personal garage is attached to the home base. Drive an unowned vehicle into its marked bay and interact to store/claim it; owned cars appear on the minimap and in the personal garage roster.
+- Full-city minimap backing resolution and player/vehicle markers are enlarged for improved scale readability.
+
+All progression and vehicle ownership remain device-local; no paid service or server is required.
