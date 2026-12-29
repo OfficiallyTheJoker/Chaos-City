@@ -258,18 +258,20 @@
     c.save();c.scale(police?1:.9,police?1:.9);
     // Legs have separate thigh, knee and boot shapes so the walk reads at small scale.
     c.strokeStyle="#10131c";c.lineWidth=4;c.lineCap="round";
-    c.beginPath();c.moveTo(-5,1);c.lineTo(-8+stride*.45,6+lift*.2);c.lineTo(-10+stride,12-lift);
-    c.moveTo(4,1);c.lineTo(7-stride*.45,6+lift*.2);c.lineTo(9-stride,12-lift);c.stroke();
-    rr(c,-13+stride,10-lift,7,4,1.5,"#080c14","#657184",.6);
-    rr(c,6-stride,10-lift,7,4,1.5,"#080c14","#657184",.6);
+    // The civilian/police body faces local -Y, so leg swing must travel along Y,
+    // not sideways across X. Alternating feet now stride in the actual travel axis.
+    c.beginPath();c.moveTo(-5,1);c.lineTo(-6,6+stride*.45+lift*.2);c.lineTo(-7,12+stride-lift);
+    c.moveTo(4,1);c.lineTo(5,6-stride*.45+lift*.2);c.lineTo(6,12-stride-lift);c.stroke();
+    rr(c,-10,10+stride-lift,7,4,1.5,"#080c14","#657184",.6);
+    rr(c,3,10-stride-lift,7,4,1.5,"#080c14","#657184",.6);
     // Coat tails flare behind the body; piping and layered hems define the silhouette.
     poly(c,[[-4,-5],[-10,-10],[-14,-4],[-11,4],[-13,14],[-5,10]],coat,trim,1);
     poly(c,[[-1,2],[-8,7],[-10,15],[-4,12],[2,7]],coat,police?"#9ab8d9":"#d9b76b",.8);
     // Arms swing opposite the legs and finish in visible hands.
     c.strokeStyle=coat;c.lineWidth=4.5;c.lineCap="round";
-    c.beginPath();c.moveTo(-5,-7);c.lineTo(-8-armStride(stride)*.35,-3);c.lineTo(-9-armStride(stride),1);
-    c.moveTo(5,-7);c.lineTo(8+armStride(stride)*.35,-3);c.lineTo(9+armStride(stride),1);c.stroke();
-    c.fillStyle=skin;c.beginPath();c.arc(-9-armStride(stride),1.5,1.7,0,TAU);c.arc(9+armStride(stride),1.5,1.7,0,TAU);c.fill();
+    c.beginPath();c.moveTo(-5,-7);c.lineTo(-8,-3+armStride(stride)*.35);c.lineTo(-9,1+armStride(stride));
+    c.moveTo(5,-7);c.lineTo(8,-3-armStride(stride)*.35);c.lineTo(9,1-armStride(stride));c.stroke();
+    c.fillStyle=skin;c.beginPath();c.arc(-9,1.5+armStride(stride),1.7,0,TAU);c.arc(9,1.5-armStride(stride),1.7,0,TAU);c.fill();
     // Lower offset silhouette gives the tailored coat visible physical thickness.
     poly(c,[[-6,-10],[-4,-12],[4,-12],[7,-9],[7,2],[4,5],[-5,5],[-7,2]].map(q=>[q[0],q[1]+2]),"#080b13","#02040a",.8);
     // Tailored torso, collar, layered lapels and belt.
