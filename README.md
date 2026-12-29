@@ -6,6 +6,10 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 
 ## Current features
 
+- Stage 6 living-city ambience: 30 pedestrian NPCs walking sidewalk routes and 16 moving background traffic vehicles
+- District streets stay active while the player explores; ambient traffic and pedestrians are decorative and do not interfere with combat, driving or mission collision
+
+
 - Stage 5 progression: credits, XP-based reputation ranks, persistent character upgrades, and vehicle performance tuning
 - Safehouse hub for health, movement-speed and melee-damage upgrades
 - Vehicle garage hub with fleet-wide repair service and performance upgrades
@@ -28,6 +32,10 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 - Local minimap shows the player, city blocks, health drops and the undiscovered supply package
 - Pause menu, game-over retry screen, local save, and a device-local wipe-save option
 - Responsive desktop and mobile touch controls
+
+## Stage 6 living city
+
+The city now simulates 30 ambient pedestrians and 16 moving traffic vehicles. Pedestrians follow sidewalk routes and traffic stays in dedicated road lanes. These are background city-life actors and do not participate in combat or collide with the player. The simulation pauses with the game and resumes with the world.
 
 ## Stage 5 progression
 
