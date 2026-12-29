@@ -79,3 +79,11 @@ The game is being built as a 2D single-player experience first. Systems should r
 - GitHub Pages
 
 All game-world art and mechanics are original to CHAOS CITY: THE LAST LAUGH.
+## Stage 6.2 — Chaos City comes alive
+
+- Four gang territories: Velvet Jackals, Iron Serpents, Dust Devils and Laughing Skulls, each with a visible control boundary and influence percentage.
+- Territory trespass can trigger police attention.
+- Random timed street encounters appear around the player and pay cash/XP when answered.
+- Police pursuit escalates through five wanted levels, spawns pursuing officers and pressures the player on foot or in a vehicle. Heat cools after surviving and breaking contact.
+- NIGHT RUN vehicle tournament begins at its marked start point and routes through sequential checkpoints for timed cash/XP rewards.
+- Gang influence, wanted level and best race time are stored in the device-local save.
