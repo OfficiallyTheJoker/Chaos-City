@@ -768,20 +768,21 @@
       }
     });
     policeUnits.forEach(cop=>{
+      cop.walking=false;
       if(!cop.responding){
-        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}}
+        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}}
         return;
       }
       if(!wantedLevel)return;
       if(wantedState==="search"){
         const route=cop.route||makePoliceFootRoute(cop.searchCenterX??lastKnownPlayer.x,cop.searchCenterY??lastKnownPlayer.y),target=route[cop.routeIndex||0],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;
         if(d<9)cop.routeIndex=((cop.routeIndex||0)+1)%route.length;
-        else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*43*dt,ny=cop.y+dy/d*43*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
+        else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*43*dt,ny=cop.y+dy/d*43*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
         return;
       }
       const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
       cop.facing=Math.atan2(dy,dx);
-      if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
+      if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
       cop.attack=Math.max(0,cop.attack-dt);
       if(d<34&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
     });
