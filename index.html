@@ -6,6 +6,32 @@
   <meta name="theme-color" content="#09090d">
   <meta name="description" content="CHAOS CITY: THE LAST LAUGH — a neon-noir open-city action game by OfficiallyTheJoker.">
   <title>CHAOS CITY: THE LAST LAUGH</title>
+  <script>
+  (() => {
+    function report(message) {
+      let panel = document.getElementById("chaos-diagnostic");
+      if (!panel) {
+        panel = document.createElement("pre");
+        panel.id = "chaos-diagnostic";
+        panel.style.cssText = "position:fixed;z-index:999999;inset:12px;padding:18px;background:#170b12;color:#fff;border:2px solid #f04444;border-radius:10px;font:14px/1.5 monospace;white-space:pre-wrap;overflow:auto;max-height:75vh;box-shadow:0 0 30px #f0444480";
+        document.body.appendChild(panel);
+      }
+      panel.textContent = "CHAOS CITY DIAGNOSTIC\\n" + message + "\\n\\nPlease screenshot this message.";
+    }
+    window.addEventListener("error", event => {
+      const target = event.target;
+      if (target && target !== window) {
+        report("Resource failed to load: " + (target.src || target.href || target.tagName));
+        return;
+      }
+      report((event.message || "Unknown JavaScript error") + "\\n" + (event.filename || "") + ":" + (event.lineno || 0) + ":" + (event.colno || 0));
+    }, true);
+    window.addEventListener("unhandledrejection", event => {
+      const reason = event.reason;
+      report("Unhandled promise rejection: " + (reason && reason.stack || reason && reason.message || String(reason)));
+    });
+  })();
+  </script>
   <link rel="stylesheet" href="style.css?v=20261228-polish1">
 </head>
 <body>
