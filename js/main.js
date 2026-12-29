@@ -490,9 +490,11 @@
     if(!encounter&&Date.now()>nextEncounterAt&&Math.hypot(player.x,player.y)>180){nextEncounterAt=Date.now()+rand(65000,105000);spawnStreetEncounter();}
     if(encounter&&Date.now()>encounter.expiresAt){encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";}
     if(tournament.active){
+      const elapsed=Date.now()-tournament.startedAt;
       const p=tournament.route[tournament.checkpoint];
-      if(Math.hypot(player.x-p.x,player.y-p.y)<48)advanceTournament();
-      if(Date.now()-tournament.startedAt>180000){tournament.active=false;worldEventMessage="NIGHT RUN FAILED";showToast("RACE FAILED — TIME LIMIT EXCEEDED");}
+      if(!activeVehicle&&elapsed>20000){tournament.active=false;worldEventMessage="NIGHT RUN CANCELLED";showToast("RACE CANCELLED — GET INTO A VEHICLE");}
+      else if(activeVehicle&&Math.hypot(player.x-p.x,player.y-p.y)<48)advanceTournament();
+      if(tournament.active&&elapsed>180000){tournament.active=false;worldEventMessage="NIGHT RUN FAILED";showToast("RACE FAILED — TIME LIMIT EXCEEDED");}
     }
     const status=document.getElementById("world-event-status");if(status)status.textContent=(wantedLevel?"WANTED "+wantedLevel+"/5 · ":"")+worldEventMessage;
   }
