@@ -1422,36 +1422,59 @@
   window.addEventListener("blur", () => { keys.clear(); runTouch = false; });
 
   const zone = document.getElementById("stick-zone"), stick = document.getElementById("stick");
-  let stickPointerId=null;
+  let stickPointerId=null, stickTouchId=null;
   function moveStickPoint(clientX,clientY) {
-    const r=zone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    const max=Math.max(1,Math.min(r.width,r.height)*.34);
-    let x=clientX-cx,y=clientY-cy;const len=Math.hypot(x,y);
+    const r=zone.getBoundingClientRect();
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const max=Math.max(1,Math.min(r.width,r.height)*.38);
+    let x=clientX-cx,y=clientY-cy;
+    const len=Math.hypot(x,y);
     if(len>max){x=x/len*max;y=y/len*max;}
-    joystick.x=x/max;joystick.y=y/max;
+    joystick.x=clamp(x/max,-1,1);
+    joystick.y=clamp(y/max,-1,1);
     stick.style.transform=`translate(${x}px,${y}px)`;
   }
   function releaseStick(){
-    stickPointerId=null;joystick.active=false;joystick.pointer=null;
-    joystick.x=0;joystick.y=0;stick.style.transform="translate(0,0)";
+    stickPointerId=null;stickTouchId=null;
+    joystick.active=false;joystick.pointer=null;
+    joystick.x=0;joystick.y=0;
+    stick.style.transform="translate(0,0)";
   }
+  // iOS Safari uses native Touch Events for reliable movement tracking.
+  // Keep the initiating finger ID so other fingers cannot steal/release input.
+  zone.addEventListener("touchstart",e=>{
+    if(stickTouchId!==null)return;
+    const t=e.changedTouches[0];if(!t)return;
+    e.preventDefault();stickTouchId=t.identifier;joystick.active=true;
+    moveStickPoint(t.clientX,t.clientY);
+  },{passive:false});
+  document.addEventListener("touchmove",e=>{
+    if(stickTouchId===null)return;
+    const t=Array.from(e.touches).find(v=>v.identifier===stickTouchId);
+    if(!t)return;
+    e.preventDefault();moveStickPoint(t.clientX,t.clientY);
+  },{passive:false});
+  function finishStickTouch(e){
+    if(stickTouchId===null)return;
+    if(Array.from(e.changedTouches).some(t=>t.identifier===stickTouchId))releaseStick();
+  }
+  document.addEventListener("touchend",finishStickTouch,{passive:true});
+  document.addEventListener("touchcancel",finishStickTouch,{passive:true});
+  // Pointer fallback for desktop mouse/pen; touch uses the path above.
   zone.addEventListener("pointerdown",e=>{
-    if(stickPointerId!==null)return;
-    e.preventDefault();stickPointerId=e.pointerId;joystick.active=true;joystick.pointer=e.pointerId;
+    if(e.pointerType==="touch"||stickPointerId!==null||stickTouchId!==null)return;
+    e.preventDefault();stickPointerId=e.pointerId;joystick.active=true;
+    try{zone.setPointerCapture(e.pointerId);}catch(_){}
     moveStickPoint(e.clientX,e.clientY);
   });
-  window.addEventListener("pointermove",e=>{
-    if(stickPointerId===null||e.pointerId!==stickPointerId)return;
+  zone.addEventListener("pointermove",e=>{
+    if(e.pointerId!==stickPointerId)return;
     e.preventDefault();moveStickPoint(e.clientX,e.clientY);
-  },{passive:false});
-  window.addEventListener("pointerup",e=>{if(e.pointerId===stickPointerId)releaseStick();});
-  window.addEventListener("pointercancel",e=>{if(e.pointerId===stickPointerId)releaseStick();});
+  });
+  zone.addEventListener("pointerup",e=>{if(e.pointerId===stickPointerId)releaseStick();});
+  zone.addEventListener("pointercancel",e=>{if(e.pointerId===stickPointerId)releaseStick();});
   window.addEventListener("blur",releaseStick);
-  if(!window.PointerEvent){
-    zone.addEventListener("touchstart",e=>{e.preventDefault();const t=e.changedTouches[0];joystick.active=true;moveStickPoint(t.clientX,t.clientY);},{passive:false});
-    window.addEventListener("touchmove",e=>{if(!joystick.active)return;e.preventDefault();const t=e.changedTouches[0];moveStickPoint(t.clientX,t.clientY);},{passive:false});
-    ["touchend","touchcancel"].forEach(type=>window.addEventListener(type,releaseStick));
-  }
+
 
   renderObjective();
   updateHealthUI();
