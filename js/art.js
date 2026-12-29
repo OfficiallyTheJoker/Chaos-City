@@ -269,7 +269,7 @@
     const coat=police?"#17263d":["#17131f","#24202c","#25302d","#34202c","#202b3b"][v];
     const trim=police?"#65b9ff":accent;
     const skin=p.skin||"#e7d7c2";
-    c.save();c.translate(p.x,p.y-bob);c.rotate(p.direction||0);
+    c.save();c.translate(p.x,p.y-bob);c.rotate(p.direction||0);c.rotate(Math.PI/2); // Normalize pedestrian local -Y forward to the same local +X forward used by player and enemies.
     actorDepth(c,trim,police?15:14,9);
     const sh=c.createRadialGradient(0,6,1,0,6,14);sh.addColorStop(0,"#020308d0");sh.addColorStop(1,"#02030800");
     c.fillStyle=sh;c.beginPath();c.ellipse(-1,6,13,7,0,0,TAU);c.fill();
@@ -312,7 +312,7 @@
       else if(v===3){rr(c,-1,-10,3,10,1,"#b98745","#f4d17a",.5);}
       else if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-8);c.lineTo(5,1);c.stroke();}
     }
-    const pedestrianRear=Math.cos(p.direction)>.28;
+    const pedestrianRear=Math.sin(p.direction)<-.28; // All character renderers now receive world-facing angles with local +X as forward.
     if(pedestrianRear){
       c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15,6.4,8.3,0,0,TAU);c.fill();
       c.fillStyle=police?"#101c31":"#08090f";c.beginPath();c.ellipse(0,-19,8.8,2.7,0,0,TAU);c.fill();
