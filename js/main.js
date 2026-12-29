@@ -1623,6 +1623,40 @@
           ctx.lineTo((x0+x1)/2,y1+((u0+u1)/2)*depthY-1);ctx.stroke();
         }
       }
+      // Projected structural piers and floor plates make the extruded wall read as
+      // a stack of real storeys instead of a single dark slab. Keep these on the
+      // visible side plane so the top-down roof footprint and collision stay intact.
+      const pierCount=b.type==="tower"?3:b.type==="glass"?2:1;
+      ctx.lineWidth=1;
+      for(let pier=0;pier<=pierCount;pier++){
+        const u=.08+(.84*pier/pierCount);
+        const px=b.x+b.w+u*depthX;
+        const py=b.y+u*depthY;
+        ctx.strokeStyle=pier===0||pier===pierCount?"#c1ccd655":"#8292a044";
+        ctx.beginPath();ctx.moveTo(px,py+2);ctx.lineTo(px,py+b.h+2);ctx.stroke();
+        ctx.strokeStyle="#d8e1ec22";
+        ctx.beginPath();ctx.moveTo(px+1,py+3);ctx.lineTo(px+1,py+b.h+3);ctx.stroke();
+      }
+      const plateCount=b.type==="tower"?4:b.type==="glass"?3:2;
+      for(let plate=1;plate<plateCount;plate++){
+        const v=plate/plateCount,fy=b.y+b.h*v;
+        ctx.strokeStyle="#050910aa";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(b.x+b.w+depthX*.03,fy+depthY*.03);ctx.lineTo(b.x+b.w+depthX*.97,fy+depthY*.97);ctx.stroke();
+        ctx.strokeStyle=b.neon+"44";ctx.lineWidth=.8;
+        ctx.beginPath();ctx.moveTo(b.x+b.w+depthX*.08,fy+depthY*.08-1);ctx.lineTo(b.x+b.w+depthX*.92,fy+depthY*.92-1);ctx.stroke();
+      }
+      // Type-specific corner treatment: glass towers get bright mullions,
+      // industrial blocks get heavier steel braces, and nightlife gets a lit edge.
+      if(b.type==="glass"||b.type==="industrial"||b.type==="club"||b.type==="stripClub"){
+        const braceColor=b.type==="industrial"?"#a7aeb866":b.neon+"77";
+        ctx.strokeStyle=braceColor;ctx.lineWidth=b.type==="industrial"?2:1.2;
+        ctx.beginPath();
+        ctx.moveTo(b.x+b.w+depthX*.14,b.y+depthY*.14);
+        ctx.lineTo(b.x+b.w+depthX*.14,b.y+b.h+depthY*.14);
+        ctx.moveTo(b.x+b.w+depthX*.84,b.y+depthY*.84);
+        ctx.lineTo(b.x+b.w+depthX*.84,b.y+b.h+depthY*.84);
+        ctx.stroke();
+      }
       // Corner pilaster and exposed service conduits give each wall a readable edge.
       ctx.strokeStyle="#9baabd55";ctx.lineWidth=1.3;
       ctx.beginPath();
