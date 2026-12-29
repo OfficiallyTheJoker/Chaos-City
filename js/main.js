@@ -277,7 +277,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = { version:4, x:player.x, y:player.y, specialUnlocked, specialReadyAt };
+      const snapshot = {version:5,x:player.x,y:player.y,specialUnlocked,specialReadyAt,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -291,6 +291,18 @@
       // Preserve the unlock for players who completed the old Industrial drop contract.
       specialUnlocked = !!data.specialUnlocked || (Number.isInteger(data.missionIndex) && data.missionIndex >= 3);
       specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
+      if(Array.isArray(data.vehicles)){
+        data.vehicles.forEach(saved=>{
+          const v=vehicles.find(item=>item.id===saved.id);if(!v)return;
+          if(Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+            const x=clamp(saved.x,30,WORLD.w-30),y=clamp(saved.y,30,WORLD.h-30);
+            if(!buildings.some(b=>circleRect(x,y,25,b))){v.x=x;v.y=y;}
+          }
+          if(Number.isFinite(saved.angle))v.angle=saved.angle;
+          if(Number.isFinite(saved.health))v.health=clamp(saved.health,0,v.maxHealth);
+          v.speed=0;v.occupied=false;
+        });
+      }
     } catch (_) {}
   }
   loadGame();
@@ -327,6 +339,7 @@
     if (combat.gameOver) return;
     updateChatteringTeeth(dt);
     updateHealthDrops();
+    updateVehicleShots(dt);
     if(activeVehicle){updateVehicle(dt);return;}
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
@@ -730,17 +743,19 @@
       if(!blocked(x,y)&&!vehicles.some(other=>other!==v&&Math.hypot(other.x-x,other.y-y)<34)){safe={x,y};break;}
     }
     if(!safe){showToast("NO ROOM TO EXIT — MOVE THE VEHICLE FIRST");return;}
+    if(Math.abs(v.speed)>8){showToast("SLOW DOWN BEFORE EXITING");return;}
     player.x=safe.x;player.y=safe.y;player.direction=v.angle;player.moving=false;
     v.occupied=false;v.speed=0;activeVehicle=null;
     showToast("EXITED VEHICLE");updateVehicleButton();
   }
   function vehicleBlocked(x,y,v){
-    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,19,b))||
-      vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<35);
+    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,25,b))||
+      vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<42);
   }
   function damageVehicle(v,amount){
     if(!v||v.health<=0)return;
     v.health=Math.max(0,v.health-amount);
+    updateVehicleHUD();
     if(v.health===0){
       v.speed=0;v.occupied=false;
       if(activeVehicle===v){activeVehicle=null;const safe=nearestOpenGround(v.x+30,v.y+30,player.r);player.x=safe.x;player.y=safe.y;showToast("VEHICLE WRECKED — EJECTED TO SAFETY");}
@@ -758,8 +773,9 @@
     else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
     else v.speed*=Math.pow(.91,dt*60);
     if(Math.abs(v.speed)<2)v.speed=0;
-    const grip=.35+Math.min(1,Math.abs(v.speed)/180)*.65;
-    v.angle+=turn*2.25*grip*Math.sign(v.speed||1)*dt;
+    const grip=.25+Math.min(1,Math.abs(v.speed)/170)*.75;
+    const steeringAuthority=Math.min(1,Math.abs(v.speed)/55);
+    v.angle+=turn*2.05*grip*(.18+.82*steeringAuthority)*Math.sign(v.speed||1)*dt;
     const nx=v.x+Math.cos(v.angle)*v.speed*dt,ny=v.y+Math.sin(v.angle)*v.speed*dt;
     if(!vehicleBlocked(nx,ny,v)){v.x=nx;v.y=ny;}
     else{
@@ -776,7 +792,6 @@
     player.x=v.x;player.y=v.y;player.direction=v.angle;player.moving=Math.abs(v.speed)>8;
     vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
     if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
-    updateVehicleShots(dt);
     camera.x=clamp(player.x-width/2,0,WORLD.w-width);
     camera.y=clamp(player.y-height/2,0,WORLD.h-height);
     if(!specialUnlocked&&Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
@@ -808,17 +823,29 @@
     ctx.fillStyle=v.color;ctx.strokeStyle=occupied?"#39d353":"#aeb8ca";ctx.lineWidth=occupied?2:1;ctx.shadowColor=occupied?"#39d353":v.color;ctx.shadowBlur=occupied?13:5;
     ctx.beginPath();ctx.roundRect(-22,-13,44,26,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
     ctx.fillStyle="#111b2a";ctx.beginPath();ctx.roundRect(-10,-10,20,20,4);ctx.fill();
-    ctx.fillStyle="#7bc4d4";ctx.globalAlpha=.68;ctx.fillRect(-8,-9,16,7);ctx.fillRect(-8,2,16,7);ctx.globalAlpha=1;
-    ctx.fillStyle="#f8d88b";ctx.fillRect(18,-9,4,6);ctx.fillRect(18,3,4,6);
+    ctx.fillStyle="#7bc4d4";ctx.globalAlpha=.72;ctx.fillRect(-8,-9,16,7);ctx.fillRect(-8,2,16,7);ctx.globalAlpha=1;
+    ctx.fillStyle="#dce8f0";ctx.fillRect(8,-10,7,2);ctx.fillRect(8,8,7,2);
+    ctx.fillStyle="#f8d88b";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=8;ctx.fillRect(18,-9,4,6);ctx.fillRect(18,3,4,6);ctx.shadowBlur=0;
     ctx.fillStyle="#f04444";ctx.fillRect(-22,-9,3,6);ctx.fillRect(-22,3,3,6);
     ctx.fillStyle="#171c25";ctx.fillRect(-3,-13,6,26);
     ctx.restore();
     if(v.health<v.maxHealth){ctx.fillStyle="#15121a";ctx.fillRect(v.x-18,v.y-27,36,4);ctx.fillStyle=health<.3?"#f04444":"#39d353";ctx.fillRect(v.x-18,v.y-27,36*health,4);}
   }
+  function updateVehicleHUD(){
+    const hud=document.getElementById("vehicle-hud");if(!hud)return;
+    if(!activeVehicle){hud.classList.add("hidden");return;}
+    hud.classList.remove("hidden");
+    const fill=document.getElementById("vehicle-hull-fill"),value=document.getElementById("vehicle-hull-value"),speed=document.getElementById("vehicle-speed");
+    const pct=activeVehicle.health/activeVehicle.maxHealth*100;
+    if(fill){fill.style.width=pct+"%";fill.style.background=pct<30?"#f04444":pct<60?"#e6b94b":"#39d353";}
+    if(value)value.textContent=Math.ceil(activeVehicle.health)+" / "+activeVehicle.maxHealth;
+    if(speed)speed.textContent=Math.round(Math.abs(activeVehicle.speed)*.72)+" KM/H";
+  }
   function updateVehicleButton(){
     const b=document.getElementById("interact-btn");if(b){const nearby=!activeVehicle&&vehicles.some(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58);b.textContent=activeVehicle?"EXIT":nearby?"ENTER":"INTERACT";}
     const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
     const view=document.getElementById("viewport");if(view)view.classList.toggle("vehicle-mode",!!activeVehicle);
+    updateVehicleHUD();
   }
   function togglePause(force) {
     paused = typeof force === "boolean" ? force : !paused;
