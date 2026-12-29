@@ -42,11 +42,12 @@
         <span><strong>CHAOS CITY</strong><small>THE LAST LAUGH</small></span>
       </a>
       <div class="build-tag">ALPHA <b>0.7.3</b></div>
-      <div class="top-actions"><button id="sound-btn" class="icon-btn sound-btn" type="button" aria-label="Toggle soundtrack" title="Toggle soundtrack">♫</button><button id="pause-btn" class="icon-btn" aria-label="Pause game">Ⅱ</button></div>
+      <div class="top-actions"><button id="sound-btn" class="icon-btn sound-btn" type="button" aria-label="Toggle game sound effects" title="Toggle game sound effects">♫</button><button id="spotify-btn" class="icon-btn spotify-btn" type="button" aria-label="Open official game soundtrack" title="Open official game soundtrack">SPOTIFY</button><button id="pause-btn" class="icon-btn" aria-label="Pause game">Ⅱ</button></div>
     </header>
 
     <section id="viewport" aria-label="Game world">
       <canvas id="game" aria-label="Top-down neon noir city game"></canvas>
+      <section id="spotify-panel" class="spotify-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="spotify-title" aria-hidden="true"><div class="spotify-card"><div class="spotify-heading"><div><span class="eyebrow">OFFICIAL CHAOS CITY SOUNDTRACK</span><h2 id="spotify-title">THE LAST LAUGH</h2><p>Soundtrack by OfficiallyTheJoker</p></div><button id="spotify-close" class="spotify-close" type="button" aria-label="Close soundtrack">×</button></div><iframe id="spotify-frame" title="CHAOS CITY: THE LAST LAUGH Spotify playlist" src="about:blank" data-embed="https://open.spotify.com/embed/playlist/1Sy2eaJtN1f4d6SmxyfXcf?utm_source=generator&amp;theme=0" width="100%" height="352" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><a class="spotify-external" href="https://open.spotify.com/playlist/1Sy2eaJtN1f4d6SmxyfXcf" target="_blank" rel="noopener noreferrer">OPEN PLAYLIST IN SPOTIFY ↗</a><p class="spotify-note">Press Play in the Spotify player. Playback and account features are controlled by Spotify.</p></div></section>
       <div class="hud">
         <div class="hud-card location-card">
           <span class="eyebrow">CURRENT DISTRICT</span>
@@ -114,5 +115,20 @@
   <script src="js/audio.js?v=20261228-stage72a"></script>
   <script src="js/art.js?v=20261229-ringmaster-player1"></script>
   <script src="js/main.js?v=20261229-foundation-shadows1"></script>
+  <script>
+  (() => {
+    const openButton=document.getElementById("spotify-btn");
+    const closeButton=document.getElementById("spotify-close");
+    const panel=document.getElementById("spotify-panel");
+    const frame=document.getElementById("spotify-frame");
+    if(!openButton||!closeButton||!panel||!frame)return;
+    function openPlayer(){frame.src=frame.dataset.embed;panel.classList.remove("hidden");panel.setAttribute("aria-hidden","false");closeButton.focus();}
+    function closePlayer(){panel.classList.add("hidden");panel.setAttribute("aria-hidden","true");frame.src="about:blank";openButton.focus();}
+    openButton.addEventListener("click",openPlayer);
+    closeButton.addEventListener("click",closePlayer);
+    panel.addEventListener("click",event=>{if(event.target===panel)closePlayer();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.classList.contains("hidden"))closePlayer();});
+  })();
+  </script>
 </body>
 </html>
