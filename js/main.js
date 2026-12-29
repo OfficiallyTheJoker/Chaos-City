@@ -497,40 +497,39 @@
           if(lit){ctx.fillStyle=pane+"33";ctx.fillRect(wx,wy+5,7,2);}
         }
       }
-      // Strip-club display windows: adult performers shown as tasteful, fully clothed silhouettes.
+      // Large animated strip-club display windows with clearly readable, fully clothed adult performers.
       if(b.type==="stripClub"){
-        const panels=Math.max(2,Math.floor((w-18)/25));
-        const sway=Math.sin(performance.now()/420+n)*1.8;
+        const panels=Math.max(2,Math.floor((w-16)/23));
+        const sway=Math.sin(performance.now()/360+n)*2.4;
         for(let i=0;i<panels;i++){
-          const px=x+9+i*((w-18)/panels),pw=13,ph=19;
-          for(const py of [y+8,y+h-27]){
-            ctx.fillStyle="#090711";ctx.fillRect(px-1,py-1,pw+2,ph+2);
+          const px=x+8+i*((w-16)/panels),pw=Math.min(19,(w-22)/panels),ph=27;
+          for(const py of [y+9,y+h-36]){
+            ctx.save();ctx.shadowColor="#ff4fa3";ctx.shadowBlur=12;
+            ctx.fillStyle="#080711";ctx.fillRect(px-2,py-2,pw+4,ph+4);
             const glass=ctx.createLinearGradient(px,py,px+pw,py+ph);
-            glass.addColorStop(0,"#34162f");glass.addColorStop(.55,"#160f24");glass.addColorStop(1,"#090d18");
+            glass.addColorStop(0,"#542044");glass.addColorStop(.48,"#21102b");glass.addColorStop(1,"#090d18");
             ctx.fillStyle=glass;ctx.fillRect(px,py,pw,ph);
-            ctx.strokeStyle="#ff70c8";ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,pw-1,ph-1);
-            // Adult dancer silhouette: head, fitted stage costume and raised arms.
-            const cx=px+pw/2,cy=py+5,pose=(i+n)%3;
+            ctx.shadowBlur=0;ctx.strokeStyle="#ff70c8";ctx.lineWidth=1.5;ctx.strokeRect(px+.5,py+.5,pw-1,ph-1);
+            ctx.fillStyle="#fff0fa";ctx.globalAlpha=.8;ctx.fillRect(px+2,py+2,2,ph-4);ctx.globalAlpha=1;
+            const cx=px+pw/2,cy=py+7,pose=(i+Math.floor(performance.now()/650))%3;
             ctx.save();ctx.translate(cx,cy);
-            ctx.fillStyle="#f6c5ad";ctx.shadowColor="#ff75ce";ctx.shadowBlur=5;
-            ctx.beginPath();ctx.arc(0,0,2.1,0,Math.PI*2);ctx.fill();
-            ctx.shadowBlur=0;
-            ctx.strokeStyle=i%2?"#a9eaff":"#ff78d2";ctx.lineWidth=2.2;ctx.lineCap="round";
-            ctx.beginPath();ctx.moveTo(0,3);ctx.lineTo(sway*.35,9);ctx.stroke();
-            ctx.lineWidth=1.7;ctx.beginPath();
-            if(pose===0){ctx.moveTo(0,4);ctx.lineTo(-4,1);ctx.moveTo(0,4);ctx.lineTo(4,-1);}
-            else if(pose===1){ctx.moveTo(0,4);ctx.lineTo(-4,-1);ctx.moveTo(0,4);ctx.lineTo(4,2);}
-            else{ctx.moveTo(0,4);ctx.lineTo(-4,3);ctx.moveTo(0,4);ctx.lineTo(3,-2);}
-            ctx.stroke();
-            ctx.strokeStyle="#f0c5df";ctx.lineWidth=1.5;ctx.beginPath();
-            ctx.moveTo(sway*.35,9);ctx.lineTo(-2,14);ctx.moveTo(sway*.35,9);ctx.lineTo(3,14);ctx.stroke();
-            ctx.fillStyle="#ffb5df";ctx.fillRect(-3,6,6,2);
+            ctx.fillStyle="#f6c5ad";ctx.shadowColor="#ff75ce";ctx.shadowBlur=7;
+            ctx.beginPath();ctx.arc(0,0,2.8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+            ctx.strokeStyle=i%2?"#a9eaff":"#ff78d2";ctx.lineWidth=2.8;ctx.lineCap="round";
+            ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(sway*.4,14);ctx.stroke();
+            ctx.lineWidth=2.2;ctx.beginPath();
+            if(pose===0){ctx.moveTo(0,5);ctx.lineTo(-6,1);ctx.moveTo(0,5);ctx.lineTo(6,-2);}
+            else if(pose===1){ctx.moveTo(0,5);ctx.lineTo(-6,-2);ctx.moveTo(0,5);ctx.lineTo(6,3);}
+            else{ctx.moveTo(0,5);ctx.lineTo(-6,4);ctx.moveTo(0,5);ctx.lineTo(5,-3);}
+            ctx.stroke();ctx.strokeStyle="#f0c5df";ctx.lineWidth=2;ctx.beginPath();
+            ctx.moveTo(sway*.4,14);ctx.lineTo(-3,20);ctx.moveTo(sway*.4,14);ctx.lineTo(3,20);ctx.stroke();
+            ctx.fillStyle="#ffb5df";ctx.fillRect(-4,9,8,3);ctx.restore();
+            ctx.fillStyle="#ff8bd5";ctx.shadowColor="#ff8bd5";ctx.shadowBlur=9;ctx.fillRect(px+2,py+ph-3,pw-4,2);
             ctx.restore();
-            // Interior stage spotlights and a low sill make the windows read as glass.
-            ctx.fillStyle="#ff8bd5";ctx.globalAlpha=.5;ctx.fillRect(px+2,py+ph-3,pw-4,1);ctx.globalAlpha=1;
-            ctx.fillStyle="#fff0fa";ctx.globalAlpha=.65;ctx.fillRect(px+2,py+2,2,2);ctx.globalAlpha=1;
           }
         }
+        ctx.fillStyle="#250d24";ctx.fillRect(x+4,y+h-5,w-8,3);
+        ctx.fillStyle="#ff4fa3";ctx.shadowColor="#ff4fa3";ctx.shadowBlur=14;ctx.fillRect(x+6,y+h-5,w-12,2);ctx.shadowBlur=0;
       }
       const sideCount=Math.max(2,Math.floor((h-22)/21));
       for(let i=0;i<sideCount;i++){
