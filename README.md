@@ -1,53 +1,51 @@
 # CHAOS CITY: THE LAST LAUGH
 
-**The Sound of Controlled Chaos doesn't belong here. This is a city of its own.**
+A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 
-A neon-noir top-down open-city action game by OfficiallyTheJoker.
+**Current focus:** explore the city, fight hostile patrols, survive, and discover hidden upgrades. The previous ten-contract, approximately one-hour showcase campaign was temporary prototype content and has been removed.
 
-## Alpha 0.1 — City Engine
+## Current features
 
-The first playable prototype focuses on exploring a connected city neighborhood.
+- Procedurally composed 2,400 × 1,800 city with Downtown, Industrial Zone, Carnival District and Outskirts
+- Neon-lit buildings, storefronts, clubs, street grid, crosswalks and environmental details
+- Player movement, running, camera follow, building collision and world boundaries
+- Original Jester / Wildcard player character art and distinct enemy designs
+- Five hostile patrols with patrol, pursuit, search and attack states
+- Directional melee combat, dodge burst, health, enemy health bars and defeat feedback
+- Defeated patrols can return after a cooldown; the active city population is capped
+- Periodic health pickups restore 10% health and expire if left uncollected
+- Industrial Zone supply-drop discovery unlocks the Chattering Teeth ability
+- Chattering Teeth seek detected hostiles, bite, then detonate with fire damage
+- Chattering Teeth has a 20-minute cooldown
+- Local minimap shows the player, city blocks, health drops and the undiscovered supply package
+- Pause menu, local save, and a device-local wipe-save option
+- Responsive desktop and mobile touch controls
 
-### Included
-- Neon-noir top-down city rendered with HTML5 Canvas
-- Player movement with keyboard and mobile virtual joystick
-- Walk and run movement
-- Camera follow
-- Building and world-boundary collision
-- District label that changes as you explore
-- Local mini-map with player and mission marker
-- First objective: find the green contact marker
-- Local browser save using LocalStorage
-- Pause and resume controls
-- Responsive desktop and mobile layout
+## Controls
 
-### Controls
 | Action | Desktop | Mobile |
 |---|---|---|
 | Move | WASD / Arrow keys | Virtual joystick |
-| Run | Shift | RUN button |
-| Interact | E | INTERACT button |
+| Run | Shift | RUN |
+| Attack | Space / Q | ATTACK |
+| Dodge | F | DODGE |
+| Interact | E | INTERACT |
+| Chattering Teeth | G (after unlock) | Unlockable on-screen button |
 | Pause | Escape | Pause button |
+
+## Save data
+
+Progress is stored in browser LocalStorage on the current device. Existing saves retain player position and the Chattering Teeth unlock/cooldown. The old temporary mission counters are no longer used. Use WIPE SAVE & START OVER in the pause menu to erase the local save.
 
 ## Play
 
-Enable GitHub Pages in **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/ (root)**, then save.
-
-Once Pages finishes deploying, the game will be available at:
-
 https://officiallythejoker.github.io/Chaos-City/
 
-## Project direction
+GitHub Pages deployment: Settings → Pages → Deploy from a branch → main → / (root).
 
-The project is intentionally starting as a 2D single-player game. Its systems will be developed in modular stages with a future 3D transition and optional multiplayer as long-term goals. The early prototype does not require a backend, database, paid hosting, or online accounts.
+## Development direction
 
-## Development stages
-
-1. Alpha 0.1 — City Engine
-2. Alpha 0.2 — Combat and enemies
-3. Alpha 0.3 — Vehicles
-4. Alpha 0.4 — Missions and stealth
-5. Alpha 0.5 — Progression and expanded city systems
+The game is being built as a 2D single-player experience first. Systems should remain modular so the project can later grow toward a larger 3D single-player world. Multiplayer is a much later possibility, not part of the current build.
 
 ## Technology
 
@@ -59,20 +57,3 @@ The project is intentionally starting as a 2D single-player game. Its systems wi
 - GitHub Pages
 
 All game-world art and mechanics are original to CHAOS CITY: THE LAST LAUGH.
-
-
-## Alpha 0.2 — Combat and Enemies
-
-- Player health with live HUD and damage feedback
-- Basic directional melee attack (Space / Q, or ATTACK on mobile)
-- Dodge burst with brief invulnerability (F, or DODGE on mobile)
-- Five enemy patrols with line-of-sight-style proximity detection
-- Hostile pursuit and close-range attacks
-- Enemy health bars, hit feedback, alert markers, and defeat count
-- Game-over state when player health reaches zero
-
-### Combat controls
-| Action | Desktop | Mobile |
-|---|---|---|
-| Attack | Space or Q | ATTACK |
-| Dodge | F | DODGE |
