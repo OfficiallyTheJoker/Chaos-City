@@ -1299,7 +1299,7 @@
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
     buildings.forEach(b=>{
-      const height=b.type==="tower"?30:b.type==="glass"?24:b.type==="industrial"?18:b.type==="club"||b.type==="stripClub"?22:16;
+      const height=b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25;
       const dx=Math.round(height*.62),dy=Math.round(height*.42);
       const frontY=b.y+b.h+dy;
       const occluded=actors.some(a=>
@@ -1501,7 +1501,7 @@
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
       // 2.5D massing: long cast shadow, elevated side planes and diagonal corner seams.
-      const towerHeight=b.type==="tower"?30:b.type==="glass"?24:b.type==="industrial"?18:b.type==="club"||b.type==="stripClub"?22:16;
+      const towerHeight=b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25;
       const depthX=Math.round(towerHeight*.62),depthY=Math.round(towerHeight*.42);
       // 2.5D foundation contact shadow: softens the building-to-ground transition
       // and follows the same southeast extrusion as the existing facade depth.
