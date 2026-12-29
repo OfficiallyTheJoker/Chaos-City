@@ -46,6 +46,13 @@
     poly(c,[[-7,10],[-3,14],[3,13],[5,9],[0,7]],"#252b3b","#a7b0c2",.7);
     rr(c,-1,-14,7,4,1,"#3c3151","#c89aff",.5);
     rr(c,-1,10,7,4,1,"#244b34","#9cffaa",.5);
+    // Tailored seamwork, belt hardware and a compact signal pack.
+    c.strokeStyle="#ffffff36";c.lineWidth=.65;
+    c.beginPath();c.moveTo(-7,-6);c.lineTo(-4,-2);c.lineTo(-5,5);c.moveTo(5,-6);c.lineTo(7,-2);c.lineTo(6,5);c.stroke();
+    rr(c,-4,-3,3,6,1,"#0b1018","#8e9aaa",.5);
+    c.fillStyle="#f0cb70";c.beginPath();c.arc(-2,0,1,0,TAU);c.fill();
+    poly(c,[[-8,-5],[-12,-2],[-11,4],[-7,6]],"#171c28","#7e8da2",.6);
+    c.fillStyle="#39d353";c.fillRect(-10,-2,2,3);
     // Split high collar and neck.
     poly(c,[[6,-8],[12,-12],[11,-4],[8,-2]],"#d9dce5","#fff",.6);
     poly(c,[[6,8],[12,12],[11,4],[8,2]],"#d9dce5","#fff",.6);
@@ -93,6 +100,11 @@
     poly(c,[[6,-5],[10,-8],[16,-5],[18,0],[15,6],[9,7],[6,3]],look.base,look.trim,.8);
     poly(c,[[8,-4],[14,-4],[16,-1],[9,-1]],look.armor,"#8b93a3",.4);
     c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
+    // Extra layered utility harness, shoulder fasteners and rear pack vents.
+    c.strokeStyle="#dce4f044";c.lineWidth=.7;c.beginPath();c.moveTo(-5,-7);c.lineTo(2,-3);c.lineTo(4,5);c.moveTo(-5,7);c.lineTo(2,3);c.stroke();
+    rr(c,-13,-4,4,8,1.2,"#0c1119",look.trim,.6);
+    c.fillStyle=look.trim;c.globalAlpha=.8;c.fillRect(-12,-2,2,4);c.globalAlpha=1;
+    c.fillStyle="#111722";c.fillRect(-5,-11,7,3);c.fillStyle="#778397";c.fillRect(-4,-10,5,1);
     // Distinct shoulder insignia and equipment pack.
     rr(c,-8,-3,4,6,1,"#161b27",look.trim,.5);
     c.fillStyle=look.trim;c.fillRect(-7,-1,2,2);
