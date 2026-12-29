@@ -238,8 +238,6 @@
         ctx.fillStyle=e.state==="search"?"#e6b94b12":"#f0444410";
         ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,190,-.82,.82);ctx.closePath();ctx.fill();ctx.restore();
       }
-      // Soft contact shadow anchors the sprite to the street plane.
-      ctx.save();ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(e.x+2,e.y+7,(e.r||13)*1.18,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
       if(window.ChaosArt) window.ChaosArt.drawEnemy(ctx,e,performance.now());
       if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
         ctx.fillStyle="#1b1118";ctx.fillRect(e.x-17,e.y-29,34,4);
@@ -1487,7 +1485,6 @@
     });
     // Hide the on-foot character while seated; the occupied car is the player sprite.
     if(!activeVehicle && window.ChaosArt){
-      ctx.save();ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(player.x+2,player.y+8,12,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
       window.ChaosArt.drawPlayer(ctx,player,performance.now());
     }
     // Street fixtures, foliage and building faces now share a foreground depth pass.
