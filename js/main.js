@@ -105,7 +105,8 @@
   function damageEnemy(e,amount){
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
-    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}wantedLevel=Math.min(5,wantedLevel+1);policeHeat=0;showToast("VIOLENCE REPORTED — POLICE RESPONSE INCOMING");}
+    reportCrimeAt(e.x,e.y,"ASSAULT");
+    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}showToast("HOSTILE NEUTRALIZED");}
   }
   function attack(){
     if(activeVehicle){fireVehicleWeapon();return;}
@@ -491,20 +492,42 @@
       worldEventMessage="NIGHT RUN COMPLETE · "+seconds.toFixed(1)+"s";showToast("NIGHT RUN COMPLETE — $"+reward+" · "+seconds.toFixed(1)+"s");saveGame();renderContractHUD();
     }else{worldEventMessage="NIGHT RUN · CHECKPOINT "+(tournament.checkpoint+1)+"/"+tournament.route.length;showToast("CHECKPOINT "+tournament.checkpoint+"/"+tournament.route.length);}
   }
+  function reportCrimeAt(x,y,reason){
+    const witness=policeUnits.find(cop=>Math.hypot(cop.x-x,cop.y-y)<250&&lineOfSight(cop.x,cop.y,x,y));
+    if(!witness)return false;
+    if(wantedLevel===0)showToast("CRIME WITNESSED — POLICE ARE RESPONDING");
+    wantedLevel=Math.min(5,Math.max(1,wantedLevel+1));
+    policeHeat=0;
+    policeUnits.forEach(cop=>cop.responding=true);
+    worldEventMessage="POLICE RESPONSE · "+reason;
+    return true;
+  }
   function updateWorldSystems(dt){
-    const territory=territories.find(t=>player.x>=t.x&&player.x<t.x+t.w&&player.y>=t.y&&player.y<t.y+t.h)||territories[0];
-    if(!activeVehicle&&territory.control>65&&Math.random()<dt*.025&&wantedLevel===0){wantedLevel=1;policeHeat=0;showToast("TERRITORY TRESPASS — "+territory.gang+" HAVE NOTICED YOU");}
+    // Patrol officers are present in the city, but remain neutral until they witness a crime.
+    if(!policeUnits.length){
+      [[300,145],[900,445],[1500,745],[2100,1045],[600,1450]].forEach(([x,y])=>{
+        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,attack:0,responding:false});
+      });
+    }
     if(wantedLevel>0){
       policeHeat+=dt;
-      if(policeHeat>35&&!policeUnits.length){wantedLevel=Math.max(0,wantedLevel-1);policeHeat=0;}
-      if(policeUnits.length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.18){
-        const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);policeUnits.push({x:p.x,y:p.y,attack:0});
+      if(policeHeat>35&&!policeUnits.some(cop=>Math.hypot(player.x-cop.x,player.y-cop.y)<560)){
+        wantedLevel=0;policeHeat=0;policeUnits.forEach(cop=>cop.responding=false);
+        showToast("POLICE SEARCH CALLED OFF");
       }
-    }else{policeHeat=0;policeUnits=[];}
-    policeUnits=policeUnits.filter(cop=>Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12);
+      if(policeUnits.filter(cop=>cop.responding).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
+        const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);
+        policeUnits.push({x:p.x,y:p.y,attack:0,responding:true});
+      }
+    }
+    policeUnits=policeUnits.filter(cop=>!cop.responding||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12);
     policeUnits.forEach(cop=>{
+      if(!wantedLevel||!cop.responding)return;
       const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
-      if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
+      if(d>24){
+        const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;
+        if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}
+      }
       cop.attack=Math.max(0,cop.attack-dt);
       if(d<34&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
     });
