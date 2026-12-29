@@ -1464,6 +1464,25 @@
       const bw=WORLD.block-WORLD.road-2*(WORLD.sidewalk+10),bh=bw;
       if(bx>camera.x+width+20||by>camera.y+height+20||bx+bw<camera.x-20||by+bh<camera.y-20)continue;
       const n=seeded(gx*3+gy*7);
+      // District-specific sidewalk inlays: a restrained paving signature per quarter.
+      const sidewalkAccent=gx>=WORLD.w/2
+        ? (gy>=WORLD.h/2?"#ff5caa":"#e6b94b")
+        : (gy>=WORLD.h/2?"#54b987":"#a45cff");
+      ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle=sidewalkAccent;ctx.lineWidth=2;
+      // Narrow inset bands sit inside the existing sidewalk strips, never on the road.
+      for(const sx of [gx+54,gx+WORLD.block-54]){
+        ctx.beginPath();ctx.moveTo(sx,gy+68);ctx.lineTo(sx,gy+WORLD.block-68);ctx.stroke();
+        for(let sy=gy+78;sy<gy+WORLD.block-72;sy+=36){
+          ctx.beginPath();ctx.moveTo(sx-3,sy);ctx.lineTo(sx+3,sy+5);ctx.stroke();
+        }
+      }
+      for(const sy of [gy+54,gy+WORLD.block-54]){
+        ctx.beginPath();ctx.moveTo(gx+68,sy);ctx.lineTo(gx+WORLD.block-68,sy);ctx.stroke();
+        for(let sx=gx+78;sx<gx+WORLD.block-72;sx+=36){
+          ctx.beginPath();ctx.moveTo(sx,sy-3);ctx.lineTo(sx+5,sy+3);ctx.stroke();
+        }
+      }
+      ctx.restore();
       // Concrete sidewalk slab joints and subtle drainage grates.
       ctx.strokeStyle="#aeb5c00b";ctx.lineWidth=1;
       for(let q=0;q<4;q++){const px=gx+q*74+22,py=gy+q*68+19;ctx.beginPath();ctx.moveTo(px,gy-WORLD.road/2+3);ctx.lineTo(px,gy+WORLD.road/2-3);ctx.stroke();ctx.beginPath();ctx.moveTo(gx-WORLD.road/2+3,py);ctx.lineTo(gx+WORLD.road/2-3,py);ctx.stroke();}
