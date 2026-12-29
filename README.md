@@ -123,3 +123,12 @@ The game is published through GitHub Pages from `main`. Static checks cover Java
 - Prevented combat abilities and flag-gun firing while the progression panel or garage interior is active.
 - Added flag-gun firing and impact sound effects and updated the desktop control hint.
 - Static checks cover JavaScript parsing, HTML element references, CSS structure, and asset references. A mocked browser smoke test successfully booted the game and rendered 240 consecutive frames, including a saved Flag Gun load, firing, projectile update, and save write. Real-device FPS, touch behavior, and visual QA still require browser testing.
+
+
+## Phase 2 — 2.5D foundation
+
+- Added dimensional building massing with deeper east/south facade planes, floor bands, lit side windows, and longer directional cast shadows.
+- Added a subtle cool rim light to exposed building sides so rooftops and vertical planes separate more clearly.
+- Anchored character contact shadows to the pavement while adding small stride-linked body lift for more dimensional movement.
+- Preserved the existing world-coordinate collision, driving, missions, and minimap so this visual transition does not invalidate gameplay or saved positions.
+- This is the first 2.5D visual foundation, not a full isometric camera conversion. A true diamond-grid projection would require a coordinated rewrite of world rendering, camera, input, collision, vehicles, and map navigation.
