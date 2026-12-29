@@ -337,7 +337,21 @@
       selected.roof="#48243c";
       selected.type="stripClub";
     }
-    return { x,y,w,h,id,...selected };
+    const district=x+w*.5>=WORLD.w/2
+      ? (y+h*.5>=WORLD.h/2?"carnival":"industrial")
+      : (y+h*.5>=WORLD.h/2?"outskirts":"downtown");
+    const districtLooks={
+      downtown:{neon:"#a45cff",wall:"#241d2c",roof:"#393246"},
+      industrial:{neon:"#e6b94b",wall:"#29232a",roof:"#443a34"},
+      outskirts:{neon:"#54b987",wall:"#202a27",roof:"#35423c"},
+      carnival:{neon:"#ff5caa",wall:"#2b1a2b",roof:"#493044"}
+    };
+    const look=districtLooks[district];
+    selected.color=look.wall;
+    selected.roof=look.roof;
+    // Keep venue identity readable while letting the neighborhood own its light.
+    if(selected.type!=="stripClub")selected.neon=look.neon;
+    return { x,y,w,h,id,...selected,district,architecture:Math.floor(seeded(id*19+Math.round(x)+Math.round(y))*4),wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
   }
   buildCity();
 
@@ -1683,6 +1697,75 @@
         for(let q=0;q<Math.floor((b.w-18)/9);q++){ctx.beginPath();ctx.arc(b.x+11+q*9,b.y+b.h*.62+2,1.3,0,Math.PI*2);ctx.fill();}
         ctx.shadowBlur=0;
       }
+      // District-specific architecture pass: silhouette language, material seams and street-level identity.
+      // These marks are painted inside the existing footprint and never alter collision or pathing.
+      ctx.save();
+      const ax=b.x,ay=b.y,aw=b.w,ah=b.h;
+      if(b.district==="downtown"){
+        // Older mixed-use blocks: stone corner piers, narrow brick courses and inset cornice.
+        ctx.fillStyle="#b8a8c012";
+        for(let side=0;side<2;side++){
+          const px=ax+(side?aw-7:4);
+          ctx.fillRect(px,ay+5,3,ah-10);
+          ctx.fillStyle="#d4c4d022";ctx.fillRect(px-1,ay+7,5,2);
+          ctx.fillStyle="#b8a8c012";
+        }
+        ctx.strokeStyle="#d4c4d01c";ctx.lineWidth=1;
+        for(let course=1;course<5;course++){
+          const yy=ay+ah*(course/5);
+          ctx.beginPath();ctx.moveTo(ax+8,yy);ctx.lineTo(ax+aw-8,yy);ctx.stroke();
+        }
+        ctx.fillStyle="#090d16";ctx.fillRect(ax+aw*.12,ay+4,aw*.76,3);
+        ctx.fillStyle="#b9a8c044";ctx.fillRect(ax+aw*.12,ay+7,aw*.76,1);
+      }else if(b.district==="industrial"){
+        // Factory/warehouse language: broad loading-bay frames, ribbed metal and warning paint.
+        ctx.fillStyle="#080d13";ctx.fillRect(ax+aw*.12,ay+ah*.70,aw*.76,Math.max(8,ah*.16));
+        ctx.strokeStyle="#9aa4a044";ctx.lineWidth=1;
+        for(let rib=1;rib<8;rib++){
+          const xx=ax+aw*.12+(aw*.76)*rib/8;
+          ctx.beginPath();ctx.moveTo(xx,ay+ah*.70);ctx.lineTo(xx,ay+ah*.86);ctx.stroke();
+        }
+        ctx.fillStyle="#e6b94b66";
+        for(let stripe=0;stripe<5;stripe++)ctx.fillRect(ax+aw*.14+stripe*7,ay+ah*.88,4,2);
+        ctx.fillStyle="#66717c33";ctx.fillRect(ax+aw*.08,ay+ah*.12,aw*.84,3);
+      }else if(b.district==="outskirts"){
+        // Low-rise neighborhood: faded awning, patch repairs and utility conduit.
+        const awningY=ay+ah*.54;
+        ctx.fillStyle="#10191a";ctx.fillRect(ax+aw*.08,awningY,aw*.84,5);
+        const panels=Math.max(3,Math.floor(aw/18));
+        for(let panel=0;panel<panels;panel++){
+          const pw=aw*.84/panels,px=ax+aw*.08+panel*pw;
+          ctx.fillStyle=panel%2?"#b6a27b28":"#4d9b7930";
+          ctx.fillRect(px,awningY+5,pw-1,4);
+        }
+        ctx.strokeStyle="#a9b8a033";ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(ax+aw*.16,ay+ah*.18);ctx.lineTo(ax+aw*.16,ay+ah*.47);ctx.stroke();
+        if(b.wear>.42){ctx.fillStyle="#080d13";ctx.fillRect(ax+aw*.72,ay+ah*.12,Math.max(5,aw*.12),3);}
+      }else{
+        // Carnival/nightlife: vertical marquee fins and a stepped, glowing roof crown.
+        const finCount=Math.max(3,Math.floor(aw/25));
+        for(let fin=0;fin<finCount;fin++){
+          const fx=ax+aw*.08+fin*(aw*.84/finCount);
+          ctx.fillStyle=fin%2?"#ff69b422":"#d7b4ff20";
+          ctx.fillRect(fx,ay+3,Math.max(2,aw*.84/finCount-2),Math.min(ah*.48,18));
+        }
+        ctx.fillStyle="#080711";ctx.fillRect(ax+aw*.08,ay+2,aw*.84,4);
+        ctx.strokeStyle=b.neon+"aa";ctx.lineWidth=1.2;
+        ctx.beginPath();ctx.moveTo(ax+aw*.08,ay+6);ctx.lineTo(ax+aw*.92,ay+6);ctx.stroke();
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;
+        for(let bulb=0;bulb<Math.floor(aw/12);bulb++){
+          ctx.beginPath();ctx.arc(ax+aw*.12+bulb*12,ay+8,1.15,0,Math.PI*2);ctx.fill();
+        }
+        ctx.shadowBlur=0;
+      }
+      // Small weathering patches are deterministic, restrained and district-aware.
+      if(b.wear>.58){
+        ctx.globalAlpha=.22;ctx.fillStyle=b.district==="industrial"?"#b18b55":"#05070c";
+        ctx.fillRect(ax+aw*.11,ay+ah*.22,Math.max(5,aw*.13),2);
+        ctx.fillRect(ax+aw*.68,ay+ah*.36,Math.max(4,aw*.09),3);
+        ctx.globalAlpha=1;
+      }
+      ctx.restore();
       // Facade sign, awning and entrance lighting.
       const signWidth=Math.min(b.w-14,b.type==="stripClub"?Math.max(54,b.w*.84):Math.max(46,b.w*.68));
       const signX=b.x+(b.w-signWidth)/2,signY=b.y+b.h*.43;
