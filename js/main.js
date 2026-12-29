@@ -1116,11 +1116,8 @@
     drawTerritories();
     drawHomeGarageMarker();
     drawWorldEventMarkers();
-    // Stage 6: moving background traffic uses road lanes and never blocks player vehicles.
-    cityTraffic.forEach(v=>drawTrafficCar(v));
-    // Cars are world objects: render them above road markings and below combat actors.
-    vehicles.forEach(drawVehicle);
-    drawPedestrians();
+    // Phase 2.5D: ambient actors share one ground-anchor depth queue.
+    drawAmbientDepthSorted();
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -1212,6 +1209,24 @@
       ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-8.4,3.3,Math.PI,Math.PI*2);ctx.fill();
       ctx.restore();
     });
+  }
+  function drawAmbientDepthSorted(){
+    const queue=[];
+    cityTraffic.forEach(v=>queue.push({depth:v.y,draw:()=>drawTrafficCar(v)}));
+    vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
+    pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
+    queue.sort((a,b)=>a.depth-b.depth);
+    queue.forEach(item=>item.draw());
+  }
+  function drawPedestrian(p){
+    if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
+    const walk=Math.sin(cityClock*8+p.phase)*1.8;
+    ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(1,5,6,3,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=p.skin;ctx.lineWidth=2;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
+    ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-4,-4,8,9,2);ctx.fill();
+    ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(0,-7,3.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-8.4,3.3,Math.PI,Math.PI*2);ctx.fill();
+    ctx.restore();
   }
   function drawMiniMap() {
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
