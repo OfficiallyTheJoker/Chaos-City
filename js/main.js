@@ -710,6 +710,76 @@
   function makePoliceFootRoute(x,y){
     return [[x+58,y+58],[x+58,y-58],[x-58,y-58],[x-58,y+58]].map(([px,py])=>nearestOpenGround(clamp(px,24,WORLD.w-24),clamp(py,24,WORLD.h-24),13));
   }
+  // Police cruisers use a road-only pursuit graph. The city grid has 300-unit blocks
+  // and 92-unit roads; cruisers stay inside the central 44-unit road corridors.
+  function policeRoadPoint(x,y){
+    const vx=Math.round(x/WORLD.block)*WORLD.block;
+    const hy=Math.round(y/WORLD.block)*WORLD.block;
+    const vertical={x:clamp(vx,0,WORLD.w),y:clamp(y,0,WORLD.h)};
+    const horizontal={x:clamp(x,0,WORLD.w),y:clamp(hy,0,WORLD.h)};
+    return Math.abs(x-vx)<=Math.abs(y-hy)?vertical:horizontal;
+  }
+  function buildPoliceRoadRoute(car,target){
+    const bx=Math.round(car.x/WORLD.block)*WORLD.block;
+    const by=Math.round(car.y/WORLD.block)*WORLD.block;
+    const tx=Math.round(target.x/WORLD.block)*WORLD.block;
+    const ty=Math.round(target.y/WORLD.block)*WORLD.block;
+    const startVertical=Math.abs(car.x-bx)<=Math.abs(car.y-by);
+    const goalVertical=Math.abs(target.x-tx)<=Math.abs(target.y-ty);
+    const start={x:car.x,y:car.y};
+    const candidates=[];
+    const add=(points)=>{
+      const clean=[start];
+      points.forEach(p=>{const q={x:clamp(p.x,0,WORLD.w),y:clamp(p.y,0,WORLD.h)},last=clean[clean.length-1];if(Math.hypot(q.x-last.x,q.y-last.y)>3)clean.push(q);});
+      const length=clean.reduce((sum,p,i)=>i?sum+Math.hypot(p.x-clean[i-1].x,p.y-clean[i-1].y):0,0);
+      candidates.push({points:clean,length});
+    };
+    // Connect the cruiser to the intersection on its current street, then
+    // travel along the grid to the nearest road segment beside the suspect.
+    if(startVertical){
+      if(goalVertical)add([{x:bx,y:by},{x:tx,y:by},{x:tx,y:target.y}]);
+      else add([{x:bx,y:by},{x:target.x,y:by},{x:target.x,y:ty}]);
+      add([{x:bx,y:by},{x:tx,y:by},{x:tx,y:ty},{x:target.x,y:ty}]);
+    }else{
+      if(goalVertical)add([{x:bx,y:by},{x:bx,y:ty},{x:tx,y:ty},{x:tx,y:target.y}]);
+      else add([{x:bx,y:by},{x:bx,y:ty},{x:target.x,y:ty}]);
+      add([{x:bx,y:by},{x:target.x,y:by},{x:target.x,y:ty}]);
+    }
+    candidates.sort((a,b)=>a.length-b.length);
+    return candidates[0]?.points||[start];
+  }
+  function policeRoadTarget(x,y){
+    const vx=clamp(Math.round(x/WORLD.block)*WORLD.block,0,WORLD.w);
+    const hy=clamp(Math.round(y/WORLD.block)*WORLD.block,0,WORLD.h);
+    const vertical={x:vx,y:clamp(y,0,WORLD.h)};
+    const horizontal={x:clamp(x,0,WORLD.w),y:hy};
+    return Math.hypot(vertical.x-x,vertical.y-y)<=Math.hypot(horizontal.x-x,horizontal.y-y)?vertical:horizontal;
+  }
+  function movePoliceCruiser(car,target,speed,dt){
+    if(!car.roadRoute||!car.roadRoute.length||car.roadRouteTargetX!==target.x||car.roadRouteTargetY!==target.y||car.roadRouteTimer<=0){
+      const roadTarget=policeRoadTarget(target.x,target.y);
+      car.roadRoute=buildPoliceRoadRoute(car,roadTarget);
+      car.roadRouteIndex=1;car.roadRouteTargetX=target.x;car.roadRouteTargetY=target.y;car.roadRouteTimer=.65;
+    }
+    car.roadRouteTimer-=dt;
+    let waypoint=car.roadRoute[car.roadRouteIndex];
+    while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<10){
+      car.roadRouteIndex++;waypoint=car.roadRoute[car.roadRouteIndex];
+    }
+    if(!waypoint)return false;
+    const dx=waypoint.x-car.x,dy=waypoint.y-car.y,d=Math.hypot(dx,dy)||1;
+    car.angle=Math.atan2(dy,dx);
+    const step=Math.min(d,speed*dt),nx=car.x+dx/d*step,ny=car.y+dy/d*step;
+    // Hard guard: never let a cruiser leave the road corridor or enter a building.
+    const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=23||
+      Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=23;
+    if(onRoad&&!buildings.some(b=>circleRect(nx,ny,24,b))){car.x=nx;car.y=ny;return true;}
+    car.roadRouteTimer=0;return false;
+  }
+  function policeClearRunover(car,target){
+    const d=Math.hypot(target.x-car.x,target.y-car.y);
+    return d<64&&lineOfSight(car.x,car.y,target.x,target.y);
+  }
   const wantedCooldownSeconds=[0,30,45,60,75,90];
   function policeCanSeePlayer(){
     const foot=policeUnits.some(cop=>{if(cop.health<=0||!cop.responding)return false;const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy);const facing=Number.isFinite(cop.facing)?cop.facing:Math.atan2(dy,dx);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-facing),Math.cos(Math.atan2(dy,dx)-facing));return d<285&&Math.abs(diff)<.78&&lineOfSight(cop.x,cop.y,player.x,player.y);});
@@ -764,16 +834,19 @@
       if(car.health<=0)return;
       if(wantedLevel>0&&car.responding){
         if(wantedState==="pursuit"){
-          const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy)||1;
-          car.angle=Math.atan2(dy,dx);const speed=activeVehicle?190:142;
-          if(d>38){car.x=clamp(car.x+dx/d*speed*dt,20,WORLD.w-20);car.y=clamp(car.y+dy/d*speed*dt,20,WORLD.h-20);}
+          const target=activeVehicle?{x:activeVehicle.x,y:activeVehicle.y}:{x:player.x,y:player.y};
+          const d=Math.hypot(target.x-car.x,target.y-car.y);
+          const speed=activeVehicle?178:142;
+          // Cruisers chase through the street grid instead of steering directly
+          // through blocks. They only attempt a hit when the target is exposed.
+          movePoliceCruiser(car,target,speed,dt);
           car.attack=Math.max(0,car.attack-dt);
-          if(d<48&&car.attack<=0){car.attack=1.5;if(activeVehicle)damageVehicle(activeVehicle,10);else damagePlayer(7);}
+          if(policeClearRunover(car,target)&&car.attack<=0){
+            car.attack=1.5;if(activeVehicle)damageVehicle(activeVehicle,10);else damagePlayer(7);
+          }
         }else{
-          const route=car.searchRoute||makePoliceFootRoute(car.searchCenterX??lastKnownPlayer.x,car.searchCenterY??lastKnownPlayer.y);
-          car.searchRoute=route;const target=route[car.searchRouteIndex||0]||route[0],dx=target.x-car.x,dy=target.y-car.y,d=Math.hypot(dx,dy)||1;
-          car.angle=Math.atan2(dy,dx);if(d<14)car.searchRouteIndex=((car.searchRouteIndex||0)+1)%route.length;
-          else{car.x=clamp(car.x+dx/d*78*dt,20,WORLD.w-20);car.y=clamp(car.y+dy/d*78*dt,20,WORLD.h-20);}
+          const target={x:car.searchCenterX??lastKnownPlayer.x,y:car.searchCenterY??lastKnownPlayer.y};
+          movePoliceCruiser(car,target,76,dt);
         }
       }else{
         const limit=car.vertical?WORLD.h:WORLD.w;
