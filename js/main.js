@@ -841,10 +841,22 @@
     });
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
-      // Cast shadow and exposed side walls create a clear top-down building mass.
-      ctx.fillStyle="#020308a8";ctx.fillRect(b.x+13,b.y+16,b.w,b.h);
-      ctx.fillStyle="#080a10";ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+9,b.y+b.h+10);ctx.lineTo(b.x+9,b.y+b.h+10);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#0d1018";ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+9,b.y+9);ctx.lineTo(b.x+b.w+9,b.y+b.h+10);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
+      // 2.5D massing: long cast shadow, elevated side planes and diagonal corner seams.
+      const towerHeight=b.type==="tower"?30:b.type==="glass"?24:b.type==="industrial"?18:b.type==="club"||b.type==="stripClub"?22:16;
+      const depthX=Math.round(towerHeight*.62),depthY=Math.round(towerHeight*.42);
+      ctx.fillStyle="#020308b8";ctx.beginPath();ctx.moveTo(b.x+10,b.y+12);ctx.lineTo(b.x+b.w+depthX+8,b.y+depthY+12);ctx.lineTo(b.x+b.w+depthX+8,b.y+b.h+depthY+12);ctx.lineTo(b.x+depthX+8,b.y+b.h+depthY+12);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#080b13";ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY);ctx.lineTo(b.x+depthX,b.y+b.h+depthY);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#202431";ctx.beginPath();ctx.moveTo(b.x+depthX,b.y+b.h+depthY-3);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY-3);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY);ctx.lineTo(b.x+depthX,b.y+b.h+depthY);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=b.neon+"66";ctx.lineWidth=1;
+      for(let f=1;f<=3;f++){const fy=b.y+b.h+depthY*f/4;ctx.beginPath();ctx.moveTo(b.x+depthX*f/4,fy);ctx.lineTo(b.x+b.w+depthX*f/4,fy);ctx.stroke();}
+      ctx.fillStyle="#0c111c";ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+depthX,b.y+depthY);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#9caec044";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(b.x+b.w+depthX-1,b.y+depthY);ctx.lineTo(b.x+b.w+depthX-1,b.y+b.h+depthY);ctx.stroke();
+      const facadeRows=Math.max(2,Math.floor(towerHeight/8));
+      for(let f=0;f<facadeRows;f++){
+        const fy=b.y+depthY+(b.h/facadeRows)*f+4;
+        ctx.fillStyle=seeded(b.id*47+f)>.35?b.neon+"aa":"#344052";
+        ctx.fillRect(b.x+b.w+depthX*.28,fy,Math.max(3,depthX*.48),3);
+      }
       ctx.fillStyle="#090c13";ctx.fillRect(b.x-3,b.y-3,b.w+7,b.h+7);
       ctx.fillStyle=b.roof;ctx.fillRect(b.x,b.y,b.w,b.h);
       ctx.fillStyle=b.color;ctx.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);
