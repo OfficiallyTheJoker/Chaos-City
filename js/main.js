@@ -63,7 +63,7 @@
   let progressionPanelMode="safehouse";
   let equipment={health:0,speed:0,damage:0,vehicle:0};
   let combatDamage=35;
-  let safehouse,garage;
+  let safehouse;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
   // Alpha 0.2 — combat and enemy AI
