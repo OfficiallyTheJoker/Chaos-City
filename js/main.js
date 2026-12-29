@@ -27,6 +27,10 @@
   const toothBursts = [];
   const healthDrops = [];
   let nextHealthSpawnAt = 0;
+  // Stage 6 ambient city simulation: background pedestrians and non-combat traffic.
+  const pedestrians=[];
+  const cityTraffic=[];
+  let cityClock=0;
   // Alpha 0.3 vehicle system: persistent world cars, arcade handling and mounted weapons.
   const vehicles = [
     {id:1,x:300,y:145,angle:Math.PI/2,color:"#a82f55",style:"sedan",health:100,maxHealth:100,speed:0,occupied:false},
@@ -265,6 +269,17 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
+  // Ambient citizens follow sidewalk routes; they are scenery, not combat targets.
+  for(let i=0;i<30;i++){
+    const vertical=i%2===0,roadIndex=(i*7)%8,offset=vertical?((i%4<2)?-27:27):((i%4<2)?-27:27);
+    const pos=vertical?{x:clamp(roadIndex*WORLD.block+offset,22,WORLD.w-22),y:((i*173+91)%WORLD.h)}:{x:((i*197+137)%WORLD.w),y:clamp(roadIndex*WORLD.block+offset,22,WORLD.h-22)};
+    const safe=nearestOpenGround(pos.x,pos.y,8);
+    pedestrians.push({x:safe.x,y:safe.y,axis:vertical?"y":"x",dir:i%3===0?-1:1,speed:15+(i%5)*3,phase:i*1.7,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
+  }
+  for(let i=0;i<16;i++){
+    const vertical=i%2===0,roadIndex=(i*3)%8,lane=(i%4<2?-17:17),dir=i%3===0?-1:1;
+    cityTraffic.push({x:vertical?roadIndex*WORLD.block+lane:((i*149+73)%WORLD.w),y:vertical?((i*113+41)%WORLD.h):roadIndex*WORLD.block+lane,vertical,dir,speed:48+(i%4)*13,color:["#7a8797","#9c4253","#326e80","#b18a4b","#51418d"][i%5],style:["sedan","hatch","sport"][i%3],phase:i*.8});
+  }
   safehouse=nearestOpenGround(260,260,player.r);
   garage=nearestOpenGround(2100,500,player.r);
   const packageDrop = nearestOpenGround(1500, 900, player.r);
@@ -418,8 +433,23 @@
     const safe=nearestOpenGround(player.x,player.y,player.r);
     player.x=safe.x;player.y=safe.y;
   }
+  function updateCityLife(dt){
+    cityClock+=dt;
+    pedestrians.forEach(p=>{
+      p[p.axis]+=p.dir*p.speed*dt;
+      const limit=p.axis==="x"?WORLD.w:WORLD.h;
+      if(p[p.axis]<18||p[p.axis]>limit-18){p.dir*=-1;p[p.axis]=clamp(p[p.axis],18,limit-18);}
+      if(buildings.some(b=>circleRect(p.x,p.y,7,b))){p.dir*=-1;p[p.axis]=clamp(p[p.axis]+p.dir*12,18,limit-18);}
+    });
+    cityTraffic.forEach(v=>{
+      const limit=v.vertical?WORLD.h:WORLD.w;v[v.vertical?"y":"x"]+=v.dir*v.speed*dt;
+      if(v[v.vertical?"y":"x"]< -35)v[v.vertical?"y":"x"]=limit+30;
+      if(v[v.vertical?"y":"x"]>limit+35)v[v.vertical?"y":"x"]=-30;
+    });
+  }
   function update(dt) {
     if (paused||progressionPanelOpen) return;
+    updateCityLife(dt);
     updateCombat(dt);
     if (combat.gameOver) return;
     updateChatteringTeeth(dt);
@@ -697,8 +727,11 @@
       ctx.beginPath();ctx.arc(0,0,15+Math.sin(performance.now()/240)*3,0,Math.PI*2);ctx.stroke();
       ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("FIXER",0,-23);ctx.restore();
     }
+    // Stage 6: moving background traffic uses road lanes and never blocks player vehicles.
+    cityTraffic.forEach(v=>drawTrafficCar(v));
     // Cars are world objects: render them above road markings and below combat actors.
     vehicles.forEach(drawVehicle);
+    drawPedestrians();
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -764,6 +797,28 @@
     ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);
   }
 
+  function drawTrafficCar(v){
+    if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height+70)return;
+    const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
+    ctx.save();ctx.translate(v.x,v.y);ctx.rotate(angle);
+    ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(2,4,17,9,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#101722";ctx.fillRect(-16,-8,32,16);ctx.fillStyle=v.color;ctx.fillRect(-14,-7,28,14);
+    ctx.fillStyle="#17212c";ctx.fillRect(-5,-6,12,12);ctx.fillStyle="#9ed8e8aa";ctx.fillRect(-3,-5,8,10);
+    ctx.fillStyle="#f8e7b5";ctx.shadowColor="#f8e7b5";ctx.shadowBlur=5;ctx.fillRect(11,-6,3,4);ctx.fillRect(11,2,3,4);
+    ctx.fillStyle="#fa5964";ctx.shadowColor="#fa5964";ctx.fillRect(-14,-6,2,4);ctx.fillRect(-14,2,2,4);ctx.restore();
+  }
+  function drawPedestrians(){
+    pedestrians.forEach(p=>{
+      if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
+      const walk=Math.sin(cityClock*8+p.phase)*1.8;
+      ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(1,5,6,3,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=p.skin;ctx.lineWidth=2;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
+      ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-4,-4,8,9,2);ctx.fill();
+      ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(0,-7,3.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-8.4,3.3,Math.PI,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+  }
   function drawMiniMap() {
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
     const sx=w/WORLD.w,sy=h/WORLD.h;
