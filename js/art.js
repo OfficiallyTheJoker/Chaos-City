@@ -112,6 +112,20 @@
     // Distinct shoulder insignia and equipment pack.
     rr(c,-8,-3,4,6,1,"#161b27",look.trim,.5);
     c.fillStyle=look.trim;c.fillRect(-7,-1,2,2);
+    // Silhouette accents identify faction combat roles at a glance.
+    if(e.type==="enforcer"){
+      rr(c,-13,-8,7,16,2,"#252a35","#e6b94b",.9);
+      poly(c,[[-5,-12],[3,-14],[8,-9],[4,-6],[-4,-7]],"#65502b","#f4d17a",.8);
+    }else if(e.type==="runner"){
+      poly(c,[[-8,-9],[-2,-13],[7,-10],[5,-5],[-4,-5]],"#173c2a","#70ff91",.8);
+      c.strokeStyle="#70ff91";c.lineWidth=1;c.beginPath();c.moveTo(-7,8);c.lineTo(-13,12);c.moveTo(-7,-8);c.lineTo(-13,-12);c.stroke();
+    }else if(e.type==="scout"){
+      poly(c,[[-8,-8],[-2,-13],[8,-10],[6,-5],[-3,-5]],"#153b3b","#72fff0",.8);
+      c.fillStyle="#72fff0";c.fillRect(-12,-2,4,4);
+    }else if(e.type==="bruiser"){
+      poly(c,[[-8,-10],[-2,-15],[7,-13],[11,-7],[6,-4],[-7,-5]],"#55252d","#ff8990",1);
+      poly(c,[[-8,10],[-2,15],[7,13],[11,7],[6,4],[-7,5]],"#55252d","#ff8990",1);
+    }
     if(e.hitFlash>0){c.globalAlpha=Math.min(.7,e.hitFlash*4);c.fillStyle="#fff";c.beginPath();c.arc(0,0,11,0,TAU);c.fill();}
     c.restore();
     c.restore();
