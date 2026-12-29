@@ -105,7 +105,7 @@
   function damageEnemy(e,amount){
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
-    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;wantedLevel=Math.min(5,wantedLevel+1);policeHeat=0;showToast("VIOLENCE REPORTED — POLICE RESPONSE INCOMING");}
+    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}wantedLevel=Math.min(5,wantedLevel+1);policeHeat=0;showToast("VIOLENCE REPORTED — POLICE RESPONSE INCOMING");}
   }
   function attack(){
     if(activeVehicle){fireVehicleWeapon();return;}
@@ -480,6 +480,7 @@
         const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);policeUnits.push({x:p.x,y:p.y,attack:0});
       }
     }else{policeHeat=0;policeUnits=[];}
+    policeUnits=policeUnits.filter(cop=>Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12);
     policeUnits.forEach(cop=>{
       const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
       if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
@@ -912,6 +913,7 @@
     vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,4,4);});
     policeUnits.forEach(cop=>{mctx.fillStyle="#4da6ff";mctx.fillRect(cop.x*sx-2,cop.y*sy-2,4,4);});
     if(encounter){mctx.fillStyle="#55e8ff";mctx.fillRect(encounter.x*sx-2,encounter.y*sy-2,4,4);}
+    if(!tournament.active){mctx.fillStyle="#e6b94b";mctx.fillRect(raceStart.x*sx-3,raceStart.y*sy-3,6,6);}
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,3,0,Math.PI*2);mctx.fill();
   }
 
