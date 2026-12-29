@@ -47,6 +47,14 @@
           <p class="reset-warning">This permanently erases this device’s local game progress.</p>
         </div>
       </div>
+      <div id="game-over-overlay" class="pause-overlay game-over-overlay hidden">
+        <div class="pause-panel">
+          <span class="eyebrow">SIGNAL LOST</span>
+          <h1>YOU'RE DOWN</h1>
+          <p>Your run has ended. Retry from your last locally saved position.</p>
+          <button id="restart-run-btn" class="primary-btn" type="button">RETRY FROM LAST SAVE</button>
+        </div>
+      </div>
       <div class="mobile-controls" id="mobile-controls">
         <div class="stick-zone" id="stick-zone"><div class="stick" id="stick"></div></div>
         <button id="run-btn" class="touch-action">RUN</button>
