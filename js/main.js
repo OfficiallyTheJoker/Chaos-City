@@ -108,6 +108,17 @@
     if(combat.health<=0){combat.gameOver=true;gameOverOverlay.classList.remove("hidden");}
     updateHealthUI();
   }
+  function damagePoliceVehicle(car,amount){
+    if(!car||car.health<=0)return;
+    car.health=Math.max(0,car.health-amount);car.hitFlash=.14;
+    if(wantedLevel===0){wantedLevel=1;showToast("CRUISER ASSAULT — POLICE RESPONSE");}
+    policeHeat=0;lostSightTimer=0;wantedState="pursuit";lastKnownPlayer={x:player.x,y:player.y};lastCrimeReportAt=Date.now();
+    policeUnits.forEach(officer=>{if(officer.health>0){officer.responding=true;officer.lastKnownX=player.x;officer.lastKnownY=player.y;}});
+    policeVehicles.forEach(unit=>{if(unit.health>0){unit.responding=true;unit.lastKnownX=player.x;unit.lastKnownY=player.y;}});
+    worldEventMessage="CRUISER UNDER ATTACK · POLICE RESPONSE";
+    if(car.health<=0){car.wreckedAt=Date.now();car.speed=0;car.responding=false;car.attack=0;showToast("POLICE CRUISER DISABLED — WRECKED");}
+    else if(car.health<car.maxHealth*.35)showToast("CRUISER CRITICAL — "+Math.ceil(car.health)+" HULL");
+  }
   function damageCop(cop,amount){
     if(window.ChaosAudio)window.ChaosAudio.sfx("police");
     if(!cop||cop.health<=0)return;
@@ -681,13 +692,13 @@
   const wantedCooldownSeconds=[0,30,45,60,75,90];
   function policeCanSeePlayer(){
     const foot=policeUnits.some(cop=>{if(cop.health<=0||!cop.responding)return false;const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy);const facing=Number.isFinite(cop.facing)?cop.facing:Math.atan2(dy,dx);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-facing),Math.cos(Math.atan2(dy,dx)-facing));return d<285&&Math.abs(diff)<.78&&lineOfSight(cop.x,cop.y,player.x,player.y);});
-    const cruiser=policeVehicles.some(car=>{if(!car.responding)return false;const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-car.angle),Math.cos(Math.atan2(dy,dx)-car.angle));return d<430&&Math.abs(diff)<.92&&lineOfSight(car.x,car.y,player.x,player.y);});
+    const cruiser=policeVehicles.some(car=>{if(car.health<=0||!car.responding)return false;const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-car.angle),Math.cos(Math.atan2(dy,dx)-car.angle));return d<430&&Math.abs(diff)<.92&&lineOfSight(car.x,car.y,player.x,player.y);});
     return foot||cruiser;
   }
   function beginPoliceSearch(){
     wantedState="search";policeHeat=0;lostSightTimer=0;lastKnownPlayer={x:player.x,y:player.y};
     policeUnits.forEach(cop=>{if(cop.responding&&cop.health>0){cop.searchCenterX=lastKnownPlayer.x;cop.searchCenterY=lastKnownPlayer.y;cop.route=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);cop.routeIndex=0;}});
-    policeVehicles.forEach(car=>{if(car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=0;}});
+    policeVehicles.forEach(car=>{if(car.health>0&&car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=0;}});
     showToast("POLICE LOST VISUAL — SEARCHING LAST KNOWN AREA");
   }
   function endPoliceSearch(){
@@ -705,9 +716,9 @@
     }
     // Marked cruisers continuously patrol the street grid independently of foot patrols.
     if(!policeVehicles.length){
-      policeVehicles.push({x:300,y:17,angle:Math.PI/2,vertical:true,dir:1,lane:17,speed:72,responding:false,attack:0});
-      policeVehicles.push({x:1517,y:900,angle:0,vertical:false,dir:-1,lane:17,speed:66,responding:false,attack:0});
-      policeVehicles.push({x:917,y:1200,angle:Math.PI,vertical:false,dir:1,lane:-17,speed:68,responding:false,attack:0});
+      policeVehicles.push({x:300,y:17,angle:Math.PI/2,vertical:true,dir:1,lane:17,speed:72,health:180,maxHealth:180,responding:false,attack:0});
+      policeVehicles.push({x:1517,y:900,angle:0,vertical:false,dir:-1,lane:17,speed:66,health:180,maxHealth:180,responding:false,attack:0});
+      policeVehicles.push({x:917,y:1200,angle:Math.PI,vertical:false,dir:1,lane:-17,speed:68,health:180,maxHealth:180,responding:false,attack:0});
     }
     if(wantedLevel>0){
       const visual=policeCanSeePlayer();
@@ -728,6 +739,8 @@
     }
     policeUnits=policeUnits.filter(cop=>cop.health>0&&(!cop.responding||wantedState==="search"||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
     policeVehicles.forEach(car=>{
+      if(typeof car.health!=="number"){car.health=180;car.maxHealth=180;}
+      if(car.health<=0)return;
       if(wantedLevel>0&&car.responding){
         if(wantedState==="pursuit"){
           const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy)||1;
@@ -808,9 +821,11 @@
   }
   function drawPolice(){
     policeVehicles.forEach(car=>{
-      ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+      const wrecked=car.health<=0;
+      ctx.save();ctx.globalAlpha=wrecked?.78:1;ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+      if(wrecked){ctx.fillStyle="#3a2520";ctx.beginPath();ctx.ellipse(0,0,37,23,0,0,Math.PI*2);ctx.fill();}
       ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(0,5,25,13,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#101a2b";ctx.strokeStyle="#9eb5d2";ctx.lineWidth=1.5;
+      ctx.fillStyle=wrecked?"#29282b":"#101a2b";ctx.strokeStyle=wrecked?"#6b5147":"#9eb5d2";ctx.lineWidth=1.5;
       ctx.beginPath();ctx.roundRect(-25,-12,50,24,6);ctx.fill();ctx.stroke();
       ctx.fillStyle="#d8e2ef";ctx.fillRect(-8,-10,16,20);
       ctx.fillStyle="#17263c";ctx.fillRect(-4,-9,8,18);
@@ -818,7 +833,7 @@
       ctx.fillStyle="#f5f8ff";ctx.fillRect(18,-8,4,5);ctx.fillRect(18,3,4,5);
       ctx.fillStyle="#f04444";ctx.fillRect(-24,-9,4,6);ctx.fillRect(-24,3,4,6);
       // Roof-mounted transverse lightbar: spans the car's width, not its side.
-      const flash=Math.floor(Date.now()/135)%2===0,active=car.responding;
+      const flash=Math.floor(Date.now()/135)%2===0,active=car.responding&&!wrecked;
       ctx.fillStyle="#080d16";ctx.strokeStyle="#8ea4bd";ctx.lineWidth=.8;
       ctx.beginPath();ctx.roundRect(-3.5,-10.5,7,21,2);ctx.fill();ctx.stroke();
       ctx.shadowBlur=active?18:2;
@@ -833,8 +848,11 @@
         ctx.fillRect(-5,-12,10,24);ctx.globalAlpha=1;
       }
       ctx.shadowBlur=0;
-      if(car.responding){ctx.fillStyle="#4da6ff";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("POLICE",0,3);}
+      if(car.responding&&!wrecked){ctx.fillStyle="#4da6ff";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("POLICE",0,3);}
+      if(wrecked){ctx.fillStyle="#f07832";ctx.shadowColor="#f07832";ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(2,0,5,8,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
       ctx.restore();
+      if(!wrecked&&car.health<car.maxHealth){ctx.fillStyle="#10131c";ctx.fillRect(car.x-19,car.y-30,38,4);ctx.fillStyle=car.health<car.maxHealth*.3?"#f04444":"#39d353";ctx.fillRect(car.x-19,car.y-30,38*(car.health/car.maxHealth),4);}
+      if(car.health<car.maxHealth*.65){const t=performance.now()/280+(car.x+car.y);for(let i=0;i<(wrecked?4:2);i++){const rise=(t+i*.65)%1;ctx.globalAlpha=(wrecked?.34:.2)*(1-rise);ctx.fillStyle=wrecked?"#a66a43":"#b8c2cd";ctx.beginPath();ctx.arc(car.x+Math.sin(t+i)*5,car.y-rise*20,3+rise*4,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
     });
     policeUnits.forEach(cop=>{
       if(cop.health<=0)return;
@@ -1946,6 +1964,13 @@
       if(Math.abs(v.speed)>72)damageVehicle(v,Math.min(24,Math.abs(v.speed)*.065));
       v.speed*=-.22;
     }
+    // Police cruisers have their own hull and can be disabled by a high-speed ram.
+    policeVehicles.forEach(car=>{
+      if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>31)return;
+      if(Math.abs(v.speed)>32)damagePoliceVehicle(car,Math.min(65,Math.abs(v.speed)*.24));
+      v.speed*=-.2;
+      if(Math.abs(v.speed)>85)damageVehicle(v,7);
+    });
     // Ram damage is substantial but does not instantly erase a full-health hostile.
     enemies.forEach(e=>{
       if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
@@ -1974,14 +1999,16 @@
     const now=performance.now();flagGunBlasts.push({x,y,at:now});if(window.ChaosAudio)window.ChaosAudio.sfx("hit");
     enemies.forEach(e=>{if(e.health>0&&Math.hypot(e.x-x,e.y-y)<=78){damageEnemy(e,28);if(e.health>0){e.state="chase";e.alert=4;}}});
     policeUnits.forEach(c=>{if(c.health>0&&Math.hypot(c.x-x,c.y-y)<=78)damageCop(c,28);});
+    policeVehicles.forEach(car=>{if(car.health>0){const d=Math.hypot(car.x-x,car.y-y);if(d<=82)damagePoliceVehicle(car,Math.round(46*(1-d/100)));}});
     showToast("BOOM! FLAG DETONATED — BLAST DAMAGE");
   }
   function updateFlagGunShots(dt){
     for(let i=flagGunShots.length-1;i>=0;i--){const p=flagGunShots[i];p.x+=Math.cos(p.angle)*p.speed*dt;p.y+=Math.sin(p.angle)*p.speed*dt;p.life-=dt;
       const hitEnemy=enemies.some(e=>e.health>0&&Math.hypot(e.x-p.x,e.y-p.y)<e.r+7);
       const hitCop=policeUnits.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<(c.r||13)+7);
+      const hitCruiser=policeVehicles.some(car=>car.health>0&&Math.hypot(car.x-p.x,car.y-p.y)<31);
       const hitWall=buildings.some(b=>circleRect(p.x,p.y,4,b));
-      if(hitEnemy||hitCop||hitWall||p.life<=0||p.x<0||p.y<0||p.x>WORLD.w||p.y>WORLD.h){explodeFlag(p.x,p.y);flagGunShots.splice(i,1);}
+      if(hitEnemy||hitCop||hitCruiser||hitWall||p.life<=0||p.x<0||p.y<0||p.x>WORLD.w||p.y>WORLD.h){explodeFlag(p.x,p.y);flagGunShots.splice(i,1);}
     }
     const now=performance.now();for(let i=flagGunBlasts.length-1;i>=0;i--)if(now-flagGunBlasts[i].at>520)flagGunBlasts.splice(i,1);
   }
@@ -2002,6 +2029,11 @@
       if(!hit){
         for(const cop of policeUnits){
           if(cop.health>0&&Math.hypot(cop.x-s.x,cop.y-s.y)<(cop.r||13)+5){damageCop(cop,18);hit=true;break;}
+        }
+      }
+      if(!hit){
+        for(const car of policeVehicles){
+          if(car.health>0&&Math.hypot(car.x-s.x,car.y-s.y)<30){damagePoliceVehicle(car,24);hit=true;break;}
         }
       }
       if(hit||s.life<=0||s.x<0||s.y<0||s.x>WORLD.w||s.y>WORLD.h||buildings.some(b=>circleRect(s.x,s.y,3,b)))vehicleShots.splice(i,1);
