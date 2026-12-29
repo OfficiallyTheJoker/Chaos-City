@@ -393,7 +393,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:9,nextVehicleId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
+      const snapshot = {version:9,nextVehicleId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,wreckedAt:v.wreckedAt||0}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -429,6 +429,7 @@
           }
           if(Number.isFinite(saved.angle))v.angle=saved.angle;
           if(Number.isFinite(saved.health))v.health=clamp(saved.health,0,v.maxHealth);
+          v.wreckedAt=Number.isFinite(saved.wreckedAt)?saved.wreckedAt:0;
           v.speed=0;v.occupied=false;
         });
       }
@@ -714,6 +715,7 @@
     if (paused||progressionPanelOpen||interiorGarage) return;
     updateCityLife(dt);
     updateWorldSystems(dt);
+    updateWreckCleanup();
     updateCombat(dt);
     if (combat.gameOver) return;
     updateChatteringTeeth(dt);
@@ -1279,12 +1281,34 @@
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,25,b))||
       vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<42);
   }
+  // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
+  // Player-owned wrecks are towed back to the home garage instead of being lost.
+  function updateWreckCleanup(){
+    const now=Date.now();
+    for(let i=vehicles.length-1;i>=0;i--){
+      const v=vehicles[i];
+      if(v.health>0)continue;
+      if(!v.wreckedAt)v.wreckedAt=now;
+      if(now-v.wreckedAt<75000)continue;
+      if(v.owned){
+        const parked=vehicles.filter(o=>o!==v&&o.owned&&o.parkedAtHome).length;
+        v.x=homeGarage.x+parked*24;v.y=homeGarage.y+parked*16;
+        v.health=Math.max(1,Math.round(v.maxHealth*.35));v.speed=0;v.occupied=false;
+        v.parkedAtHome=true;v.wreckedAt=0;
+        showToast(v.name.toUpperCase()+" TOWED TO HOME GARAGE — 35% HULL REMAINING");
+      }else{
+        vehicles.splice(i,1);
+        showToast("CITY RECOVERY TOWED AN ABANDONED WRECK");
+      }
+      saveGame();updateVehicleButton();
+    }
+  }
   function damageVehicle(v,amount){
     if(!v||v.health<=0)return;
     v.health=Math.max(0,v.health-amount);
     updateVehicleHUD();
     if(v.health===0){
-      v.speed=0;v.occupied=false;
+      v.wreckedAt=Date.now();v.speed=0;v.occupied=false;
       if(activeVehicle===v){activeVehicle=null;const safe=nearestOpenGround(v.x+30,v.y+30,player.r);player.x=safe.x;player.y=safe.y;showToast("VEHICLE WRECKED — EJECTED TO SAFETY");}
       else showToast("VEHICLE WRECKED");
       saveGame();updateVehicleButton();
@@ -1374,6 +1398,9 @@
   }
   function drawVehicle(v){
     const occupied=v===activeVehicle,health=v.health/v.maxHealth,wrecked=v.health<=0;
+    const wreckAge=wrecked&&v.wreckedAt?Date.now()-v.wreckedAt:0;
+    const wreckFade=wrecked?clamp((75000-wreckAge)/12000,0,1):1;
+    ctx.globalAlpha=wreckFade;
     const length=v.style==="sport"?48:v.style==="muscle"?50:v.style==="hatch"?40:44;
     const half=v.style==="hatch"?11:13;
     const roofLength=v.style==="sport"?18:v.style==="muscle"?21:19;
@@ -1407,6 +1434,7 @@
       ctx.fillStyle="#e6b94b";ctx.globalAlpha=.65;ctx.fillRect(-4,-half+2,8,half*2-4);ctx.globalAlpha=1;
     }
     ctx.restore();
+    if(wreckFade<=0)return;
     if(v.health<70){
       const t=performance.now()/260+v.id;
       for(let i=0;i<(wrecked?4:2);i++){
