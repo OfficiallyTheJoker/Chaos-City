@@ -16,6 +16,9 @@
   const WORLD = { w: 2400, h: 1800, block: 300, road: 92, sidewalk: 18 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
+  const CAMERA_PITCH=.90;
+  const cameraOffsetY=()=>height*(1-CAMERA_PITCH)/2;
+  const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
   const player = { x: 260, y: 260, r: ACTOR_RADIUS, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
   const camera = { x: 0, y: 0 };
   const contact = { x: 1740, y: 1260, r: 28 };
@@ -960,7 +963,7 @@
   function drawPolice(){
     policeVehicles.forEach(car=>{
       const wrecked=car.health<=0;
-      ctx.save();ctx.globalAlpha=wrecked?.78:1;ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+      ctx.save();ctx.globalAlpha=wrecked?.78:1;ctx.translate(car.x,car.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(car.angle));
       const shell=ctx.createLinearGradient(0,-13,0,13);
       shell.addColorStop(0,wrecked?"#77716d":"#f4f6fa");
       shell.addColorStop(.18,wrecked?"#454348":"#dce5ef");
@@ -1093,7 +1096,7 @@
       player.steps += dt * (running ? 14 : 9);
     }
     camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
-    camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
+    camera.y = clamp(player.y - height / 2, -cameraOffsetY()/CAMERA_PITCH, WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
@@ -1364,6 +1367,8 @@
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
     ctx.save(); ctx.translate(-camera.x, -camera.y);
+    // Lower three-quarter camera: compress the ground plane while actors counter-scale upright.
+    ctx.translate(0,cameraOffsetY());ctx.scale(1,CAMERA_PITCH);
     // Asphalt, sidewalks, curb seams and detailed lane markings.
     ctx.fillStyle="#11161b";ctx.fillRect(0,0,WORLD.w,WORLD.h);
     for(let x=0;x<=WORLD.w;x+=WORLD.block){
@@ -2051,9 +2056,9 @@
   }
 
   function drawTrafficCar(v){
-    if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height+70)return;
+    if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height/CAMERA_PITCH+70)return;
     const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
-    ctx.save();ctx.translate(v.x,v.y);ctx.rotate(angle);
+    ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(angle));
     const shadow=ctx.createRadialGradient(1,5,3,1,5,29);
     shadow.addColorStop(0,"#020308bb");shadow.addColorStop(1,"#02030800");
     ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,29,17,0,0,Math.PI*2);ctx.fill();
@@ -2081,7 +2086,7 @@
   }
   function drawPedestrians(){
     pedestrians.forEach(p=>{
-      if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
+      if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
       const walk=Math.sin(cityClock*8+p.phase)*1.8;
       ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(1,5,6,3,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=p.skin;ctx.lineWidth=2;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
@@ -2103,7 +2108,7 @@
     queue.forEach(item=>item.draw());
   }
   function drawPedestrian(p){
-    if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
+    if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
     if(window.ChaosArt?.drawCivilian){
       window.ChaosArt.drawCivilian(ctx,{x:p.x,y:p.y,direction:(Number.isFinite(p.facing)?p.facing:0),moving:!!p.walking,variant:Math.abs(Math.floor((p.phase||0)*3))%5,accent:p.color,skin:p.skin,hair:p.hair,accessory:p.accessory},cityClock*1000);
     }
@@ -2366,7 +2371,7 @@
     vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
     if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
     camera.x=clamp(player.x-width/2,0,WORLD.w-width);
-    camera.y=clamp(player.y-height/2,0,WORLD.h-height);
+    camera.y=clamp(player.y-height/2,-cameraOffsetY()/CAMERA_PITCH,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
     if(!specialUnlocked&&Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     districtEl.textContent=player.x>1500&&player.y>1100?"CARNIVAL DISTRICT":player.x>1200?"INDUSTRIAL ZONE":player.y<650?"DOWNTOWN":"THE OUTSKIRTS";
     updateVehicleButton();
@@ -2430,7 +2435,7 @@
     const length=46; // Shared chassis footprint: every civilian car uses the same world scale.
     const half=12;
     const roofLength=19;
-    ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y);ctx.rotate(v.angle);
+    ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(v.angle));
     if(!wrecked){
       const beam=ctx.createLinearGradient(length*.35,0,length*2.1,0);
       beam.addColorStop(0,"#ffe6a422");beam.addColorStop(1,"#ffe6a400");
