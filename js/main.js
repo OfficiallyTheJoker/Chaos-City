@@ -365,6 +365,7 @@
     }
     // Empty lots, planted trees and fully layered building rooftops.
     props.forEach(p=>{
+      if(p.x<camera.x-90||p.y<camera.y-90||p.x>camera.x+width+90||p.y>camera.y+height+90)return;
       if(p.type==="lot"){
         ctx.fillStyle="#12191a";ctx.fillRect(p.x,p.y,p.w,p.h);
         ctx.fillStyle="#1b2524";ctx.fillRect(p.x+7,p.y+7,p.w-14,p.h-14);
@@ -392,6 +393,7 @@
       }
     });
     buildings.forEach(b=>{
+      if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
       // Cast shadow and exposed side walls create a clear top-down building mass.
       ctx.fillStyle="#020308a8";ctx.fillRect(b.x+13,b.y+16,b.w,b.h);
       ctx.fillStyle="#080a10";ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+9,b.y+b.h+10);ctx.lineTo(b.x+9,b.y+b.h+10);ctx.closePath();ctx.fill();
