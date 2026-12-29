@@ -37,10 +37,19 @@
     // Split coat tails and articulated legs.
     poly(c,[[-5,-5],[-13,-11],[-12,-4],[-18,0],[-12,5],[-14,13],[-3,8]],"#54208d","#c89aff",.8);
     poly(c,[[-5,1],[-13,4],[-15,12],[-7,10],[-1,6]],"#177b39","#8dff9e",.8);
-    rr(c,-11,-7+moving,7,6,2,"#10131c","#596273",.6);
-    rr(c,-11,1-moving,7,6,2,"#10131c","#596273",.6);
-    poly(c,[[-12,-8+moving],[-4,-8+moving],[-3,-4+moving],[-12,-4+moving]],"#c6c6ce","#fff",.5);
-    poly(c,[[-12,4-moving],[-4,4-moving],[-3,8-moving],[-12,8-moving]],"#c6c6ce","#fff",.5);
+    // Articulated boots and trouser legs, with alternating stride and knee bends.
+    c.strokeStyle="#111722";c.lineWidth=5;c.lineCap="round";
+    c.beginPath();c.moveTo(-8,-3);c.lineTo(-12+moving*.45,-1);c.lineTo(-13+moving,5);
+    c.moveTo(-8,3);c.lineTo(-12-moving*.45,5);c.lineTo(-13-moving,11);c.stroke();
+    rr(c,-17,3+moving,7,4,1.5,"#171b27","#7e8798",.55);
+    rr(c,-17,9-moving,7,4,1.5,"#171b27","#7e8798",.55);
+    c.fillStyle="#d4d8e1";c.fillRect(-18,4+moving,2,1);c.fillRect(-18,10-moving,2,1);
+    // Sleeves and articulated forearms sit behind the plated chest.
+    c.strokeStyle="#171923";c.lineWidth=5.2;c.lineCap="round";
+    c.beginPath();c.moveTo(-4,-8);c.lineTo(0,-13);c.lineTo(5,-15);
+    c.moveTo(-4,8);c.lineTo(0,13);c.lineTo(5,15);c.stroke();
+    c.strokeStyle="#6b4b91";c.lineWidth=2.1;c.beginPath();c.moveTo(0,-13);c.lineTo(5,-15);c.moveTo(0,13);c.lineTo(5,15);c.stroke();
+    c.fillStyle="#d8c8b8";c.beginPath();c.arc(6,-15,2,0,TAU);c.arc(6,15,2,0,TAU);c.fill();
     // Tailored armored torso, separate chest plates and waist.
     poly(c,[[-9,-7],[-6,-11],[6,-11],[10,-6],[10,6],[6,11],[-6,11],[-10,6]],"#111522","#d2d5df",.9);
     poly(c,[[-8,-8],[-1,-9],[1,0],[-1,9],[-8,8],[-10,4],[-10,-4]],"#7024b4","#c79aff",.6);
@@ -106,16 +115,26 @@
   }
   function drawEnemy(c,e,now){
     const look=enemyLooks[e.id%enemyLooks.length];
-    const step=Math.sin(now*.008+e.id)*.55;
+    const phase=now*.010+(e.phase||e.id*1.7);
+    const step=(e.state==="chase"||e.state==="attack"||e.state==="search")?Math.sin(phase)*2.1:Math.sin(phase*.45)*.65;
+    const armStep=Math.sin(phase+Math.PI)*1.6;
     c.save();c.translate(e.x,e.y);c.rotate(e.facing);
     const ground=c.createRadialGradient(-1,4,1,-1,4,16);
     ground.addColorStop(0,"#020308b0");ground.addColorStop(.55,"#02030868");ground.addColorStop(1,"#02030800");
     c.fillStyle=ground;c.beginPath();c.ellipse(-1,4,16,10,0,0,TAU);c.fill();
     c.save();c.translate(0,-Math.abs(step)*.8);
     c.scale(.84,.84);
-    // Boots and leg armor.
-    rr(c,-10,-6+step,6,5,1.5,"#10131a","#596273",.5);
-    rr(c,-10,1-step,6,5,1.5,"#10131a","#596273",.5);
+    // Split armored legs, jointed knees and heavy boots.
+    c.strokeStyle="#10131a";c.lineWidth=4.2;c.lineCap="round";
+    c.beginPath();c.moveTo(-7,-3);c.lineTo(-10+step*.45,1);c.lineTo(-12+step,6);
+    c.moveTo(-7,3);c.lineTo(-10-step*.45,7);c.lineTo(-12-step,12);c.stroke();
+    rr(c,-15,4+step,7,4,1.4,"#10131a","#596273",.5);
+    rr(c,-15,10-step,7,4,1.4,"#10131a","#596273",.5);
+    // Shoulder-to-wrist articulated armor arms, swinging against the stride.
+    c.strokeStyle=look.cloth;c.lineWidth=5;c.lineCap="round";
+    c.beginPath();c.moveTo(-4,-7);c.lineTo(0,-11+armStep*.3);c.lineTo(4,-14+armStep);
+    c.moveTo(-4,7);c.lineTo(0,11-armStep*.3);c.lineTo(4,14-armStep);c.stroke();
+    c.strokeStyle=look.trim;c.lineWidth=1.4;c.beginPath();c.moveTo(0,-11+armStep*.3);c.lineTo(4,-14+armStep);c.moveTo(0,11-armStep*.3);c.lineTo(4,14-armStep);c.stroke();
     // Tactical torso with segmented plates.
     poly(c,[[-8,-6],[-5,-9],[5,-9],[9,-5],[9,5],[5,9],[-5,9],[-8,5]],look.cloth,look.trim,.8);
     poly(c,[[-6,-6],[0,-7],[2,0],[0,7],[-6,6],[-8,3],[-8,-3]],look.armor,"#8992a5",.45);
@@ -184,50 +203,77 @@
     c.restore();
   }
   function drawRingmasterVariant(c,p,now,police=false){
-    const v=Math.abs(p.variant||0)%5,walk=p.moving?Math.sin(now*.010+(p.phase||0))*1.8:Math.sin(now*.002)*.25;
-    const bob=p.moving?Math.abs(Math.sin(now*.02+(p.phase||0)))*1.25:0;
+    const v=Math.abs(p.variant||0)%5,phase=now*.010+(p.phase||0);
+    const stride=p.moving?Math.sin(phase)*2.2:Math.sin(now*.002)*.18;
+    const lift=p.moving?Math.max(0,Math.cos(phase))*1.1:0;
+    const bob=p.moving?Math.abs(Math.sin(phase*2))*.5:0;
     const accent=p.accent||["#8529cf","#39d353","#d56cff","#c58b4b","#477e9a"][v];
-    const coat=police?"#17263d":["#17131f","#24202c","#25302d","#34202c","#202b3b"][v],trim=police?"#4da6ff":accent;
+    const coat=police?"#17263d":["#17131f","#24202c","#25302d","#34202c","#202b3b"][v];
+    const trim=police?"#65b9ff":accent;
+    const skin=p.skin||"#e7d7c2";
     c.save();c.translate(p.x,p.y-bob);c.rotate(p.direction||0);
-    const sh=c.createRadialGradient(0,5,1,0,5,13);sh.addColorStop(0,"#020308bd");sh.addColorStop(1,"#02030800");
-    c.fillStyle=sh;c.beginPath();c.ellipse(0,5,12,6,0,0,TAU);c.fill();
-    c.save();c.scale(police?1:.88,police?1:.88);
-    poly(c,[[-4,-5],[-11,-10],[-13,-2],[-10,5],[-12,14],[-4,9]],coat,trim,.8);
-    poly(c,[[-2,2],[-8,7],[-9,15],[-3,11],[1,7]],coat,trim,.7);
-    rr(c,-7,-1+walk,5,8,1.5,"#11131c","#5d6475",.5);rr(c,2,-1-walk,5,8,1.5,"#11131c","#5d6475",.5);
-    poly(c,[[-7,-8],[-5,-11],[5,-11],[8,-7],[7,3],[-6,3]],coat,trim,.8);
+    const sh=c.createRadialGradient(0,6,1,0,6,14);sh.addColorStop(0,"#020308d0");sh.addColorStop(1,"#02030800");
+    c.fillStyle=sh;c.beginPath();c.ellipse(-1,6,13,7,0,0,TAU);c.fill();
+    c.save();c.scale(police?1:.9,police?1:.9);
+    // Legs have separate thigh, knee and boot shapes so the walk reads at small scale.
+    c.strokeStyle="#10131c";c.lineWidth=4;c.lineCap="round";
+    c.beginPath();c.moveTo(-5,1);c.lineTo(-8+stride*.45,6+lift*.2);c.lineTo(-10+stride,12-lift);
+    c.moveTo(4,1);c.lineTo(7-stride*.45,6+lift*.2);c.lineTo(9-stride,12-lift);c.stroke();
+    rr(c,-13+stride,10-lift,7,4,1.5,"#080c14","#657184",.6);
+    rr(c,6-stride,10-lift,7,4,1.5,"#080c14","#657184",.6);
+    // Coat tails flare behind the body; piping and layered hems define the silhouette.
+    poly(c,[[-4,-5],[-10,-10],[-14,-4],[-11,4],[-13,14],[-5,10]],coat,trim,1);
+    poly(c,[[-1,2],[-8,7],[-10,15],[-4,12],[2,7]],coat,police?"#9ab8d9":"#d9b76b",.8);
+    // Arms swing opposite the legs and finish in visible hands.
+    c.strokeStyle=coat;c.lineWidth=4.5;c.lineCap="round";
+    c.beginPath();c.moveTo(-5,-7);c.lineTo(-8-armStride(stride)*.35,-3);c.lineTo(-9-armStride(stride),1);
+    c.moveTo(5,-7);c.lineTo(8+armStride(stride)*.35,-3);c.lineTo(9+armStride(stride),1);c.stroke();
+    c.fillStyle=skin;c.beginPath();c.arc(-9-armStride(stride),1.5,1.7,0,TAU);c.arc(9+armStride(stride),1.5,1.7,0,TAU);c.fill();
+    // Tailored torso, collar, layered lapels and belt.
+    poly(c,[[-6,-10],[-4,-12],[4,-12],[7,-9],[7,2],[4,5],[-5,5],[-7,2]],coat,trim,1);
+    poly(c,[[-5,-9],[-2,-12],[0,-8],[-2,0],[-5,1]],police?"#314b6d":["#4a2367","#315a3e","#4c2b5b","#60412a","#304c61"][v],police?"#b9d8f5":trim,.7);
+    poly(c,[[5,-9],[2,-12],[0,-8],[2,0],[5,1]],police?"#263e5b":["#1a1c27","#1b2a22","#271b31","#2d2119","#1b2732"][v],police?"#b9d8f5":"#aeb8c8",.6);
+    rr(c,-5,2,10,2.5,1,"#0c1420",police?"#7898bc":"#9a7a4b",.6);
+    rr(c,-1,1.5,2.5,3,0.6,"#d9b76b","#fff0b0",.4);
     if(police){
-      poly(c,[[-6,-8],[-3,-12],[3,-12],[7,-8],[5,1],[-5,1]],"#263d5b","#9eb9d9",.8);
-      poly(c,[[-7,-9],[-4,-13],[0,-11],[-2,-7]],"#405777","#a9c5e8",.7);
-      poly(c,[[7,-9],[4,-13],[0,-11],[2,-7]],"#405777","#a9c5e8",.7);
-      rr(c,-6,-2,12,3,1,"#0c1422","#6d88a9",.5);rr(c,-1,-3,3,4,1,"#d9b76b","#fff0b0",.4);
-      rr(c,5,-7,3,5,1,"#0b1420","#80b7e8",.4);
-      c.strokeStyle="#c6d6e8";c.lineWidth=1;c.beginPath();c.moveTo(-4,-8);c.lineTo(-1,-3);c.lineTo(3,-8);c.stroke();
+      // Blue-black duty harness, radio, shoulder patches and unmistakable shield.
+      rr(c,-7,-9,3,5,1,"#101b2b","#7397bd",.6);rr(c,4,-9,3,5,1,"#101b2b","#7397bd",.6);
+      c.strokeStyle="#c4d8ed";c.lineWidth=1;c.beginPath();c.moveTo(-4,-9);c.lineTo(0,-3);c.lineTo(4,-9);c.stroke();
+      poly(c,[[-2,-9],[0,-11],[2,-9],[1,-6],[-1,-6]],"#e2c36f","#fff0b0",.5);
+      rr(c,5,-6,2,4,1,"#091321","#6bbcff",.4);
+      c.fillStyle="#65b9ff";c.fillRect(5.5,-7,1,1);
     }else{
-      const palettes=[["#202e3a",trim],["#254633","#8bff9b"],["#34213f","#d56cff"],["#4a3020","#e6bd72"],["#263746","#72c9e9"]];
-      const pal=palettes[v];poly(c,[[-7,-8],[-3,-12],[3,-11],[7,-7],[4,1],[-5,1]],pal[0],pal[1],.7);
-      if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=2;c.beginPath();c.moveTo(-6,-6);c.lineTo(5,0);c.stroke();}
+      // Each civilian gets a different scarf, sash or lapel accent.
+      if(v===1){rr(c,-1,-10,3,11,1,"#39d353","#b4ffbd",.5);}
+      else if(v===2){poly(c,[[-4,-10],[0,-12],[4,-10],[2,-7],[-2,-7]],"#d56cff","#f4c8ff",.5);}
+      else if(v===3){rr(c,-1,-10,3,10,1,"#b98745","#f4d17a",.5);}
+      else if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-8);c.lineTo(5,1);c.stroke();}
     }
-    c.fillStyle=p.skin||"#e7d7c2";c.beginPath();c.ellipse(0,-14,5.2,6,0,0,TAU);c.fill();
-    c.fillStyle="#15111b";c.fillRect(-3,-16,2,1.5);c.fillRect(1,-16,2,1.5);
-    glow(c,"#39d353",4);c.fillStyle="#baffc5";c.fillRect(-2.4,-15.8,1.1,1);c.shadowBlur=0;
-    glow(c,"#d7b5ff",4);c.fillStyle="#f0dcff";c.fillRect(1.3,-15.8,1.1,1);c.shadowBlur=0;
+    // Face is a readable focal point: cheek planes, brow, asymmetric glowing eyes and toothy grin.
+    c.fillStyle=skin;c.beginPath();c.ellipse(0,-15,5.5,6.2,0,0,TAU);c.fill();
+    c.fillStyle="#aa8d7b";c.globalAlpha=.35;c.beginPath();c.arc(-3,-14,1.4,0,TAU);c.arc(3,-14,1.4,0,TAU);c.fill();c.globalAlpha=1;
+    c.fillStyle="#17131b";c.fillRect(-3.4,-17,2.4,1.7);c.fillRect(1,-17,2.4,1.7);
+    glow(c,"#39d353",5);c.fillStyle="#c7ffd0";c.fillRect(-2.5,-16.8,1.2,1);c.shadowBlur=0;
+    glow(c,"#d7b5ff",5);c.fillStyle="#f0dcff";c.fillRect(1.7,-16.8,1.2,1);c.shadowBlur=0;
     poly(c,[[-3,-12],[3,-12],[3,-9],[0,-8],[-3,-9]],"#4b1825","#1b1018",.5);
-    c.fillStyle="#f2d17a";for(let i=0;i<4;i++)c.fillRect(-2.4+i*1.25,-11,1,1.6);
+    c.fillStyle="#f2d17a";for(let i=0;i<4;i++)c.fillRect(-2.5+i*1.3,-11,1.05,1.5);
+    // Broad brim and crown; police use a peaked service hat with a visible badge.
     c.fillStyle=police?"#101c31":"#07070d";c.strokeStyle=trim;c.lineWidth=1;
-    c.beginPath();c.ellipse(0,-19,8,2.5,0,0,TAU);c.fill();c.stroke();
+    c.beginPath();c.ellipse(0,-20,8.8,2.7,0,0,TAU);c.fill();c.stroke();
     if(police){
-      poly(c,[[-5,-20],[-4,-26],[0,-28],[4,-26],[5,-20]],"#172d4a","#9fc8ef",.8);
-      rr(c,-3,-22,6,1.8,1,"#d9b76b","#fff0b0",.4);c.fillStyle="#4da6ff";c.fillRect(-1,-25,2,1.5);
+      poly(c,[[-6,-20],[-5,-25],[-2,-28],[3,-28],[6,-24],[6,-20]],"#172d4a","#9fc8ef",.9);
+      poly(c,[[-4,-23],[0,-25],[4,-23],[2,-21],[-3,-21]],"#263f61","#8eb8e0",.5);
+      poly(c,[[-1,-24],[0,-25],[1,-24],[0,-22]],"#e8c66b","#fff0b0",.4);
     }else{
-      poly(c,[[-5,-20],[-4,-27],[-1,-30],[4,-28],[5,-20]],"#09090f",trim,.8);
-      c.strokeStyle="#d9b76b";c.lineWidth=.8;c.beginPath();c.moveTo(-4,-22);c.lineTo(4,-22);c.stroke();
-      if(v===2){c.fillStyle="#d56cff";c.fillRect(-2,-28,4,1.2);}
+      poly(c,[[-5,-21],[-5,-27],[-2,-31],[3,-31],[5,-27],[5,-21]],"#09090f",trim,1);
+      c.strokeStyle="#d9b76b";c.lineWidth=.8;c.beginPath();c.moveTo(-4,-23);c.lineTo(4,-23);c.stroke();
+      if(v===2){c.fillStyle="#d56cff";c.fillRect(-2,-29,4,1.2);}
     }
-    if(p.accessory&&!police){c.strokeStyle="#d9b76b";c.lineWidth=1.2;c.beginPath();c.moveTo(8,-5);c.lineTo(10,11);c.stroke();c.beginPath();c.arc(8,-5,2,0,TAU);c.stroke();}
-    if(p.hit){c.globalAlpha=.55;c.fillStyle="#fff";c.beginPath();c.arc(0,-8,13,0,TAU);c.fill();}
+    if(p.accessory&&!police){c.strokeStyle="#d9b76b";c.lineWidth=1.3;c.beginPath();c.moveTo(8,-5);c.lineTo(10,12);c.stroke();c.beginPath();c.arc(8,-5,2,0,TAU);c.stroke();}
+    if(p.hit){c.globalAlpha=.5;c.fillStyle="#fff";c.beginPath();c.arc(0,-8,14,0,TAU);c.fill();}
     c.restore();c.restore();
   }
+  function armStride(stride){return stride*1.05;}
   function drawCivilian(c,p,now){drawRingmasterVariant(c,p,now,false);}
   function drawPolice(c,p,now){drawRingmasterVariant(c,p,now,true);}
   window.ChaosArt={drawPlayer,drawEnemy,drawCivilian,drawPolice};
