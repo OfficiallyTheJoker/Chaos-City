@@ -1416,6 +1416,25 @@
       ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=12;
       ctx.font=b.type==="stripClub"?"900 7px Inter":"900 9px Inter";
       ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,signY+15);ctx.shadowBlur=0;
+      // Recessed entry portal, projecting canopy and shallow landing step.
+      const entryX=b.x+b.w*.30,entryW=b.w*.40,entryY=b.y+b.h-21;
+      ctx.fillStyle="#03060b";ctx.fillRect(entryX-3,entryY-3,entryW+6,21);
+      ctx.fillStyle="#202b38";ctx.fillRect(entryX-2,entryY-2,entryW+4,2);
+      ctx.fillStyle="#080d16";ctx.fillRect(entryX+2,entryY+2,entryW-4,12);
+      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#e6b94b";
+      ctx.shadowColor=b.neon;ctx.shadowBlur=8;
+      ctx.fillRect(entryX-5,entryY-5,entryW+10,3);
+      ctx.shadowBlur=0;
+      // Canopy top plane and front fascia create a visible cast edge.
+      ctx.fillStyle="#090d15";ctx.beginPath();
+      ctx.moveTo(entryX-8,entryY-8);ctx.lineTo(entryX+entryW+8,entryY-8);
+      ctx.lineTo(entryX+entryW+12,entryY-3);ctx.lineTo(entryX-4,entryY-3);ctx.closePath();ctx.fill();
+      ctx.fillStyle=b.neon+"88";ctx.fillRect(entryX-4,entryY-4,entryW+16,2);
+      ctx.fillStyle="#303746";ctx.fillRect(entryX-5,entryY+14,entryW+10,3);
+      ctx.fillStyle="#080b12";ctx.fillRect(entryX-7,entryY+17,entryW+14,2);
+      // Side jamb highlights reinforce the recessed doorway at small scale.
+      ctx.fillStyle="#aeb9c633";ctx.fillRect(entryX-3,entryY-1,2,14);
+      ctx.fillStyle="#00000055";ctx.fillRect(entryX+entryW+1,entryY-1,2,14);
       ctx.fillStyle=b.label==="GARAGE"?"#090e16":"#0a0d13";ctx.fillRect(b.x+b.w*.30,b.y+b.h-21,b.w*.40,16);
       ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#e6b94b";ctx.fillRect(b.x+b.w*.30,b.y+b.h-22,b.w*.40,2);
       ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText(b.label==="GARAGE"?"PRESS E · OPEN":"LOCKED",b.x+b.w/2,b.y+b.h-26);
