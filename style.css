@@ -240,3 +240,22 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .game-over-overlay .eyebrow{color:#ff7884}
 .game-over-overlay h1{color:#fff;text-shadow:0 0 18px #f0444444}
 .game-over-overlay .primary-btn{background:#f04444;color:#fff;box-shadow:0 0 18px #f0444444}
+
+
+/* Graphics pass: frame the rendered world without obscuring controls. */
+#viewport{background:#080b10;isolation:isolate}
+#game{position:relative;z-index:0;image-rendering:auto}
+#viewport::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  border:1px solid #a88abd18;
+  box-shadow:inset 0 0 70px #05060b55,inset 0 0 2px #c6c6ce18;
+}
+.topbar{background:linear-gradient(105deg,#101018 0%,#1a1023 48%,#10141a 100%)}
+.brand-mark{background:linear-gradient(145deg,#17221a,#20142d)}
+.hud-card{backdrop-filter:blur(10px);background:linear-gradient(135deg,#0b0c13ed,#11101ae0)}
+.map-frame{background:linear-gradient(145deg,#10131bfa,#0b0b12f2);border-color:#72518a}
+.health-track{box-shadow:0 0 0 1px #ffffff0b}
+@media(max-width:700px){
+  #viewport::after{box-shadow:inset 0 0 42px #05060b44}
+  .hud-card{backdrop-filter:blur(7px)}
+}
