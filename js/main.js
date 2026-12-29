@@ -1555,6 +1555,35 @@
       ctx.fillStyle="#11151e";ctx.fillRect(hx,hy,Math.min(30,b.w*.22),18);
       ctx.strokeStyle="#aab5c466";ctx.strokeRect(hx,hy,Math.min(30,b.w*.22),18);
       ctx.fillStyle="#e6b94b";ctx.fillRect(hx+3,hy+3,Math.min(24,b.w*.18),2);
+      // District-specific rooftop silhouettes: compact penthouses, service stacks and parapet caps.
+      // All placements are seeded from the building ID, so the skyline never flickers.
+      const roofSeed=seeded(b.id*73+19),roofX=b.x+b.w*(.28+roofSeed*.34),roofY=b.y+b.h*(.28+seeded(b.id*17)*.34);
+      const roofW=Math.max(24,Math.min(b.w*.34,48)),roofH=b.type==="tower"?25:b.type==="glass"?18:b.type==="industrial"?15:17;
+      if(b.type==="tower"||b.type==="glass"){
+        ctx.fillStyle="#090f19";ctx.fillRect(roofX,roofY,roofW,roofH);
+        ctx.fillStyle=b.roof;ctx.fillRect(roofX+3,roofY+3,roofW-6,roofH-5);
+        ctx.strokeStyle="#b8c7d955";ctx.lineWidth=1;ctx.strokeRect(roofX+.5,roofY+.5,roofW-1,roofH-1);
+        ctx.fillStyle=b.neon+"88";ctx.fillRect(roofX+5,roofY+5,roofW-10,2);
+        ctx.fillStyle="#080d15";ctx.fillRect(roofX+roofW*.62,roofY-7,4,8);
+        ctx.strokeStyle="#aab8c577";ctx.beginPath();ctx.moveTo(roofX+roofW*.64,roofY-7);ctx.lineTo(roofX+roofW*.64,roofY-15);ctx.stroke();
+      }else if(b.type==="industrial"){
+        for(let stack=0;stack<2;stack++){
+          const sx=roofX+stack*(roofW*.48);
+          ctx.fillStyle="#0a1018";ctx.fillRect(sx,roofY-5,roofW*.34,roofH+5);
+          ctx.fillStyle="#596575";ctx.fillRect(sx-2,roofY-7,roofW*.34+4,3);
+          ctx.strokeStyle="#aab8c566";ctx.strokeRect(sx+.5,roofY-4,roofW*.34-1,roofH+3);
+          ctx.fillStyle=b.neon+"66";ctx.fillRect(sx+3,roofY+3,2,roofH-1);
+        }
+      }else{
+        const capW=Math.min(roofW,b.w*.46);
+        ctx.fillStyle="#0a1018";ctx.fillRect(roofX,roofY,capW,roofH);
+        ctx.fillStyle=b.roof;ctx.fillRect(roofX+2,roofY+2,capW-4,roofH-4);
+        ctx.fillStyle=b.neon+"88";ctx.fillRect(roofX+4,roofY+4,capW-8,2);
+        ctx.strokeStyle="#aab8c566";ctx.strokeRect(roofX+.5,roofY+.5,capW-1,roofH-1);
+      }
+      // Continuous raised coping breaks the flat roof outline into a dimensional parapet.
+      ctx.fillStyle="#9baabd55";ctx.fillRect(b.x+4,b.y+3,b.w-8,2);
+      ctx.fillStyle="#050910";ctx.fillRect(b.x+4,b.y+b.h-5,b.w-8,2);
       // Perimeter windows and lit vertical facade bands.
       const count=Math.max(2,Math.floor((b.w-24)/22));
       for(let i=0;i<count;i++){
