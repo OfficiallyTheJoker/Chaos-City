@@ -114,6 +114,12 @@
     poly(c,[[-8,-6],[-5,-9],[5,-9],[9,-5],[9,5],[5,9],[-5,9],[-8,5]],look.cloth,look.trim,.8);
     poly(c,[[-6,-6],[0,-7],[2,0],[0,7],[-6,6],[-8,3],[-8,-3]],look.armor,"#8992a5",.45);
     poly(c,[[2,-7],[6,-6],[9,-3],[9,3],[6,6],[2,7],[3,0]],look.base,look.trim,.5);
+    // Faceted plate lighting: a narrow upper rim and a shaded lower bevel give armor depth.
+    c.save();c.globalAlpha=.72;c.strokeStyle="#f1f6ff88";c.lineWidth=.75;
+    c.beginPath();c.moveTo(-5,-8);c.lineTo(4,-8);c.lineTo(8,-4);c.stroke();
+    c.strokeStyle="#02050c99";c.lineWidth=1.4;c.beginPath();c.moveTo(-6,6);c.lineTo(0,8);c.lineTo(6,6);c.stroke();
+    c.globalAlpha=.34;c.fillStyle=look.trim;c.beginPath();c.moveTo(-5,-5);c.lineTo(-1,-6);c.lineTo(1,0);c.lineTo(-1,5);c.closePath();c.fill();
+    c.restore();
     rr(c,-3,-2,7,4,1,"#10151d",look.trim,.5);
     // Shoulder pads, forearms and neck.
     poly(c,[[-6,-9],[-2,-12],[4,-11],[5,-8],[0,-7]],look.armor,look.trim,.6);
@@ -121,6 +127,7 @@
     rr(c,5,-3,5,6,1,"#171923","#687184",.5);
     // Helmet, reinforced brow and visor.
     c.fillStyle="#080b12";c.beginPath();c.ellipse(11,0,6.5,6.5,0,0,TAU);c.fill();
+    c.strokeStyle="#ffffff66";c.lineWidth=.8;c.beginPath();c.arc(11,0,6.2,-2.35,-.55);c.stroke();
     poly(c,[[6,-5],[10,-8],[16,-5],[18,0],[15,6],[9,7],[6,3]],look.base,look.trim,.8);
     poly(c,[[8,-4],[14,-4],[16,-1],[9,-1]],look.armor,"#8b93a3",.4);
     c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
