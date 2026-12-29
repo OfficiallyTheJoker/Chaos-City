@@ -349,3 +349,13 @@ html,body{
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+
+/* Alpha 0.3 — vehicle combat touch control. Hidden until a vehicle is occupied. */
+.touch-action.vehicle-fire{border-color:#e6b94b;background:#382812eF;color:#ffe2a0;box-shadow:0 0 16px #e6b94b44}
+@media(max-width:700px){
+  .mobile-controls .touch-action.vehicle-fire{right:74px!important;bottom:14px!important;width:48px!important;height:48px!important;border-radius:50%;font-size:8px;z-index:7}
+}
+@media(max-width:380px){
+  .mobile-controls .touch-action.vehicle-fire{right:68px!important;bottom:16px!important;width:44px!important;height:44px!important}
+}
