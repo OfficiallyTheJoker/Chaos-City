@@ -721,6 +721,7 @@
     updateVehicleShots(dt);
     updateFlagGunShots(dt);
     flagGunCooldown=Math.max(0,flagGunCooldown-dt);
+    updateFlagGunButton();
     if(activeVehicle){updateVehicle(dt);return;}
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
@@ -1431,7 +1432,7 @@
     const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
     const brake=document.getElementById("run-btn");if(brake)brake.textContent=activeVehicle?"BRAKE":"RUN";
     const view=document.getElementById("viewport");if(view)view.classList.toggle("vehicle-mode",!!activeVehicle);
-    updateVehicleHUD();
+    updateVehicleHUD();updateFlagGunButton();
   }
   function togglePause(force) {
     if(progressionPanelOpen)closeProgressionPanel();
