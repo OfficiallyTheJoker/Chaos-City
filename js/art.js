@@ -28,7 +28,7 @@
     c.fillStyle="#020308b8";c.beginPath();c.ellipse(-1,5,15,10,0,0,TAU);c.fill();
     c.save();glow(c,"#39d353",10);c.strokeStyle="#39d353";c.globalAlpha=.18;c.lineWidth=1;
     c.beginPath();c.ellipse(0,0,12.5,17,0,0,TAU);c.stroke();c.restore();
-    c.scale(1.24,1.24);
+    c.scale(1.12,1.12);
     // Split coat tails and articulated legs.
     poly(c,[[-5,-5],[-13,-11],[-12,-4],[-18,0],[-12,5],[-14,13],[-3,8]],"#54208d","#c89aff",.8);
     poly(c,[[-5,1],[-13,4],[-15,12],[-7,10],[-1,6]],"#177b39","#8dff9e",.8);
@@ -75,7 +75,7 @@
     const step=Math.sin(now*.008+e.id)*.55;
     c.save();c.translate(e.x,e.y);c.rotate(e.facing);
     c.fillStyle="#020308a8";c.beginPath();c.ellipse(-1,4,12,8,0,0,TAU);c.fill();
-    c.scale(.98,.98);
+    c.scale(1.05,1.05);
     // Boots and leg armor.
     rr(c,-10,-6+step,6,5,1.5,"#10131a","#596273",.5);
     rr(c,-10,1-step,6,5,1.5,"#10131a","#596273",.5);
