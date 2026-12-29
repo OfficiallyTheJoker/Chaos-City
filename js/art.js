@@ -105,6 +105,25 @@
     c.strokeStyle="#d9b76b";c.lineWidth=1;c.beginPath();c.moveTo(-22,23);c.lineTo(-24,25);c.stroke();
     c.fillStyle="#17131f";c.beginPath();c.arc(-9,10,3.2,0,TAU);c.fill();
     c.strokeStyle="#d0a85e";c.lineWidth=.7;c.beginPath();c.arc(-9,10,3.2,0,TAU);c.stroke();
+    // Basic attack: the Ringmaster whips his brass cane through a fast, readable sweep.
+    if(p.caneSwing>0){
+      const progress=1-p.caneSwing/.34;
+      const eased=progress*progress*(3-2*progress);
+      const sweep=-1.18+eased*2.36;
+      const hx=8,hy=9,reach=39;
+      const tx=hx+Math.cos(sweep)*reach,ty=hy+Math.sin(sweep)*reach;
+      c.save();
+      c.globalAlpha=(1-progress)*.48;
+      c.strokeStyle="#d7b5ff";c.lineWidth=5;c.lineCap="round";c.shadowColor="#a45cff";c.shadowBlur=13;
+      c.beginPath();c.arc(2,5,35,sweep-.52,sweep+.52);c.stroke();
+      c.globalAlpha=1;c.strokeStyle="#7040a0";c.lineWidth=5.2;c.shadowColor="#d9b76b";c.shadowBlur=10;
+      c.beginPath();c.moveTo(hx,hy);c.lineTo(tx,ty);c.stroke();
+      c.strokeStyle="#f4d17a";c.lineWidth=2.1;c.shadowBlur=5;c.beginPath();c.moveTo(hx,hy);c.lineTo(tx,ty);c.stroke();
+      c.fillStyle="#fff0b0";c.beginPath();c.arc(tx,ty,2.4,0,TAU);c.fill();
+      c.strokeStyle="#f4d17a";c.lineWidth=2;c.beginPath();c.arc(hx,hy-2,3.2,Math.PI*.9,Math.PI*2.05);c.stroke();
+      c.restore();
+    }
+    // Chest wildcard and gold belt buckle.
     // Chest wildcard and gold belt buckle.
     poly(c,[[-1,-3],[2,0],[-1,3],[-4,0]],"#f6f1ff","#39d353",.8);
     rr(c,-5,7,7,3,1,"#c99a37","#f4d17a",.5);
