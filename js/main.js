@@ -361,7 +361,8 @@
     const baseHeight=selected.type==="tower"?44:selected.type==="glass"?36:selected.type==="industrial"?29:selected.type==="club"||selected.type==="stripClub"?33:25;
     const heightVariation=Math.round((seeded(id*41+Math.round(x*.11)+Math.round(y*.17))-.35)*22);
     const districtLift=district==="downtown"&&selected.type==="tower"?8:district==="carnival"&&(selected.type==="club"||selected.type==="stripClub")?5:district==="industrial"&&selected.type==="industrial"?4:0;
-    const massHeight=clamp(baseHeight+heightVariation+districtLift,20,62);\n    return { x,y,w,h,id,...selected,district,architecture,massHeight,wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
+    const massHeight=clamp(baseHeight+heightVariation+districtLift,20,62);
+    return { x,y,w,h,id,...selected,district,architecture,massHeight,wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
   }
   buildCity();
 
