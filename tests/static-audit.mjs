@@ -65,7 +65,7 @@ assert.match(main, /ctx\.translate\(0,cameraOffsetY\(\)\);ctx\.scale\(1,CAMERA_P
 assert.match(main, /WORLD\.h-\(height-cameraOffsetY\(\)\)\/CAMERA_PITCH/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(p\.direction\)\)/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(e\.facing\)\)/);
-assert.match(main, /const distanceFog=ctx\\.createLinearGradient\\(0,0,0,height\\*\\.62\\)/);
+assert.match(main, /const distanceFog=ctx\.createLinearGradient\(0,0,0,height\*\.62\)/);
 assert.match(main, /#7d9bb51c/);
 console.log("PASS lower three-quarter camera projection and upright actor compensation");
 console.log("PASS unified ground-anchor depth sorting for player, civilians, police and hostiles");
