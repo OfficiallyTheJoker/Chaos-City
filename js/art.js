@@ -25,7 +25,10 @@
     const pulse=.75+.25*Math.sin(now*.009);
     c.save();c.translate(p.x,p.y);c.rotate(p.direction);
     // Feet remain anchored to the pavement while the body rises subtly through its stride.
-    c.fillStyle="#020308c9";c.beginPath();c.ellipse(-1,5,16,10,0,0,TAU);c.fill();
+    const ground=c.createRadialGradient(-1,5,2,-1,5,19);
+    ground.addColorStop(0,"#020308b8");ground.addColorStop(.52,"#02030870");ground.addColorStop(1,"#02030800");
+    c.fillStyle=ground;c.beginPath();c.ellipse(-1,5,19,12,0,0,TAU);c.fill();
+    c.fillStyle="#00000035";c.beginPath();c.ellipse(-1,5,10,5,0,0,TAU);c.fill();
     c.save();c.translate(0,-(p.moving?Math.abs(Math.sin(now*.013))*1.7:0));
     // Contact shadow, rim light and compact silhouette (slightly larger than hostiles).
     c.save();glow(c,"#39d353",10);c.strokeStyle="#39d353";c.globalAlpha=.18;c.lineWidth=1;
@@ -84,7 +87,9 @@
     const look=enemyLooks[e.id%enemyLooks.length];
     const step=Math.sin(now*.008+e.id)*.55;
     c.save();c.translate(e.x,e.y);c.rotate(e.facing);
-    c.fillStyle="#020308c4";c.beginPath();c.ellipse(-1,4,13,8,0,0,TAU);c.fill();
+    const ground=c.createRadialGradient(-1,4,1,-1,4,16);
+    ground.addColorStop(0,"#020308b0");ground.addColorStop(.55,"#02030868");ground.addColorStop(1,"#02030800");
+    c.fillStyle=ground;c.beginPath();c.ellipse(-1,4,16,10,0,0,TAU);c.fill();
     c.save();c.translate(0,-Math.abs(step)*.8);
     c.scale(.84,.84);
     // Boots and leg armor.
