@@ -855,15 +855,15 @@
       // Soft cast shadow and undercarriage give the cruiser a lifted footprint.
       const shadow=ctx.createRadialGradient(2,7,3,2,7,31);
       shadow.addColorStop(0,"#020308d9");shadow.addColorStop(1,"#02030800");
-      ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(2,7,32,18,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#05070b";ctx.beginPath();ctx.roundRect(-20,-15,13,7,2);ctx.fill();ctx.beginPath();ctx.roundRect(8,-15,13,7,2);ctx.fill();
-      ctx.beginPath();ctx.roundRect(-20,8,13,7,2);ctx.fill();ctx.beginPath();ctx.roundRect(8,8,13,7,2);ctx.fill();
+      ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(2,7,29,17,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#05070b";ctx.beginPath();ctx.roundRect(-19,-15,11,7,2);ctx.fill();ctx.beginPath();ctx.roundRect(8,-15,11,7,2);ctx.fill();
+      ctx.beginPath();ctx.roundRect(-19,8,11,7,2);ctx.fill();ctx.beginPath();ctx.roundRect(8,8,11,7,2);ctx.fill();
       ctx.fillStyle="#8995a3";
       [[-13,-11],[15,-11],[-13,11],[15,11]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();});
-      ctx.fillStyle=wrecked?"#352d2d":"#020308b8";ctx.beginPath();ctx.ellipse(0,4,26,14,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=wrecked?"#352d2d":"#020308b8";ctx.beginPath();ctx.ellipse(0,4,24,12,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle=shell;ctx.strokeStyle=wrecked?"#76645b":"#edf4ff";ctx.lineWidth=1.25;
       ctx.shadowColor=wrecked?"#f07832":"#8eb7df";ctx.shadowBlur=wrecked?5:5;
-      ctx.beginPath();ctx.roundRect(-25,-12,50,24,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      ctx.beginPath();ctx.roundRect(-23,-12,46,24,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
       // Dark blue belt line, white door panels and subtle side pinstripe.
       ctx.fillStyle=wrecked?"#343238":"#182b47";ctx.fillRect(-13,-10,25,20);
       ctx.fillStyle=wrecked?"#5b514c":"#e7edf4";ctx.fillRect(-9,-9,18,18);
@@ -1079,9 +1079,9 @@
       ctx.fillStyle=rear;ctx.beginPath();ctx.ellipse(rearX,0,20,bodyHalf*1.25,0,0,Math.PI*2);ctx.fill();
       ctx.restore();
     };
-    vehicles.forEach(v=>{if(v.health>0)carLights(v,v.style==="sport"?48:v.style==="muscle"?50:v.style==="hatch"?40:44,v.style==="hatch"?11:13,112,27,"#ffe7b2");});
-    policeVehicles.forEach(v=>{if(v.health>0)carLights(v,50,12,96,24,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444");});
-    cityTraffic.forEach(v=>carLights(v,32,8,72,18,"#f7e2b5"));
+    vehicles.forEach(v=>{if(v.health>0)carLights(v,46,12,104,25,"#ffe7b2");});
+    policeVehicles.forEach(v=>{if(v.health>0)carLights(v,46,12,104,25,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444");});
+    cityTraffic.forEach(v=>carLights(v,46,12,96,23,"#f7e2b5"));
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height+100)return;
       const pulse=.88+.12*Math.sin(now*1.35+b.id*.7);
@@ -1939,30 +1939,30 @@
     if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height+70)return;
     const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
     ctx.save();ctx.translate(v.x,v.y);ctx.rotate(angle);
-    const shadow=ctx.createRadialGradient(1,5,3,1,5,22);
+    const shadow=ctx.createRadialGradient(1,5,3,1,5,29);
     shadow.addColorStop(0,"#020308bb");shadow.addColorStop(1,"#02030800");
-    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,23,13,0,0,Math.PI*2);ctx.fill();
-    [-10,10].forEach(wx=>[-1,1].forEach(side=>{
+    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,29,17,0,0,Math.PI*2);ctx.fill();
+    [-15,15].forEach(wx=>[-1,1].forEach(side=>{
       ctx.fillStyle="#05070b";ctx.strokeStyle="#687482";ctx.lineWidth=.8;
-      ctx.beginPath();ctx.roundRect(wx-5,side<0?-10:4,10,6,2);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#a5b4c2";ctx.beginPath();ctx.arc(wx,side<0?-7:7,1.5,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.roundRect(wx-5,side<0?-15:9,10,7,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#a5b4c2";ctx.beginPath();ctx.arc(wx,side<0?-11.5:12.5,1.7,0,Math.PI*2);ctx.fill();
     }));
-    const shell=ctx.createLinearGradient(0,-9,0,9);
+    const shell=ctx.createLinearGradient(0,-12,0,12);
     shell.addColorStop(0,"#ffffff55");shell.addColorStop(.24,v.color);shell.addColorStop(.78,v.color);shell.addColorStop(1,"#02050c");
     ctx.fillStyle=shell;ctx.strokeStyle="#b8c8d755";ctx.lineWidth=1;
-    ctx.beginPath();ctx.roundRect(-16,-8,32,16,4);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#101a29";ctx.beginPath();ctx.roundRect(-6,-6,14,12,3);ctx.fill();
-    const glass=ctx.createLinearGradient(-5,-6,7,6);
+    ctx.beginPath();ctx.roundRect(-23,-12,46,24,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#101a29";ctx.beginPath();ctx.roundRect(-9,-9,20,18,4);ctx.fill();
+    const glass=ctx.createLinearGradient(-8,-9,10,9);
     glass.addColorStop(0,"#b9f0ffbb");glass.addColorStop(.45,"#335a70");glass.addColorStop(1,"#101b2c");
-    ctx.fillStyle=glass;ctx.fillRect(-4,-5,10,10);
-    ctx.strokeStyle="#ffffff66";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,-4);ctx.lineTo(1,-4);ctx.stroke();
-    ctx.fillStyle="#ffffff33";ctx.fillRect(-12,-6,22,1.2);
+    ctx.fillStyle=glass;ctx.fillRect(-7,-8,16,16);
+    ctx.strokeStyle="#ffffff66";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-6,-7);ctx.lineTo(1,-7);ctx.stroke();
+    ctx.fillStyle="#ffffff33";ctx.fillRect(-19,-9,35,1.5);
     // Lamp housings sit at the nose and tail in local car coordinates;
     // the parent rotation keeps them aligned through every traffic turn.
     ctx.fillStyle="#fff0c8";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=7;
-    ctx.fillRect(13,-5.5,2.5,4);ctx.fillRect(13,1.5,2.5,4);
+    ctx.fillRect(20,-8,3,6);ctx.fillRect(20,2,3,6);
     ctx.fillStyle="#ff4657";ctx.shadowColor="#ff263e";ctx.shadowBlur=5;
-    ctx.fillRect(-15,-5.5,2.5,4);ctx.fillRect(-15,1.5,2.5,4);ctx.shadowBlur=0;ctx.restore();
+    ctx.fillRect(-23,-8,3,6);ctx.fillRect(-23,2,3,6);ctx.shadowBlur=0;ctx.restore();
   }
   function drawPedestrians(){
     pedestrians.forEach(p=>{
@@ -2174,7 +2174,7 @@
   }
   function vehicleBlocked(x,y,v){
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,25,b))||
-      vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<42);
+      vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<46);
   }
   // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
   // Player-owned wrecks are towed back to the home garage instead of being lost.
@@ -2232,7 +2232,7 @@
     }
     // Police cruisers have their own hull and can be disabled by a high-speed ram.
     policeVehicles.forEach(car=>{
-      if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>31)return;
+      if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
       if(Math.abs(v.speed)>32)damagePoliceVehicle(car,Math.min(65,Math.abs(v.speed)*.24));
       v.speed*=-.2;
       if(Math.abs(v.speed)>85)damageVehicle(v,7);
@@ -2272,7 +2272,7 @@
     for(let i=flagGunShots.length-1;i>=0;i--){const p=flagGunShots[i];p.x+=Math.cos(p.angle)*p.speed*dt;p.y+=Math.sin(p.angle)*p.speed*dt;p.life-=dt;
       const hitEnemy=enemies.some(e=>e.health>0&&Math.hypot(e.x-p.x,e.y-p.y)<e.r+7);
       const hitCop=policeUnits.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<(c.r||13)+7);
-      const hitCruiser=policeVehicles.some(car=>car.health>0&&Math.hypot(car.x-p.x,car.y-p.y)<31);
+      const hitCruiser=policeVehicles.some(car=>car.health>0&&Math.hypot(car.x-p.x,car.y-p.y)<30);
       const hitWall=buildings.some(b=>circleRect(p.x,p.y,4,b));
       if(hitEnemy||hitCop||hitCruiser||hitWall||p.life<=0||p.x<0||p.y<0||p.x>WORLD.w||p.y>WORLD.h){explodeFlag(p.x,p.y);flagGunShots.splice(i,1);}
     }
@@ -2309,9 +2309,9 @@
     const occupied=v===activeVehicle,health=v.health/v.maxHealth,wrecked=v.health<=0;
     const wreckAge=wrecked&&v.wreckedAt?Date.now()-v.wreckedAt:0;
     const wreckFade=wrecked?clamp((75000-wreckAge)/12000,0,1):1;
-    const length=v.style==="sport"?48:v.style==="muscle"?50:v.style==="hatch"?40:44;
-    const half=v.style==="hatch"?11:13;
-    const roofLength=v.style==="sport"?18:v.style==="muscle"?21:19;
+    const length=46; // Shared chassis footprint: every civilian car uses the same world scale.
+    const half=12;
+    const roofLength=19;
     ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y);ctx.rotate(v.angle);
     if(!wrecked){
       const beam=ctx.createLinearGradient(length*.35,0,length*2.1,0);
@@ -2335,7 +2335,7 @@
     bodyShade.addColorStop(1,wrecked?"#171719":"#03060c99");
     ctx.fillStyle=bodyShade;ctx.strokeStyle=wrecked?"#5a5149":occupied?"#39d353":"#aeb8ca";
     ctx.lineWidth=occupied?2:1;ctx.shadowColor=occupied?"#39d353":wrecked?"#f04444":v.color;ctx.shadowBlur=occupied?13:wrecked?7:5;
-    ctx.beginPath();ctx.roundRect(-length/2,-half,length,half*2,v.style==="sport"?8:6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    ctx.beginPath();ctx.roundRect(-length/2,-half,length,half*2,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
     ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-length*.39,-half+1.5);ctx.lineTo(length*.37,-half+1.5);ctx.stroke();
     ctx.strokeStyle="#02050aaa";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-length*.36,half-1.2);ctx.lineTo(length*.36,half-1.2);ctx.stroke();
     const cabinShade=ctx.createLinearGradient(-roofLength/2,0,roofLength/2,0);
