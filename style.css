@@ -215,3 +215,22 @@ kbd{font:700 8px Inter,sans-serif;color:#d7d0df;border:1px solid #51465a;border-
 @keyframes teethPulse{50%{box-shadow:0 0 22px #ff4fa388}}
 @media(max-width:700px){.special-btn{left:auto;right:74px;bottom:max(14px,env(safe-area-inset-bottom));width:48px;height:48px;padding:3px;font-size:7px;line-height:1.1;border-radius:50%;z-index:6}}
 @media(max-width:380px){.special-btn{right:68px;bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;font-size:6px}}
+
+
+/* Open-city polish: clearer focus states, HUD readability and safe touch feedback. */
+button{ -webkit-tap-highlight-color:transparent; }
+button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.objective-card{max-width:285px}
+.objective-card>span:last-of-type{line-height:1.45}
+.objective-progress{overflow:hidden;border-radius:8px}
+.map-frame{border-radius:7px}
+.special-btn{border-radius:7px;transition:filter .18s,transform .18s}
+.special-btn:not(:disabled):active{transform:scale(.96);filter:brightness(1.2)}
+@media(max-width:700px){
+  .objective-card{max-width:166px}
+  .objective-card>span:last-of-type{font-size:8px;line-height:1.4}
+  .special-btn{box-shadow:0 0 18px #ff4fa355}
+}
+@media(max-width:380px){
+  .objective-card{max-width:145px}
+}
