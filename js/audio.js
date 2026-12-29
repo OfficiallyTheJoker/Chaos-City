@@ -1,0 +1,14 @@
+/* CHAOS CITY — original procedural soundtrack and reactive sound design. */
+(()=>{"use strict";
+ let ac=null,master=null,musicGain=null,musicTimer=null,step=0,enabled=true,started=false;
+ const scale=[0,3,5,7,10,12,10,7],bass=[0,-5,-3,-7];
+ function boot(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();master=ac.createGain();master.gain.value=.34;master.connect(ac.destination);musicGain=ac.createGain();musicGain.gain.value=.16;musicGain.connect(master);}
+ function tone(freq,dur,wave="sine",vol=.12,when=0,slide=0){if(!ac||!enabled)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=wave;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.03);}
+ function noise(dur,vol,filter=900){if(!ac||!enabled)return;const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=b;f.type="lowpass";f.frequency.value=filter;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);src.connect(f);f.connect(g);g.connect(master);src.start();src.stop(ac.currentTime+dur);}
+ function musicBeat(){if(!ac||!enabled)return;const i=step++,root=55,idx=scale[i%scale.length];tone(root*Math.pow(2,(idx-12)/12),.42,"triangle",.08);if(i%4===0){tone(110,.18,"sine",.15);noise(.11,.09,180);}if(i%2===1)tone(220*Math.pow(2,scale[(i+2)%8]/12),.24,"sawtooth",.025);if(i%8===4)tone(440,.7,"sine",.025,0,-90);}
+ function start(){boot();if(!ac)return;ac.resume();if(started)return;started=true;musicTimer=setInterval(musicBeat,310);}
+ function sfx(name){boot();if(!ac)return;ac.resume();switch(name){case"attack":tone(180,.12,"sawtooth",.08,0,260);noise(.08,.045,1600);break;case"dodge":tone(420,.18,"triangle",.07,0,680);break;case"hit":tone(95,.2,"square",.12,0,-45);noise(.12,.09,500);break;case"shot":tone(520,.07,"square",.07,0,-300);noise(.06,.07,2400);break;case"pickup":tone(660,.12,"sine",.08);tone(880,.18,"sine",.07,.1);break;case"complete":[523,659,784,1046].forEach((f,i)=>tone(f,.3,"triangle",.06,i*.09));break;case"police":tone(480,.35,"sawtooth",.045,0,250);break;}}
+ function toggle(){boot();enabled=!enabled;if(master)master.gain.setTargetAtTime(enabled?.34:0,ac.currentTime,.08);if(enabled)start();return enabled;}
+ window.ChaosAudio={start,sfx,toggle,get enabled(){return enabled;}};
+ document.addEventListener("pointerdown",start,{once:true,passive:true});document.addEventListener("keydown",start,{once:true});
+})();
