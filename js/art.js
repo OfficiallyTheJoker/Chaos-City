@@ -87,6 +87,14 @@
     poly(c,[[6,-8],[12,-12],[11,-4],[8,-2]],"#e5e0d8","#fff",.6);
     poly(c,[[6,8],[12,12],[11,4],[8,2]],"#e5e0d8","#fff",.6);
     rr(c,8,-4,5,8,2,"#101521","#8b7aa1",.5);
+    const playerRear=Math.sin(p.direction)<-.28;
+    if(playerRear){
+      c.fillStyle="#05060a";c.beginPath();c.ellipse(13,0,9,11,0,0,TAU);c.fill();
+      c.fillStyle="#15131c";c.beginPath();c.ellipse(13,1,7.2,8.8,0,0,TAU);c.fill();
+      c.fillStyle="#05060a";c.strokeStyle="#8b6b9d";c.lineWidth=.8;c.beginPath();c.ellipse(11,-1,5,12,-.12,0,TAU);c.fill();c.stroke();
+      poly(c,[[8,-7],[9,-12],[14,-14],[18,-11],[18,-5],[13,-4]],"#08090e","#4d3b5e",.9);
+      c.strokeStyle="#ffffff44";c.lineWidth=.8;c.beginPath();c.moveTo(10,-11);c.quadraticCurveTo(14,-14,17,-10);c.stroke();
+    }else{
     // Original Ringmaster of Chaos identity: pale grin, gold teeth and black top hat.
     c.fillStyle="#d8b77c";glow(c,"#d6a64e",4);
     for(let k=0;k<5;k++){c.beginPath();c.arc(8+k*1.5,-7+(k%2)*2,1.15,0,TAU);c.fill();}
@@ -140,6 +148,7 @@
     rr(c,-5,7,7,3,1,"#c99a37","#f4d17a",.5);
     c.fillStyle="#17131c";c.fillRect(-3,8,3,1);
     c.globalAlpha=pulse;c.strokeStyle="#fff";c.lineWidth=.7;c.strokeRect(-15,-2,3,4);c.globalAlpha=1;
+    }
     c.restore();
     c.restore();
   }
@@ -189,6 +198,14 @@
     poly(c,[[6,-5],[10,-8],[16,-5],[18,0],[15,6],[9,7],[6,3]],look.base,look.trim,.8);
     poly(c,[[8,-4],[14,-4],[16,-1],[9,-1]],look.armor,"#8b93a3",.4);
     c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
+    const enemyRear=Math.sin(e.facing)<-.28;
+    if(enemyRear){
+      c.fillStyle="#080a10";c.beginPath();c.ellipse(11,0,8.2,8,0,0,TAU);c.fill();
+      c.fillStyle="#252b39";c.beginPath();c.ellipse(11,-3.5,5.5,3.2,0,0,TAU);c.fill();
+      c.fillStyle="#05050a";c.strokeStyle=look.trim;c.lineWidth=.75;c.beginPath();c.ellipse(12,-7,10,3.1,-.08,0,TAU);c.fill();c.stroke();
+      poly(c,[[7,-8],[8,-15],[11,-19],[17,-18],[19,-8]],"#090910","#594267",.8);
+      c.strokeStyle=look.trim;c.lineWidth=1;c.beginPath();c.moveTo(8,-10);c.lineTo(18,-10);c.stroke();
+    }else{
     // Evil Ringmaster identity: porcelain grin mask, mismatched eyes and a black top hat.
     // The face stays aligned to the enemy's facing direction, just like the player art.
     // Raised rear skull and top plane establish the same elevated camera angle as the player.
@@ -237,6 +254,7 @@
     }else if(e.type==="bruiser"){
       poly(c,[[-8,-10],[-2,-15],[7,-13],[11,-7],[6,-4],[-7,-5]],"#55252d","#ff8990",1);
       poly(c,[[-8,10],[-2,15],[7,13],[11,7],[6,4],[-7,5]],"#55252d","#ff8990",1);
+    }
     }
     if(e.hitFlash>0){c.globalAlpha=Math.min(.7,e.hitFlash*4);c.fillStyle="#fff";c.beginPath();c.arc(0,0,11,0,TAU);c.fill();}
     c.restore();
@@ -294,6 +312,14 @@
       else if(v===3){rr(c,-1,-10,3,10,1,"#b98745","#f4d17a",.5);}
       else if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-8);c.lineTo(5,1);c.stroke();}
     }
+    const pedestrianRear=Math.cos(p.direction)>.28;
+    if(pedestrianRear){
+      c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15,6.4,8.3,0,0,TAU);c.fill();
+      c.fillStyle=police?"#101c31":"#08090f";c.beginPath();c.ellipse(0,-19,8.8,2.7,0,0,TAU);c.fill();
+      if(police){poly(c,[[-6,-19],[-5,-24],[-2,-27],[3,-27],[6,-23],[6,-19]],"#172d4a","#9fc8ef",.8);}
+      else{poly(c,[[-5,-20],[-5,-26],[-2,-30],[3,-30],[5,-26],[5,-20]],"#09090f",trim,.8);}
+      c.globalAlpha=.35;c.fillStyle="#fff";c.beginPath();c.ellipse(-1.5,-20.5,3,1.5,-.12,0,TAU);c.fill();c.globalAlpha=1;
+    }else{
     // Shaded head edge separates the face from the coat in depth.
     c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-13,5.8,6.4,0,0,TAU);c.fill();
     // Overhead 3/4 head: rear cranium, brow ridge, one nearer eye and a forward cheek plane.
@@ -325,6 +351,7 @@
       poly(c,[[-5,-21],[-5,-27],[-2,-31],[3,-31],[5,-27],[5,-21]],"#09090f",trim,1);
       c.strokeStyle="#d9b76b";c.lineWidth=.8;c.beginPath();c.moveTo(-4,-23);c.lineTo(4,-23);c.stroke();
       if(v===2){c.fillStyle="#d56cff";c.fillRect(-2,-29,4,1.2);}
+    }
     }
     if(p.accessory&&!police){c.strokeStyle="#d9b76b";c.lineWidth=1.3;c.beginPath();c.moveTo(8,-5);c.lineTo(10,12);c.stroke();c.beginPath();c.arc(8,-5,2,0,TAU);c.stroke();}
     if(p.hit){c.globalAlpha=.5;c.fillStyle="#fff";c.beginPath();c.arc(0,-8,14,0,TAU);c.fill();}
