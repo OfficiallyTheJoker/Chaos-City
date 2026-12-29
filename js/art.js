@@ -366,21 +366,20 @@
       else{poly(c,[[-5,-20],[-5,-26],[-2,-30],[3,-30],[5,-26],[5,-20]],"#09090f",trim,.8);}
       c.globalAlpha=.35;c.fillStyle="#fff";c.beginPath();c.ellipse(-1.5,-20.5,3,1.5,-.12,0,TAU);c.fill();c.globalAlpha=1;
     }else if(sideProfile){
-      // Side profile: one visible eye, projecting nose, cheek and jaw.
-      // The local -Y axis is always the direction of travel after the facing transform.
+      // Side profile faces local -Y, the forward axis after the pedestrian/police transform.
+      // The nose projects along that axis; this is what makes east/west travel read correctly.
       c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15.5,6.3,8.1,0,0,TAU);c.fill();
       const profileFace=c.createLinearGradient(-5,-20,5,-10);
       profileFace.addColorStop(0,"#fff0dd");profileFace.addColorStop(.48,skin);profileFace.addColorStop(1,"#80675f");
       c.fillStyle=profileFace;
-      c.beginPath();c.moveTo(-4.7,-20.2);c.quadraticCurveTo(1,-23,4.5,-18.5);
-      c.quadraticCurveTo(5.7,-15.8,3.8,-12.4);c.quadraticCurveTo(2,-9.7,-1.8,-10.2);
-      c.quadraticCurveTo(-5.4,-12.2,-4.7,-20.2);c.fill();
-      // Brow and a single near-side eye keep the profile readable at game scale.
-      c.strokeStyle="#33232a";c.lineWidth=1.2;c.beginPath();c.moveTo(-1.5,-18.5);c.quadraticCurveTo(1,-19.7,3.2,-18.2);c.stroke();
-      c.fillStyle="#17131b";c.fillRect(1.1,-18.2,1.8,1.35);
-      c.fillStyle="#c7ffd0";c.fillRect(2.1,-18.05,.55,.65);
-      // Nose and chin project toward the leading edge, not behind the moving body.
-      poly(c,[[-.8,-16.1],[2.4,-14.8],[1.1,-12.2],[-1.5,-13.1]],"#b99c88","#e8d5c3",.35);
+      c.beginPath();c.moveTo(-4.7,-19.5);c.quadraticCurveTo(-4.2,-23.5,0,-24);
+      c.quadraticCurveTo(3.4,-23.7,4.6,-20.5);c.quadraticCurveTo(5.2,-16.5,3.5,-12.5);
+      c.quadraticCurveTo(1.5,-9.8,-2,-10.4);c.quadraticCurveTo(-5.2,-12.5,-4.7,-19.5);c.fill();
+      // One near-side eye, a brow ridge and a nose bridge point in the direction of travel.
+      c.strokeStyle="#33232a";c.lineWidth=1.2;c.beginPath();c.moveTo(.1,-18.4);c.quadraticCurveTo(2.1,-19.5,3.7,-18.2);c.stroke();
+      c.fillStyle="#17131b";c.fillRect(1.6,-18.25,1.8,1.35);
+      c.fillStyle="#c7ffd0";c.fillRect(2.15,-18.05,.65,.65);
+      poly(c,[[-1.6,-19.3],[1.4,-23.2],[3.4,-22.4],[2.3,-19.2]],"#b99c88","#e8d5c3",.35);
       c.strokeStyle="#421824";c.lineWidth=1.1;c.beginPath();c.moveTo(-1.8,-11.7);c.quadraticCurveTo(.8,-10.5,2.4,-11.7);c.stroke();
       c.fillStyle=police?"#101c31":"#07070d";c.strokeStyle=trim;c.lineWidth=1;
       c.beginPath();c.ellipse(0,-20,8.8,2.7,0,0,TAU);c.fill();c.stroke();
