@@ -59,6 +59,8 @@ assert.match(main, /player\.y\+\(player\.r\|\|ACTOR_RADIUS\)/);
 assert.match(main, /queue\.sort\(\(a,b\)=>a\.depth-b\.depth\)/);
 assert.doesNotMatch(main, /Hide the on-foot character while seated; the occupied car is the player sprite\.\s*if\(!activeVehicle/);
 assert.match(main, /const CAMERA_PITCH=\.90/);
+assert.match(main, /const towerHeight=b\.type==="tower"\?44:b\.type==="glass"\?36:b\.type==="industrial"\?29:b\.type==="club"\|\|b\.type==="stripClub"\?33:25/);
+assert.match(main, /const height=b\.type==="tower"\?44:b\.type==="glass"\?36:b\.type==="industrial"\?29:b\.type==="club"\|\|b\.type==="stripClub"\?33:25/);
 assert.match(main, /ctx\.translate\(0,cameraOffsetY\(\)\);ctx\.scale\(1,CAMERA_PITCH\)/);
 assert.match(main, /WORLD\.h-\(height-cameraOffsetY\(\)\)\/CAMERA_PITCH/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(p\.direction\)\)/);
