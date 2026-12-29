@@ -357,7 +357,7 @@
     selected.roof=look.roof;
     // Keep venue identity readable while letting the neighborhood own its light.
     if(selected.type!=="stripClub")selected.neon=look.neon;
-    return { x,y,w,h,id,...selected,district,architecture:Math.floor(seeded(id*19+Math.round(x)+Math.round(y))*4),wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
+    const architecture=Math.floor(seeded(id*19+Math.round(x)+Math.round(y))*4);\n    const baseHeight=selected.type==="tower"?44:selected.type==="glass"?36:selected.type==="industrial"?29:selected.type==="club"||selected.type==="stripClub"?33:25;\n    const heightVariation=Math.round((seeded(id*41+Math.round(x*.11)+Math.round(y*.17))-.35)*22);\n    const districtLift=district==="downtown"&&selected.type==="tower"?8:district==="carnival"&&(selected.type==="club"||selected.type==="stripClub")?5:district==="industrial"&&selected.type==="industrial"?4:0;\n    const massHeight=clamp(baseHeight+heightVariation+districtLift,20,62);\n    return { x,y,w,h,id,...selected,district,architecture,massHeight,wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
   }
   buildCity();
 
@@ -1307,7 +1307,7 @@
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
     buildings.forEach(b=>{
-      const height=b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25;
+      const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const dx=Math.round(height*.62),dy=Math.round(height*.42);
       const frontY=b.y+b.h+dy;
       const occluded=actors.some(a=>
@@ -1509,7 +1509,7 @@
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
       // 2.5D massing: long cast shadow, elevated side planes and diagonal corner seams.
-      const towerHeight=b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25;
+      const towerHeight=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const depthX=Math.round(towerHeight*.62),depthY=Math.round(towerHeight*.42);
       // 2.5D foundation contact shadow: softens the building-to-ground transition
       // and follows the same southeast extrusion as the existing facade depth.
