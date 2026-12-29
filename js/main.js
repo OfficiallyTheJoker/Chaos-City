@@ -141,7 +141,7 @@
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
     if(activeVehicle){fireVehicleWeapon();return;}
     if(paused||progressionPanelOpen||interiorGarage||combat.gameOver||combat.attackCooldown>0)return;
-    combat.attackCooldown=.42;combat.attackFlash=.18;
+    combat.attackCooldown=.42;combat.attackFlash=.18;player.caneSwing=.34;
     const reach=74,arc=.82;
     let hits=0;
     enemies.forEach(e=>{
@@ -178,6 +178,7 @@
     combat.dodgeCooldown=Math.max(0,combat.dodgeCooldown-dt);
     combat.attackCooldown=Math.max(0,combat.attackCooldown-dt);
     combat.attackFlash=Math.max(0,combat.attackFlash-dt);
+    player.caneSwing=Math.max(0,(player.caneSwing||0)-dt);
     enemies.forEach(e=>{
       if(e.health<=0){
         if(e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<13){
