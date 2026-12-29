@@ -15,7 +15,8 @@
 
   const WORLD = { w: 2400, h: 1800, block: 300, road: 92, sidewalk: 18 };
   const keys = new Set();
-  const player = { x: 260, y: 260, r: 12, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
+  const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
+  const player = { x: 260, y: 260, r: ACTOR_RADIUS, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
   const camera = { x: 0, y: 0 };
   const contact = { x: 1740, y: 1260, r: 28 };
   const buildings = [];
@@ -81,7 +82,7 @@
     [{x:1460,y:300},{x:1660,y:300},{x:1660,y:470},{x:1460,y:470}]
   ];
   patrolPoints.forEach((route,i)=>enemies.push({
-    x:route[0].x,y:route[0].y,r:13,health:60,maxHealth:60,route,index:1,
+    x:route[0].x,y:route[0].y,r:ACTOR_RADIUS,health:60,maxHealth:60,route,index:1,
     state:"patrol",facing:0,speed:68,alert:0,attackCooldown:0,hitFlash:0,id:i,
     homeX:route[0].x,homeY:route[0].y,respawnAt:0
   }));
@@ -142,14 +143,14 @@
     if(activeVehicle){fireVehicleWeapon();return;}
     if(paused||progressionPanelOpen||interiorGarage||combat.gameOver||combat.attackCooldown>0)return;
     combat.attackCooldown=.42;combat.attackFlash=.18;player.caneSwing=.34;
-    const reach=74,arc=.82;
+    const reach=44,arc=.96;
     let hits=0;
     enemies.forEach(e=>{
       if(e.health<=0)return;
       const dx=e.x-player.x,dy=e.y-player.y,dist=Math.hypot(dx,dy);
       const angle=Math.atan2(dy,dx);
       let diff=Math.atan2(Math.sin(angle-player.direction),Math.cos(angle-player.direction));
-      if(dist<reach+e.r&&Math.abs(diff)<arc){
+      if(dist<=reach+(e.r||ACTOR_RADIUS)&&Math.abs(diff)<arc){
         damageEnemy(e,combatDamage);e.state="chase";e.alert=5;
         const push=18/(dist||1);e.x+=dx*push;e.y+=dy*push;hits++;
         if(e.health<=0)showToast("HOSTILE NEUTRALIZED");
@@ -160,7 +161,7 @@
       const dx=cop.x-player.x,dy=cop.y-player.y,dist=Math.hypot(dx,dy);
       const angle=Math.atan2(dy,dx);
       const diff=Math.atan2(Math.sin(angle-player.direction),Math.cos(angle-player.direction));
-      if(dist<reach+(cop.r||13)&&Math.abs(diff)<arc){damageCop(cop,combatDamage);hits++;}
+      if(dist<=reach+(cop.r||ACTOR_RADIUS)&&Math.abs(diff)<arc){damageCop(cop,combatDamage);hits++;}
     });
     if(!hits)showToast("SWING — NO TARGET IN RANGE");
     updateHealthUI();
@@ -215,7 +216,7 @@
           if(!followEnemyNavigation(e,dt,e.speed)){e.index=(e.index+1)%e.route.length;e.navPath=[];}
         }
       }else if(e.state==="chase"||e.state==="attack"){
-        if(dist>34){
+        if(dist>(player.r||ACTOR_RADIUS)+(e.r||ACTOR_RADIUS)+8){
           e.state="chase";e.navTimer=(e.navTimer||0)-dt;
           const goalMoved=Math.hypot((e.navGoalX??-9999)-player.x,(e.navGoalY??-9999)-player.y)>54;
           if(e.navTimer<=0||goalMoved||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,player.x,player.y);
@@ -731,7 +732,7 @@
     // Patrol officers are present in the city, but remain neutral until they witness a crime.
     if(!policeUnits.length){
       [[300,145],[900,445],[1500,745],[2100,1045],[600,1450]].forEach(([x,y])=>{
-        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:false,route:makePoliceFootRoute(p.x,p.y),routeIndex:0});
+        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:false,route:makePoliceFootRoute(p.x,p.y),routeIndex:0});
       });
     }
     // Marked cruisers continuously patrol the street grid independently of foot patrols.
@@ -754,7 +755,7 @@
       }
       if(wantedState==="pursuit"&&policeUnits.filter(cop=>cop.responding&&cop.health>0).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
         const p=nearestOpenGround(clamp(lastKnownPlayer.x+rand(-280,280),30,WORLD.w-30),clamp(lastKnownPlayer.y+rand(-280,280),30,WORLD.h-30),18);
-        policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(player.y-p.y,player.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y});
+        policeUnits.push({x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(player.y-p.y,player.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y});
       }
     }
     policeUnits=policeUnits.filter(cop=>cop.health>0&&(!cop.responding||wantedState==="search"||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
@@ -785,7 +786,7 @@
     policeUnits.forEach(cop=>{
       cop.walking=false;
       if(!cop.responding){
-        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}}
+        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,cop.r||ACTOR_RADIUS,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}}
         return;
       }
       if(!wantedLevel)return;
@@ -797,9 +798,9 @@
       }
       const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
       cop.facing=Math.atan2(dy,dx);
-      if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
+      if(d>(player.r||ACTOR_RADIUS)+(cop.r||ACTOR_RADIUS)+8){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,cop.r||ACTOR_RADIUS,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
       cop.attack=Math.max(0,cop.attack-dt);
-      if(d<34&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
+      if(d<=(player.r||ACTOR_RADIUS)+(cop.r||ACTOR_RADIUS)+8&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
     });
     if(!encounter&&Date.now()>nextEncounterAt&&Math.hypot(player.x,player.y)>180){nextEncounterAt=Date.now()+rand(42000,78000);spawnStreetEncounter();}
     if(encounter&&Date.now()>encounter.expiresAt){encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";}
@@ -1109,7 +1110,7 @@
     policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
     policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
     props.forEach(p=>{
       if(p.type==="lamp"){
