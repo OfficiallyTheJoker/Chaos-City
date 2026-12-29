@@ -106,6 +106,7 @@
     updateHealthUI();
   }
   function damageCop(cop,amount){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("police");
     if(!cop||cop.health<=0)return;
     cop.health=Math.max(0,cop.health-amount);cop.hitFlash=.16;
     cop.responding=true;
@@ -116,12 +117,14 @@
     if(cop.health<=0){showToast("ARMORED OFFICER DOWN");}
   }
   function damageEnemy(e,amount){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("hit");
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
     reportCrimeAt(e.x,e.y,"ASSAULT");
     if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}showToast("HOSTILE NEUTRALIZED");}
   }
   function attack(){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
     if(activeVehicle){fireVehicleWeapon();return;}
     if(paused||combat.gameOver||combat.attackCooldown>0)return;
     combat.attackCooldown=.42;combat.attackFlash=.18;
@@ -149,6 +152,7 @@
     updateHealthUI();
   }
   function dodge(){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("dodge");
     if(paused||combat.gameOver||combat.dodgeCooldown>0)return;
     combat.dodgeTime=.28;combat.dodgeCooldown=1.15;combat.invulnerable=Math.max(combat.invulnerable,.34);
     showToast("DODGE!");
@@ -464,6 +468,7 @@
     showToast("OBJECTIVE SITE — PRESS E / INTERACT TO "+activeContract.action);
   }
   function completeContract(){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("complete");
     if(!activeContract)return;
     const done=activeContract;
     credits+=done.reward;playerXP+=done.xp;contractsCompleted++;
@@ -502,6 +507,7 @@
     worldEventMessage=type.name+" — "+type.detail+" · INTERACT";showToast("DISTRICT ACTIVITY: "+type.name);
   }
   function resolveEncounter(){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("complete");
     if(!encounter)return;const name=encounter.name,reward=encounter.reward;credits+=reward;playerXP+=75;encounter=null;
     worldEventMessage=name+" COMPLETE · +$"+reward;showToast(name+" COMPLETE — $"+reward+" / 75 XP");saveGame();renderContractHUD();
   }
@@ -1279,6 +1285,7 @@
     updateVehicleButton();
   }
   function fireVehicleWeapon(){
+    if(window.ChaosAudio)window.ChaosAudio.sfx("shot");
     if(!activeVehicle||paused||combat.gameOver||vehicleFireCooldown>0)return;
     vehicleFireCooldown=.28;
     const v=activeVehicle;
