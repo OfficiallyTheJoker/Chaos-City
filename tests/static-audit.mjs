@@ -77,10 +77,14 @@ console.log("PASS unified ground-anchor depth sorting for player, civilians, pol
 console.log("PASS movement-facing and police/hostile navigation invariants");
 const policeNavigator = main.match(/function setPoliceNavigation\(cop,x,y\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(policeNavigator, "Police navigation wrapper must exist");
-assert.match(policeNavigator, /setEnemyNavigation\\(cop,x,y\\)/, "Police navigation must delegate to the shared A* navigator");
+assert.match(policeNavigator, /setEnemyNavigation\(cop,x,y\)/, "Police navigation must delegate to the shared A* navigator");
 assert.doesNotMatch(policeNavigator, /setPoliceNavigation\s*\(/, "Police navigation must never recursively call itself");
-assert.match(main, /function findGroundPath\\(from,to,r=15\\)/, "Shared A* pathfinder must remain available");
+assert.match(main, /function findGroundPath\(from,to,r=15\)/, "Shared A* pathfinder must remain available");
 console.log("PASS police navigation recursion guard and shared pathfinder delegation");
+assert.match(main, /function followPoliceNavigation\(cop,dt,speed\)/, "Police pursuit must use dedicated steering");
+assert.match(main, /const maxTurn=5\.2\*dt/);
+assert.match(main, /cop\.walking=followPoliceNavigation\(cop,dt,activeVehicle\?150:105\)/);
+console.log("PASS police pursuit steering and corner-turn smoothing");
 
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
