@@ -463,6 +463,37 @@
         ctx.fillStyle=lit?b.neon:"#637080";ctx.globalAlpha=lit?.7:.22;
         ctx.fillRect(b.x+6,wy+2,2,5);ctx.fillRect(b.x+b.w-8,wy+2,2,5);ctx.globalAlpha=1;
       }
+      // Adult nightlife display windows: animated, fully clothed stage performers.
+      // Kept inside the strip-club footprint so the city collision/layout is unchanged.
+      if(b.type==="stripClub"){
+        const now=performance.now()/1000;
+        const paneW=Math.min(25,Math.max(19,(b.w-34)/3));
+        const paneH=31;
+        const count=b.w>118?3:2;
+        const gap=(b.w-count*paneW)/(count+1);
+        for(let i=0;i<count;i++){
+          const wx=b.x+gap*(i+1)+paneW*i;
+          const wy=b.y+b.h*.64;
+          const sway=Math.sin(now*2.7+i*1.8)*2.2;
+          const arm=Math.sin(now*3.1+i)*.22;
+          ctx.save();
+          ctx.fillStyle="#170b18";ctx.fillRect(wx-2,wy-2,paneW+4,paneH+4);
+          ctx.fillStyle="#35152f";ctx.fillRect(wx,wy,paneW,paneH);
+          ctx.strokeStyle="#ff4fa3";ctx.lineWidth=1.4;ctx.shadowColor="#ff4fa3";ctx.shadowBlur=9;ctx.strokeRect(wx,wy,paneW,paneH);ctx.shadowBlur=0;
+          ctx.fillStyle="#ffb6df";ctx.globalAlpha=.45;ctx.fillRect(wx+3,wy+3,paneW-6,2);ctx.globalAlpha=1;
+          const cx=wx+paneW/2+sway;
+          ctx.fillStyle="#ff78c8";ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(cx,wy+17,9,13,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+          ctx.fillStyle="#e8c3bb";ctx.beginPath();ctx.arc(cx,wy+7,3.2,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=i%2?"#39d353":"#d56cff";
+          ctx.beginPath();ctx.moveTo(cx-4,wy+12);ctx.lineTo(cx+4,wy+12);ctx.lineTo(cx+5,wy+22);ctx.lineTo(cx-5,wy+22);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#e8c3bb";ctx.lineWidth=2;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(cx-3,wy+14);ctx.lineTo(cx-7,wy+17+arm*8);ctx.moveTo(cx+3,wy+14);ctx.lineTo(cx+7,wy+17-arm*8);ctx.stroke();
+          ctx.strokeStyle="#c9a0c2";ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(cx-2,wy+22);ctx.lineTo(cx-4+sway*.3,wy+28);ctx.moveTo(cx+2,wy+22);ctx.lineTo(cx+4-sway*.3,wy+28);ctx.stroke();
+          ctx.fillStyle="#ffd5ed";ctx.fillRect(wx+3,wy+paneH-3,paneW-6,1);
+          ctx.restore();
+        }
+      }
       // Facade sign, awning and entrance lighting.
       const signWidth=Math.min(b.w-14,b.type==="stripClub"?Math.max(54,b.w*.84):Math.max(46,b.w*.68));
       const signX=b.x+(b.w-signWidth)/2,signY=b.y+b.h*.43;
