@@ -900,9 +900,13 @@
     });
     policeUnits.forEach(cop=>{
       if(cop.health<=0)return;
-      const stride=Math.sin(performance.now()/115+(cop.x+cop.y)*.025)*1.7;
+      const gait=cityClock*10+(cop.phase||cop.x*.017+cop.y*.013);
+      const stride=cop.walking?Math.sin(gait)*2.1:0;
+      const lift=cop.walking?Math.max(0,Math.cos(gait))*1.0:0;
+      const armSwing=cop.walking?Math.sin(gait+Math.PI)*1.45:0;
+      const bob=cop.walking?Math.abs(Math.sin(gait*2))*.38:0;
       const hit=cop.hitFlash>0;
-      ctx.save();ctx.translate(cop.x,cop.y);
+      ctx.save();ctx.translate(cop.x,cop.y-bob);
       ctx.rotate((Number.isFinite(cop.facing)?cop.facing:0)+Math.PI/2);
       // Grounding shadow and articulated uniformed silhouette.
       const shadow=ctx.createRadialGradient(0,6,1,0,6,14);
@@ -912,13 +916,17 @@
       // Dark uniform trousers, moving lower legs and polished duty boots.
       ctx.fillStyle="#111d30";ctx.beginPath();ctx.roundRect(-6,-1,12,10,3);ctx.fill();
       ctx.strokeStyle="#182941";ctx.lineWidth=3.4;
-      ctx.beginPath();ctx.moveTo(-3,5);ctx.lineTo(-3+stride,11);ctx.moveTo(3,5);ctx.lineTo(3-stride,11);ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-3,4);ctx.lineTo(-3+stride*.48,7.5+lift*.25);ctx.lineTo(-3+stride,11-lift);
+      ctx.moveTo(3,4);ctx.lineTo(3-stride*.48,7.5+lift*.25);ctx.lineTo(3-stride,11-lift);ctx.stroke();
       ctx.strokeStyle="#080e18";ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(-3+stride,11);ctx.lineTo(-5+stride,12);ctx.moveTo(3-stride,11);ctx.lineTo(5-stride,12);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-3+stride,11-lift);ctx.lineTo(-5+stride,12-lift);ctx.moveTo(3-stride,11-lift);ctx.lineTo(5-stride,12-lift);ctx.stroke();
       // Arms, sleeves and hands are separate from the torso.
       ctx.strokeStyle=hit?"#f5f7ff":"#263e5e";ctx.lineWidth=4;
-      ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(-7-stride*.45,-2);ctx.moveTo(5,-8);ctx.lineTo(7+stride*.45,-2);ctx.stroke();
-      ctx.fillStyle="#c58e6a";ctx.beginPath();ctx.arc(-7-stride*.45,-1,1.7,0,Math.PI*2);ctx.arc(7+stride*.45,-1,1.7,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-5,-9);ctx.lineTo(-7-armSwing*.4,-5);ctx.lineTo(-7-armSwing,-1.8);
+      ctx.moveTo(5,-9);ctx.lineTo(7+armSwing*.4,-5);ctx.lineTo(7+armSwing,-1.8);ctx.stroke();
+      ctx.fillStyle="#c58e6a";ctx.beginPath();ctx.arc(-7-armSwing,-1.2,1.55,0,Math.PI*2);ctx.arc(7+armSwing,-1.2,1.55,0,Math.PI*2);ctx.fill();
       // Torso: navy patrol shirt, shoulder seams, vest panels and duty belt.
       ctx.fillStyle=hit?"#f5f7ff":"#203957";ctx.strokeStyle="#8ca4c3";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(-5,-12);ctx.lineTo(-8,-9);ctx.lineTo(-7,-2);ctx.lineTo(7,-2);ctx.lineTo(8,-9);ctx.lineTo(5,-12);ctx.closePath();ctx.fill();ctx.stroke();
@@ -1798,33 +1806,48 @@
   }
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
-    const phase=cityClock*9+p.phase,step=p.walking?Math.sin(phase)*2.1:0;
-    const swing=p.walking?Math.sin(phase+Math.PI)*1.35:0;
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate((p.facing||0)+Math.PI/2);
-    // Soft contact shadow anchors a clearly human, upright silhouette.
+    const phase=cityClock*10+(p.phase||0),stride=p.walking?Math.sin(phase)*2.5:0;
+    const lift=p.walking?Math.max(0,Math.cos(phase))*1.1:0;
+    const arm=p.walking?Math.sin(phase+Math.PI)*1.8:0;
+    const bob=p.walking?Math.abs(Math.sin(phase*2))*.42:0;
+    ctx.save();ctx.translate(p.x,p.y-bob);ctx.rotate((Number.isFinite(p.facing)?p.facing:0)+Math.PI/2);
+    // Soft oval contact shadow stays on the pavement as the body rises and falls.
     const shadow=ctx.createRadialGradient(0,5,1,0,5,10);
-    shadow.addColorStop(0,"#020308a8");shadow.addColorStop(1,"#02030800");
-    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(0,5,9,5,0,0,Math.PI*2);ctx.fill();
-    // Legs and shoes: alternating stride remains visible at normal gameplay zoom.
+    shadow.addColorStop(0,"#020308b8");shadow.addColorStop(1,"#02030800");
+    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(0,5,8.5,4.5,0,0,Math.PI*2);ctx.fill();
     ctx.lineCap="round";ctx.lineJoin="round";
-    ctx.strokeStyle="#171923";ctx.lineWidth=3.2;
-    ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-2+step,7);ctx.moveTo(2,1);ctx.lineTo(2-step,7);ctx.stroke();
-    ctx.strokeStyle="#aeb5c2";ctx.lineWidth=2.1;
-    ctx.beginPath();ctx.moveTo(-2+step,7);ctx.lineTo(-4+step,8);ctx.moveTo(2-step,7);ctx.lineTo(4-step,8);ctx.stroke();
-    // Coat/shirt torso with shoulder taper, waist and a subtle clothing highlight.
-    ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-4,-7);ctx.quadraticCurveTo(-5,-5,-4,-1);ctx.lineTo(-3,3);ctx.lineTo(3,3);ctx.lineTo(4,-1);ctx.quadraticCurveTo(5,-5,4,-7);ctx.quadraticCurveTo(0,-10,-4,-7);ctx.fill();
-    ctx.strokeStyle="#ffffff38";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-2,-6);ctx.lineTo(-1,1);ctx.stroke();
-    // Arms swing opposite the legs; hands are visible beyond the sleeves.
-    ctx.strokeStyle=p.color;ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(-6-swing,-2);ctx.moveTo(4,-6);ctx.lineTo(6+swing,-2);ctx.stroke();
-    ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(-6-swing,-1.5,1.25,0,Math.PI*2);ctx.arc(6+swing,-1.5,1.25,0,Math.PI*2);ctx.fill();
-    // Neck, face, ears and hair cap.
-    ctx.fillStyle=p.skin;ctx.fillRect(-1.5,-9,3,2.5);
-    ctx.beginPath();ctx.arc(0,-12,3.5,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-13.2,3.7,Math.PI,Math.PI*2);ctx.lineTo(3.3,-12);ctx.quadraticCurveTo(0,-10.2,-3.3,-12);ctx.fill();
-    ctx.fillStyle="#17131b";ctx.fillRect(-1.5,-12,1,1);
-    // Small backpack or shoulder strap adds human variety without changing scale.
-    if(p.accessory){ctx.fillStyle="#171923";ctx.beginPath();ctx.roundRect(-5,-6,2.2,6,1);ctx.fill();}
+    // Bent knees and alternating feet create a readable heel-to-toe walk cycle.
+    ctx.strokeStyle="#171923";ctx.lineWidth=2.9;
+    ctx.beginPath();
+    ctx.moveTo(-2,-.2);ctx.lineTo(-2+stride*.48,3.2+lift*.35);ctx.lineTo(-2+stride,7-lift);
+    ctx.moveTo(2,-.2);ctx.lineTo(2-stride*.48,3.2+lift*.35);ctx.lineTo(2-stride,7-lift);
+    ctx.stroke();
+    ctx.strokeStyle="#aeb8c8";ctx.lineWidth=2.2;
+    ctx.beginPath();
+    ctx.moveTo(-2+stride,7-lift);ctx.lineTo(-4+stride,8-lift);
+    ctx.moveTo(2-stride,7-lift);ctx.lineTo(4-stride,8-lift);ctx.stroke();
+    // Slightly fuller torso with waist taper and clothing folds.
+    ctx.fillStyle=p.color||"#557c68";ctx.beginPath();
+    ctx.moveTo(-3.5,-8);ctx.quadraticCurveTo(-5,-7,-4.5,-3);
+    ctx.lineTo(-3.2,1.2);ctx.quadraticCurveTo(0,2.2,3.2,1.2);
+    ctx.lineTo(4.5,-3);ctx.quadraticCurveTo(5,-7,3.5,-8);
+    ctx.quadraticCurveTo(0,-10,-3.5,-8);ctx.fill();
+    ctx.strokeStyle="#ffffff45";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(-1.7,-7);ctx.lineTo(-1,0);ctx.stroke();
+    // Arms pivot at the shoulders and swing opposite the legs.
+    ctx.strokeStyle=p.color||"#557c68";ctx.lineWidth=2.5;
+    ctx.beginPath();
+    ctx.moveTo(-3.7,-6.5);ctx.lineTo(-5.5-arm*.45,-3.8);ctx.lineTo(-6-arm,-1.1);
+    ctx.moveTo(3.7,-6.5);ctx.lineTo(5.5+arm*.45,-3.8);ctx.lineTo(6+arm,-1.1);ctx.stroke();
+    ctx.fillStyle=p.skin||"#c58e6a";
+    ctx.beginPath();ctx.arc(-6-arm,-.7,1.15,0,Math.PI*2);ctx.arc(6+arm,-.7,1.15,0,Math.PI*2);ctx.fill();
+    // Neck, ears, face and varied hair silhouette.
+    ctx.fillRect(-1.25,-10,2.5,2.5);ctx.beginPath();ctx.arc(-3.25,-12,1.1,0,Math.PI*2);ctx.arc(3.25,-12,1.1,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,-13,3.35,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.hair||"#272c35";ctx.beginPath();
+    ctx.arc(0,-14,3.65,Math.PI,Math.PI*2);ctx.lineTo(3.25,-12.5);
+    ctx.quadraticCurveTo(1.5,-11.2,.4,-12.4);ctx.quadraticCurveTo(-1.5,-10.8,-3.25,-12.3);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#211b20";ctx.fillRect(-1.35,-13.1,.8,.8);ctx.fillRect(.65,-13.1,.8,.8);
+    if(p.accessory){ctx.fillStyle="#171923";ctx.beginPath();ctx.roundRect(-5.2,-7,2,6,1);ctx.fill();}
     ctx.restore();
   }
   function drawMiniMap() {
