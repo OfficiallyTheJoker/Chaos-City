@@ -259,3 +259,93 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
   #viewport::after{box-shadow:inset 0 0 42px #05060b44}
   .hud-card{backdrop-filter:blur(7px)}
 }
+
+
+/* CINEMATIC PRESENTATION — neon-noir visual finish */
+:root{
+  --panel-glass:rgba(8,10,17,.84);
+  --edge-purple:rgba(133,41,207,.55);
+  --edge-green:rgba(57,211,83,.45);
+}
+html,body{
+  background:
+    radial-gradient(ellipse at 18% 8%,rgba(133,41,207,.16),transparent 36%),
+    radial-gradient(ellipse at 84% 88%,rgba(57,211,83,.08),transparent 34%),
+    #07080c;
+}
+#game-shell{
+  border-color:#49365a;
+  box-shadow:0 0 0 1px #8529cf20,0 28px 100px #000d,
+    0 0 55px #8529cf20,inset 0 1px #ffffff0a;
+}
+.topbar{
+  position:relative;
+  background:linear-gradient(105deg,#0b0d14 0%,#171020 52%,#0d1214 100%);
+}
+.topbar:after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,#39d35388,#8529cfaa,transparent);
+}
+.brand-mark{border-radius:12px;transform:rotate(-8deg);box-shadow:0 0 18px #39d3532b,inset 0 0 12px #39d35312}
+.brand strong{text-shadow:0 0 18px #ffffff18}
+#viewport{background:#080b10;isolation:isolate}
+#game{filter:contrast(1.035) saturate(1.12)}
+.hud-card,.map-frame{
+  background:linear-gradient(145deg,rgba(12,13,21,.92),rgba(9,10,16,.78));
+  border-color:#60447780;
+  box-shadow:0 8px 28px #0009,0 0 18px #8529cf0b,inset 0 1px #ffffff0b;
+}
+.hud-card{backdrop-filter:blur(12px) saturate(1.2)}
+.hud-card strong{ text-shadow:0 1px 10px #000 }
+.location-card{border-left-color:#39d353}
+.combat-card{border-left-color:#f04444}
+.objective-card{border-left-color:#b45aff}
+.map-frame{border-radius:10px;overflow:hidden}
+.map-frame canvas{image-rendering:auto;filter:contrast(1.08) saturate(1.15)}
+.bottom-bar{
+  background:linear-gradient(90deg,#0d1015,#13101a 55%,#0d1113);
+  border-top-color:#51365f;
+}
+.health-track{height:7px;background:#251a25;border:1px solid #ffffff12}
+.health-track i{box-shadow:0 0 12px currentColor}
+.toast{
+  border-radius:7px;background:linear-gradient(110deg,#0b1110f5,#160d20f5);
+  border-color:#53ed70;box-shadow:0 0 24px #39d35330,0 10px 30px #0009;
+  backdrop-filter:blur(12px);
+}
+.pause-overlay{background:rgba(3,4,9,.82);backdrop-filter:blur(12px) saturate(1.3)}
+.pause-panel{
+  border-radius:13px;background:linear-gradient(145deg,#171321,#0c1016);
+  box-shadow:0 20px 70px #000b,0 0 42px #8529cf28,inset 0 1px #ffffff12;
+}
+.primary-btn,.reset-save-btn{border-radius:6px;transition:transform .16s,filter .16s,box-shadow .16s}
+.primary-btn:hover{filter:brightness(1.12);box-shadow:0 0 24px #39d35355}
+.primary-btn:active,.reset-save-btn:active{transform:translateY(1px) scale(.985)}
+.icon-btn{transition:border-color .18s,box-shadow .18s,background .18s}
+.icon-btn:hover{border-color:#39d353;box-shadow:0 0 14px #39d35325}
+.special-btn{
+  border-radius:8px;background:linear-gradient(135deg,#28112c,#160f20);
+  box-shadow:0 0 18px #ff4fa344,inset 0 1px #ffffff14;
+  backdrop-filter:blur(8px);
+}
+.touch-action{
+  box-shadow:0 5px 18px #0009,inset 0 1px #ffffff1b;
+  backdrop-filter:blur(7px);
+  transition:filter .12s,transform .12s,box-shadow .12s;
+}
+.touch-action:active{filter:brightness(1.35);box-shadow:0 0 22px #8529cf66,inset 0 1px #ffffff2a}
+.stick-zone{box-shadow:0 8px 25px #0008,inset 0 0 24px #8529cf18;backdrop-filter:blur(5px)}
+.stick{box-shadow:0 0 18px #39d35366,inset 0 0 10px #39d35322}
+.save-state i{animation:signalBlink 2.4s ease-in-out infinite}
+@keyframes signalBlink{50%{opacity:.35;box-shadow:0 0 3px #39d353}}
+@media(max-width:700px){
+  .topbar{background:linear-gradient(100deg,#0b0d14,#171020 55%,#0d1214)}
+  .hud-card{border-radius:7px}
+  .map-frame{box-shadow:0 8px 24px #000b,0 0 16px #8529cf18}
+  .mobile-controls{filter:drop-shadow(0 4px 8px #0008)}
+  .touch-action{font-size:8px;letter-spacing:.6px}
+  .toast{border-radius:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
