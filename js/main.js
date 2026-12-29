@@ -10,6 +10,7 @@
   const objectiveCard = document.querySelector(".objective-card");
   const toastEl = document.getElementById("toast");
   const pauseOverlay = document.getElementById("pause-overlay");
+  const gameOverOverlay = document.getElementById("game-over-overlay");
   const saveState = document.getElementById("save-state");
 
   const WORLD = { w: 2400, h: 1800, block: 300, road: 92, sidewalk: 18 };
@@ -66,7 +67,7 @@
     combat.health=Math.max(0,combat.health-amount);
     combat.invulnerable=.75;
     showToast("HIT TAKEN — "+Math.ceil(combat.health)+" HEALTH");
-    if(combat.health<=0){combat.gameOver=true;showToast("YOU'RE DOWN — RELOAD TO RESTART FROM YOUR LAST SAVE");}
+    if(combat.health<=0){combat.gameOver=true;gameOverOverlay.classList.remove("hidden");}
     updateHealthUI();
   }
   function damageEnemy(e,amount){
@@ -513,6 +514,7 @@
     document.getElementById("pause-btn").textContent = paused ? "▶" : "Ⅱ";
     if (paused) saveGame();
   }
+  document.getElementById("restart-run-btn").addEventListener("click", () => window.location.reload());
   document.getElementById("pause-btn").addEventListener("click", () => togglePause());
   document.getElementById("resume-btn").addEventListener("click", () => togglePause(false));
   document.getElementById("reset-save-btn").addEventListener("click", () => {
