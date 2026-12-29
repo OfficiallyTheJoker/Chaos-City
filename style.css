@@ -376,3 +376,15 @@ html,body{
     right:12px!important;bottom:130px!important;width:48px!important;height:48px!important
   }
 }
+
+
+/* Stage 3 tuning: clear driver telemetry, responsive and touch-safe. */
+.vehicle-hud{position:absolute;left:50%;top:82px;transform:translateX(-50%);width:210px;padding:9px 12px;border:1px solid #8a6a38;border-radius:8px;background:linear-gradient(135deg,#17130eef,#090b12ed);box-shadow:0 8px 24px #000a,0 0 18px #e6b94b20;z-index:4;pointer-events:none;backdrop-filter:blur(9px)}
+.vehicle-hud.hidden{display:none!important}
+.vehicle-hud-top{display:flex;justify-content:space-between;gap:10px;font-size:8px;font-weight:900;letter-spacing:1.1px;color:#d5c5a6}
+.vehicle-hud-top strong{color:#fff;font-variant-numeric:tabular-nums}
+.vehicle-hull-track{height:6px;margin-top:7px;background:#35242a;border-radius:8px;overflow:hidden}
+.vehicle-hull-track i{display:block;width:100%;height:100%;background:#39d353;box-shadow:0 0 10px currentColor;transition:width .15s,background .15s}
+.vehicle-hud-speed{text-align:center;margin-top:6px;color:#f4d69c;font-size:9px;font-weight:900;letter-spacing:1.8px}
+@media(max-width:700px){.vehicle-hud{top:128px;left:50%;width:172px;padding:7px 9px;z-index:5}#viewport.vehicle-mode .toast{bottom:205px}}
+@media(max-width:380px){.vehicle-hud{top:128px;width:154px}}
