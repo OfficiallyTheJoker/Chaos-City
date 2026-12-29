@@ -1473,6 +1473,53 @@
         ctx.fillStyle=lit?b.neon:"#637080";ctx.globalAlpha=lit?.7:.22;
         ctx.fillRect(b.x+6,wy+2,2,5);ctx.fillRect(b.x+b.w-8,wy+2,2,5);ctx.globalAlpha=1;
       }
+      // 2.5D side elevation: inset window bays follow the building's extruded
+      // plane, so the right wall reads as a real vertical surface rather than a flat stripe.
+      ctx.save();
+      const sideRows=Math.max(2,Math.min(5,Math.floor(b.h/34)));
+      for(let row=0;row<sideRows;row++){
+        const v=.13+row*(.72/Math.max(1,sideRows-1));
+        for(let col=0;col<2;col++){
+          const u0=.16+col*.43,u1=u0+.25;
+          const y0=b.y+v*b.h, y1=y0+Math.min(11,b.h*.12);
+          const x0=b.x+b.w+u0*depthX, x1=b.x+b.w+u1*depthX;
+          const skew=(u1-u0)*depthY;
+          const lit=seeded(b.id*137+row*11+col)>.27;
+          ctx.fillStyle="#030711";ctx.beginPath();
+          ctx.moveTo(x0,y0+u0*depthY);ctx.lineTo(x1,y0+u1*depthY);
+          ctx.lineTo(x1,y1+u1*depthY);ctx.lineTo(x0,y1+u0*depthY);ctx.closePath();ctx.fill();
+          ctx.fillStyle=lit?(row%3===0?"#f2d995aa":b.neon+"bb"):"#34425299";
+          ctx.beginPath();ctx.moveTo(x0+1,y0+u0*depthY+1);ctx.lineTo(x1-1,y0+u1*depthY+1);
+          ctx.lineTo(x1-1,y1+u1*depthY-1);ctx.lineTo(x0+1,y1+u0*depthY-1);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#c5d2df55";ctx.lineWidth=.65;
+          ctx.beginPath();ctx.moveTo((x0+x1)/2,y0+((u0+u1)/2)*depthY+1);
+          ctx.lineTo((x0+x1)/2,y1+((u0+u1)/2)*depthY-1);ctx.stroke();
+        }
+      }
+      // Corner pilaster and exposed service conduits give each wall a readable edge.
+      ctx.strokeStyle="#9baabd55";ctx.lineWidth=1.3;
+      ctx.beginPath();
+      ctx.moveTo(b.x+b.w+depthX*.08,b.y+depthY*.08);
+      ctx.lineTo(b.x+b.w+depthX*.08,b.y+b.h+depthY*.08);
+      ctx.moveTo(b.x+b.w+depthX*.91,b.y+depthY*.91);
+      ctx.lineTo(b.x+b.w+depthX*.91,b.y+b.h+depthY*.91);ctx.stroke();
+      ctx.strokeStyle=b.neon+"55";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+depthX*.52,b.y+depthY*.52);
+      ctx.lineTo(b.x+b.w+depthX*.52,b.y+b.h+depthY*.52);ctx.stroke();
+      // The short front elevation receives recessed clerestory strips along its depth.
+      const frontWindows=Math.max(2,Math.min(6,Math.floor(b.w/34)));
+      for(let wi=0;wi<frontWindows;wi++){
+        const u=(wi+.5)/frontWindows;
+        const wx=b.x+b.w*u,wy=b.y+b.h+depthY*.12;
+        const ww=Math.min(12,b.w/frontWindows*.42),wh=Math.max(2,depthY*.42);
+        ctx.fillStyle="#02050a";ctx.beginPath();
+        ctx.moveTo(wx-ww/2,wy);ctx.lineTo(wx+ww/2,wy+depthY*.06);
+        ctx.lineTo(wx+ww/2+depthX*.08,wy+wh+depthY*.06);
+        ctx.lineTo(wx-ww/2+depthX*.08,wy+wh);ctx.closePath();ctx.fill();
+        ctx.fillStyle=seeded(b.id*211+wi)>.32?b.neon+"99":"#53607166";
+        ctx.fillRect(wx-ww*.32,wy+1,ww*.64,Math.max(1,wh-2));
+      }
+      ctx.restore();
       // Multi-level 2.5D facade: visible floor bands, inset windows and projecting balconies.
       // All details remain visual-only and sit outside the building's collision footprint.
       const floors=b.type==="tower"?4:b.type==="glass"?3:b.type==="industrial"?2:2;
@@ -1523,6 +1570,25 @@
           ctx.fillStyle="#263442";ctx.fillRect(fx-13,ly,26,3);
           ctx.strokeStyle="#aab8c5";ctx.lineWidth=1;ctx.strokeRect(fx-13,ly-4,26,7);
         }
+      }
+      // Rooftop service details vary by building type without changing its footprint.
+      if(b.type==="glass"||b.type==="industrial"){
+        const px=b.x+b.w*.18,py=b.y+b.h*.62,pw=Math.min(46,b.w*.34),ph=Math.min(22,b.h*.23);
+        ctx.fillStyle="#080e18";ctx.fillRect(px-2,py-2,pw+4,ph+4);
+        ctx.fillStyle="#182738";ctx.fillRect(px,py,pw,ph);
+        ctx.strokeStyle="#8fa3b855";ctx.lineWidth=1;ctx.strokeRect(px,py,pw,ph);
+        for(let grid=1;grid<4;grid++){
+          const gx=px+pw*grid/4;
+          ctx.strokeStyle="#9eb5c777";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(gx,py+2);ctx.lineTo(gx,py+ph-2);ctx.stroke();
+        }
+        ctx.strokeStyle="#39d35366";ctx.beginPath();ctx.moveTo(px+2,py+ph*.5);ctx.lineTo(px+pw-2,py+ph*.5);ctx.stroke();
+      }
+      if(b.type==="tower"||b.type==="club"||b.type==="stripClub"){
+        const ventX=b.x+b.w*.18,ventY=b.y+b.h*.72;
+        ctx.fillStyle="#0b111a";ctx.fillRect(ventX,ventY,Math.min(24,b.w*.2),10);
+        ctx.strokeStyle="#8291a255";ctx.strokeRect(ventX,ventY,Math.min(24,b.w*.2),10);
+        ctx.strokeStyle="#b9c6d366";ctx.lineWidth=1;
+        for(let fin=0;fin<3;fin++){ctx.beginPath();ctx.moveTo(ventX+4+fin*5,ventY+2);ctx.lineTo(ventX+4+fin*5,ventY+8);ctx.stroke();}
       }
       // Rooftop silhouettes: water tank, vents and antenna mast add a readable skyline.
       if(b.w>90){
