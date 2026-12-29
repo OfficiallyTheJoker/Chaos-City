@@ -76,6 +76,7 @@
     combatCard.classList.toggle("alert",threatEl.textContent!=="CLEAR");
   }
   function damagePlayer(amount){
+    if(activeVehicle){damageVehicle(activeVehicle,amount*1.6);showToast("VEHICLE UNDER FIRE — "+Math.ceil(activeVehicle?activeVehicle.health:0)+" HULL");return;}
     if(combat.invulnerable>0||combat.dodgeTime>0||combat.gameOver)return;
     combat.health=Math.max(0,combat.health-amount);
     combat.invulnerable=.75;
@@ -347,6 +348,7 @@
     camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
+    updateVehicleButton();
   }
 
   function drawWorld() {
@@ -814,7 +816,7 @@
     if(v.health<v.maxHealth){ctx.fillStyle="#15121a";ctx.fillRect(v.x-18,v.y-27,36,4);ctx.fillStyle=health<.3?"#f04444":"#39d353";ctx.fillRect(v.x-18,v.y-27,36*health,4);}
   }
   function updateVehicleButton(){
-    const b=document.getElementById("interact-btn");if(b)b.textContent=activeVehicle?"EXIT":"ENTER";
+    const b=document.getElementById("interact-btn");if(b){const nearby=!activeVehicle&&vehicles.some(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58);b.textContent=activeVehicle?"EXIT":nearby?"ENTER":"INTERACT";}
     const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
   }
   function togglePause(force) {
