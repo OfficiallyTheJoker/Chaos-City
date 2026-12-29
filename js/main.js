@@ -25,6 +25,8 @@
   let specialReadyAt = 0;
   const chatteringTeeth = [];
   const toothBursts = [];
+  let flagGunFound=false,flagGunAmmo=0,flagGunCooldown=0;
+  const flagGunShots=[],flagGunBlasts=[];
   const healthDrops = [];
   let nextHealthSpawnAt = 0;
   // Stage 6 ambient city simulation: background pedestrians and non-combat traffic.
@@ -346,6 +348,7 @@
   const homeGarage=nearestOpenGround(390,260,player.r);
   const publicGarages=buildings.filter(b=>b.publicDealership);
   const packageDrop = nearestOpenGround(1500, 900, player.r);
+  const flagGunDrop = nearestOpenGround(2250, 1200, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
   const contractSpots = [
     nearestOpenGround(900, 600, 18),nearestOpenGround(1800, 900, 18),nearestOpenGround(600, 1500, 18),
@@ -390,7 +393,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:9,nextVehicleId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
+      const snapshot = {version:9,nextVehicleId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -404,6 +407,7 @@
       // Preserve the unlock for players who completed the old Industrial drop contract.
       specialUnlocked = !!data.specialUnlocked || (Number.isInteger(data.missionIndex) && data.missionIndex >= 3);
       specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
+      flagGunFound=!!data.flagGunFound;flagGunAmmo=flagGunFound?clamp(Math.floor(data.flagGunAmmo??12),0,12):0;
       credits=Number.isFinite(data.credits)?Math.max(0,data.credits):0;
       playerXP=Number.isFinite(data.playerXP)?Math.max(0,data.playerXP):0;
       contractsCompleted=Number.isFinite(data.contractsCompleted)?Math.max(0,Math.floor(data.contractsCompleted)):0;
@@ -434,8 +438,8 @@
   const missionTitle = document.querySelector(".objective-card strong");
   const missionDetail = document.querySelector(".objective-card>span:last-of-type");
   function renderObjective(){
-    missionTitle.textContent=specialUnlocked?"CITY IS YOURS":"OPEN CITY";
-    missionDetail.textContent=specialUnlocked?"Explore the districts, take on nearby hostiles, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth.";
+    missionTitle.textContent=!flagGunFound?"BOOM! FLAG RUN":specialUnlocked?"CITY IS YOURS":"OPEN CITY";
+    missionDetail.textContent=!flagGunFound?"Find the hidden BOOM! Flag Gun in the Carnival District. Recover it, then use R / BOOM! to fire explosive flag rounds.":specialUnlocked?"Explore the districts, take on nearby hostiles, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth.";
     progressEl.style.width=specialUnlocked?"100%":"0%";updateSpecialButton();
   }
   function unlockPackage(){
@@ -453,8 +457,8 @@
       progressEl.style.width="50%";
       contractStatus.textContent=activeContract.action+" · REWARD $"+activeContract.reward+" / "+activeContract.xp+" XP · WALLET $"+credits+" · REP "+reputationRank();
     }else{
-      missionTitle.textContent=specialUnlocked?"CITY IS YOURS":"OPEN CITY";
-      missionDetail.textContent=specialUnlocked?"Visit the purple FIXER marker to accept contracts, explore districts, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth. Visit the FIXER for contracts.";
+      missionTitle.textContent=!flagGunFound?"BOOM! FLAG RUN":specialUnlocked?"CITY IS YOURS":"OPEN CITY";
+      missionDetail.textContent=!flagGunFound?"Find the hidden BOOM! Flag Gun in the Carnival District. Recover it, then fire explosive flag rounds.":specialUnlocked?"Visit the purple FIXER marker to accept contracts, explore districts, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth. Visit the FIXER for contracts.";
       progressEl.style.width=Math.min(100,(contractsCompleted%contracts.length)/contracts.length*100)+"%";
       contractStatus.textContent="CONTRACTS "+contractsCompleted+"/"+contracts.length+" · $"+credits+" · "+playerXP+" XP · "+reputationRank()+" · VISIT FIXER";
     }
@@ -642,6 +646,7 @@
     if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
     if(!tournament.active){ctx.save();ctx.translate(raceStart.x,raceStart.y);ctx.strokeStyle="#e6b94b";ctx.shadowColor="#e6b94b";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(14,0);ctx.lineTo(0,18);ctx.lineTo(-14,0);ctx.closePath();ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("NIGHT RUN",0,-27);ctx.restore();}
     if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    if(!flagGunFound){const p=flagGunDrop,pulse=1+Math.sin(cityClock*4)*.1;ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);ctx.shadowColor="#ff4fa3";ctx.shadowBlur=22;ctx.strokeStyle="#ff4fa3";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#241329";ctx.fillRect(-13,-9,26,18);ctx.fillStyle="#d9dce5";ctx.fillRect(-9,-3,18,6);ctx.fillStyle="#f04444";ctx.fillRect(2,-16,3,12);ctx.beginPath();ctx.moveTo(5,-16);ctx.lineTo(18,-12);ctx.lineTo(5,-8);ctx.closePath();ctx.fill();ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("BOOM!",0,31);ctx.restore();}
   }
   function drawPolice(){
     policeVehicles.forEach(car=>{
@@ -714,6 +719,8 @@
     updateChatteringTeeth(dt);
     updateHealthDrops();
     updateVehicleShots(dt);
+    updateFlagGunShots(dt);
+    flagGunCooldown=Math.max(0,flagGunCooldown-dt);
     if(activeVehicle){updateVehicle(dt);return;}
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
@@ -734,6 +741,7 @@
     camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
     camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
+    if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
     updateVehicleButton();
@@ -1000,6 +1008,8 @@
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
       ctx.fillRect(-7,-2,14,4);ctx.restore();
     });
+    flagGunShots.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle="#f4e8d2";ctx.shadowColor="#ff4fa3";ctx.shadowBlur=8;ctx.fillRect(-8,-2,15,4);ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(2,-2);ctx.lineTo(12,-8+Math.sin(cityClock*15+p.phase)*2);ctx.lineTo(12,2);ctx.lineTo(2,2);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 5px Inter";ctx.fillText("BOOM",3,0);ctx.restore();});
+    flagGunBlasts.forEach(b=>{const age=Math.min(1,(performance.now()-b.at)/520),r=10+age*78;ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle="#ff4fa3";ctx.shadowColor="#ff4a32";ctx.shadowBlur=26;ctx.lineWidth=7;ctx.beginPath();ctx.arc(b.x,b.y,r,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#ffd36a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,r*.58,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#ff7b2828";ctx.beginPath();ctx.arc(b.x,b.y,r*.7,0,Math.PI*2);ctx.fill();ctx.restore();});
     drawPolice();
     // Enemies and combat effects
     drawCombat(ctx);
@@ -1031,19 +1041,18 @@
       ctx.restore();
     });
     chatteringTeeth.forEach(t=>{
-      const chomp=Math.sin(performance.now()*.025)*2;
-      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(performance.now()/150);
-      ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(0,3,16,12,0,0,Math.PI*2);ctx.fill();
-      ctx.shadowColor="#ff4fa3";ctx.shadowBlur=16;ctx.strokeStyle="#ff4fa3";ctx.lineWidth=2;
-      ctx.fillStyle="#302034";ctx.beginPath();ctx.ellipse(0,0,14,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#f6e9d8";ctx.strokeStyle="#fff4e6";ctx.lineWidth=.7;
-      for(let i=0;i<6;i++){
-        const x=-10+i*4;
-        ctx.beginPath();ctx.moveTo(x,-8);ctx.lineTo(x+2,-8+chomp+6);ctx.lineTo(x+4,-8);ctx.closePath();ctx.fill();ctx.stroke();
-        ctx.beginPath();ctx.moveTo(x,-7);ctx.lineTo(x+2,7-chomp);ctx.lineTo(x+4,-7);ctx.closePath();ctx.fill();ctx.stroke();
+      const chomp=Math.sin(performance.now()*.035)*3.2;
+      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.angle||0);
+      ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(0,5,19,15,0,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor="#ff4fa3";ctx.shadowBlur=18;ctx.lineWidth=1.5;
+      ctx.fillStyle="#b94d78";ctx.strokeStyle="#ff91bd";ctx.beginPath();ctx.roundRect(-17,-13+chomp,34,10,4);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(-17,3-chomp,34,10,4);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      for(let row=0;row<2;row++)for(let i=0;i<8;i++){
+        const x=-14+i*4,y=row===0?-12+chomp:4-chomp;
+        ctx.fillStyle="#fff8e8";ctx.strokeStyle="#d7c9b6";ctx.lineWidth=.65;ctx.beginPath();ctx.roundRect(x,y,3.5,7,1.1);ctx.fill();ctx.stroke();
+        ctx.fillStyle="#ffffff88";ctx.fillRect(x+.7,y+1,1,2.5);
       }
-      ctx.fillStyle="#ff4fa3";ctx.beginPath();ctx.arc(-5,0,1.8,0,Math.PI*2);ctx.arc(5,0,1.8,0,Math.PI*2);ctx.fill();
-      ctx.restore();
+      ctx.fillStyle="#f6d6e3";ctx.beginPath();ctx.arc(-17,-7+chomp,2.2,0,Math.PI*2);ctx.arc(17,-7+chomp,2.2,0,Math.PI*2);ctx.arc(-17,8-chomp,2.2,0,Math.PI*2);ctx.arc(17,8-chomp,2.2,0,Math.PI*2);ctx.fill();ctx.restore();
     });
     toothBursts.forEach(b=>{
       const age=Math.min(1,(performance.now()-b.at)/350),radius=18+age*82;
@@ -1135,7 +1144,7 @@
       const candidates=enemies.filter(e=>e.health>0&&(e.state==="chase"||e.state==="attack"||Math.hypot(e.x-player.x,e.y-player.y)<245));
       let target=candidates.find(e=>e.id===t.targetId)||candidates.sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
       if(target){
-        t.targetId=target.id;const dx=target.x-t.x,dy=target.y-t.y,d=Math.hypot(dx,dy)||1;
+        t.targetId=target.id;const dx=target.x-t.x,dy=target.y-t.y,d=Math.hypot(dx,dy)||1;t.angle=Math.atan2(dy,dx);
         if(d>18){t.x+=dx/d*230*dt;t.y+=dy/d*230*dt;}
         else if(now>=t.biteAt){damageEnemy(target,5);target.state="chase";target.alert=4;t.biteAt=now+450;}
       }
@@ -1169,8 +1178,12 @@
       }else if(now>=p.expiresAt)healthDrops.splice(i,1);
     }
   }
+  let flagGunPromptAt=0;
+  function showFlagGunPrompt(){if(performance.now()<flagGunPromptAt)return;flagGunPromptAt=performance.now()+2800;showToast("HIDDEN CACHE — PRESS E TO RECOVER THE BOOM! FLAG GUN");}
+  function collectFlagGun(){if(flagGunFound)return;flagGunFound=true;flagGunAmmo=12;renderObjective();renderContractHUD();saveGame();updateFlagGunButton();showToast("BOOM! FLAG GUN RECOVERED — 12 EXPLOSIVE FLAGS");}
   function interact() {
     if(progressionPanelOpen){closeProgressionPanel();return;}
+    if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<82){collectFlagGun();return;}
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
     const nearbyGarage=publicGarages.map(b=>({b,d:Math.hypot(player.x-clamp(player.x,b.x,b.x+b.w),player.y-clamp(player.y,b.y,b.y+b.h))})).filter(v=>v.d<108).sort((a,b)=>a.d-b.d)[0];
     if(nearbyGarage){
@@ -1309,6 +1322,28 @@
     districtEl.textContent=player.x>1500&&player.y>1100?"CARNIVAL DISTRICT":player.x>1200?"INDUSTRIAL ZONE":player.y<650?"DOWNTOWN":"THE OUTSKIRTS";
     updateVehicleButton();
   }
+  function updateFlagGunButton(){const b=document.getElementById("flag-fire-btn");if(!b)return;b.style.display=flagGunFound&&!activeVehicle?"":"none";b.disabled=!flagGunFound||flagGunAmmo<=0||flagGunCooldown>0;b.textContent=flagGunAmmo>0?"BOOM! "+flagGunAmmo:"EMPTY";}
+  function fireFlagGun(){
+    if(!flagGunFound||activeVehicle||paused||combat.gameOver||flagGunCooldown>0||flagGunAmmo<=0)return;
+    flagGunCooldown=.62;flagGunAmmo--;const a=player.direction;
+    flagGunShots.push({x:player.x+Math.cos(a)*18,y:player.y+Math.sin(a)*18,angle:a,speed:430,life:1.45,phase:Math.random()*6});
+    updateFlagGunButton();saveGame();
+  }
+  function explodeFlag(x,y){
+    const now=performance.now();flagGunBlasts.push({x,y,at:now});
+    enemies.forEach(e=>{if(e.health>0&&Math.hypot(e.x-x,e.y-y)<=78){damageEnemy(e,28);if(e.health>0){e.state="chase";e.alert=4;}}});
+    policeUnits.forEach(c=>{if(c.health>0&&Math.hypot(c.x-x,c.y-y)<=78)damageCop(c,28);});
+    showToast("BOOM! FLAG DETONATED — BLAST DAMAGE");
+  }
+  function updateFlagGunShots(dt){
+    for(let i=flagGunShots.length-1;i>=0;i--){const p=flagGunShots[i];p.x+=Math.cos(p.angle)*p.speed*dt;p.y+=Math.sin(p.angle)*p.speed*dt;p.life-=dt;
+      const hitEnemy=enemies.some(e=>e.health>0&&Math.hypot(e.x-p.x,e.y-p.y)<e.r+7);
+      const hitCop=policeUnits.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<(c.r||13)+7);
+      const hitWall=buildings.some(b=>circleRect(p.x,p.y,4,b));
+      if(hitEnemy||hitCop||hitWall||p.life<=0||p.x<0||p.y<0||p.x>WORLD.w||p.y>WORLD.h){explodeFlag(p.x,p.y);flagGunShots.splice(i,1);}
+    }
+    const now=performance.now();for(let i=flagGunBlasts.length-1;i>=0;i--)if(now-flagGunBlasts[i].at>520)flagGunBlasts.splice(i,1);
+  }
   function fireVehicleWeapon(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("shot");
     if(!activeVehicle||paused||combat.gameOver||vehicleFireCooldown>0)return;
@@ -1421,6 +1456,7 @@
   document.getElementById("vehicle-fire-btn").addEventListener("pointerdown", e=>{e.preventDefault();fireVehicleWeapon();});
   document.getElementById("dodge-btn").addEventListener("pointerdown", e=>{e.preventDefault();dodge();});
   document.getElementById("special-btn").addEventListener("click", useSpecialAbility);
+  const flagFireButton=document.getElementById("flag-fire-btn");if(flagFireButton)flagFireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireFlagGun();});
   document.getElementById("run-btn").addEventListener("pointerdown", e => { e.preventDefault(); runTouch = true; });
   ["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.getElementById("run-btn").addEventListener(ev, () => runTouch = false));
   window.addEventListener("keydown", e => {
@@ -1429,6 +1465,7 @@
     keys.add(key);
     if ((key === " " || key === "q") && !e.repeat) attack();
     if (key === "f" && !e.repeat) dodge();
+    if (key === "r" && !e.repeat) fireFlagGun();
     if (key === "g" && !e.repeat) useSpecialAbility();
     if (key === "e" && !e.repeat) interact();
     if (key === "escape" && !e.repeat) togglePause();
@@ -1495,6 +1532,7 @@
   updateHealthUI();
   updateSpecialButton();
   updateVehicleButton();
+  updateFlagGunButton();
   showToast("WELCOME — VISIT YOUR SAFEHOUSE AND GARAGE TO BUILD YOUR REP");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   setInterval(updateSpecialButton,1000);
