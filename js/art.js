@@ -137,6 +137,26 @@
     poly(c,[[6,-5],[10,-8],[16,-5],[18,0],[15,6],[9,7],[6,3]],look.base,look.trim,.8);
     poly(c,[[8,-4],[14,-4],[16,-1],[9,-1]],look.armor,"#8b93a3",.4);
     c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
+    // Evil Ringmaster identity: porcelain grin mask, mismatched eyes and a black top hat.
+    // The face stays aligned to the enemy's facing direction, just like the player art.
+    poly(c,[[9,-4],[15,-5],[19,-2],[19,3],[16,6],[10,5],[8,1]],"#d8d0c2","#5a4550",.7);
+    poly(c,[[11,-3],[14,-4],[15,-2],[12,-1]],"#130e18",look.trim,.45);
+    poly(c,[[16,-3],[18,-2],[18,0],[16,-1]],"#160e18","#b78cff",.4);
+    glow(c,look.trim,4);c.fillStyle=look.trim;c.fillRect(13,-3,1.4,1);c.shadowBlur=0;
+    poly(c,[[10,1],[18,1],[18,4],[15,6],[11,5]],"#421624","#160b12",.5);
+    c.fillStyle="#f3d27d";c.strokeStyle="#8e6335";c.lineWidth=.25;
+    for(let tooth=0;tooth<5;tooth++)c.fillRect(11+tooth*1.35,2+(tooth%2)*.15,1.05,1.8);
+    // Hat brim and tall crown create the unmistakable sinister showman silhouette.
+    c.fillStyle="#05050a";c.strokeStyle=look.trim;c.lineWidth=.75;
+    c.beginPath();c.ellipse(12,-7,10,3.1,-.08,0,TAU);c.fill();c.stroke();
+    poly(c,[[7,-8],[8,-15],[11,-19],[17,-18],[19,-8]],"#090910","#594267",.8);
+    c.strokeStyle=look.trim;c.lineWidth=1;c.beginPath();c.moveTo(8,-10);c.lineTo(18,-10);c.stroke();
+    c.fillStyle="#d9b76b";c.fillRect(9,-11,8,1.2);
+    // Split tails and lapels turn the armored uniform into a corrupted ringmaster coat.
+    poly(c,[[-6,-7],[-12,-12],[-16,-5],[-14,2],[-10,0],[-8,-3]],"#100d18",look.trim,.8);
+    poly(c,[[-6,7],[-12,11],[-15,18],[-9,15],[-5,10]],"#100d18","#39d353",.8);
+    poly(c,[[2,-7],[6,-10],[8,-6],[5,-3]],"#17101f","#d9b76b",.6);
+    rr(c,-2,6,5,2,1,"#b78b45","#f3d27d",.4);
     // Extra layered utility harness, shoulder fasteners and rear pack vents.
     c.strokeStyle="#dce4f044";c.lineWidth=.7;c.beginPath();c.moveTo(-5,-7);c.lineTo(2,-3);c.lineTo(4,5);c.moveTo(-5,7);c.lineTo(2,3);c.stroke();
     rr(c,-13,-4,4,8,1.2,"#0c1119",look.trim,.6);
