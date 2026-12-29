@@ -1400,11 +1400,10 @@
     const occupied=v===activeVehicle,health=v.health/v.maxHealth,wrecked=v.health<=0;
     const wreckAge=wrecked&&v.wreckedAt?Date.now()-v.wreckedAt:0;
     const wreckFade=wrecked?clamp((75000-wreckAge)/12000,0,1):1;
-    ctx.globalAlpha=wreckFade;
     const length=v.style==="sport"?48:v.style==="muscle"?50:v.style==="hatch"?40:44;
     const half=v.style==="hatch"?11:13;
     const roofLength=v.style==="sport"?18:v.style==="muscle"?21:19;
-    ctx.save();ctx.translate(v.x,v.y);ctx.rotate(v.angle);
+    ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y);ctx.rotate(v.angle);
     if(!wrecked){
       const beam=ctx.createLinearGradient(length*.35,0,length*2.1,0);
       beam.addColorStop(0,"#ffe6a422");beam.addColorStop(1,"#ffe6a400");
