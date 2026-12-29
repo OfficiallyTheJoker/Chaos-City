@@ -918,7 +918,7 @@
     policeUnits.forEach(cop=>{
       if(cop.health<=0)return;
       if(window.ChaosArt?.drawPolice){
-        window.ChaosArt.drawPolice(ctx,{x:cop.x,y:cop.y,direction:(Number.isFinite(cop.facing)?cop.facing:0)+Math.PI/2,moving:!!cop.walking,phase:cop.phase||cop.x*.017+cop.y*.013,hit:cop.hitFlash>0,health:cop.health,maxHealth:cop.maxHealth},cityClock*1000);
+        window.ChaosArt.drawPolice(ctx,{x:cop.x,y:cop.y,direction:(Number.isFinite(cop.facing)?cop.facing:0),moving:!!cop.walking,phase:cop.phase||cop.x*.017+cop.y*.013,hit:cop.hitFlash>0,health:cop.health,maxHealth:cop.maxHealth},cityClock*1000);
       }
       if(cop.health<cop.maxHealth){
         ctx.fillStyle="#151b27";ctx.fillRect(cop.x-17,cop.y-32,34,5);
@@ -1987,7 +1987,7 @@
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
     if(window.ChaosArt?.drawCivilian){
-      window.ChaosArt.drawCivilian(ctx,{x:p.x,y:p.y,direction:(Number.isFinite(p.facing)?p.facing:0)+Math.PI/2,moving:!!p.walking,variant:Math.abs(Math.floor((p.phase||0)*3))%5,accent:p.color,skin:p.skin,hair:p.hair,accessory:p.accessory},cityClock*1000);
+      window.ChaosArt.drawCivilian(ctx,{x:p.x,y:p.y,direction:(Number.isFinite(p.facing)?p.facing:0),moving:!!p.walking,variant:Math.abs(Math.floor((p.phase||0)*3))%5,accent:p.color,skin:p.skin,hair:p.hair,accessory:p.accessory},cityClock*1000);
     }
   }
   function drawMiniMap() {
