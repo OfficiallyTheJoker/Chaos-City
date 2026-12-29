@@ -1,13 +1,13 @@
-/* CHAOS CITY — readable top-down character art: THE JESTER / WILDCARD. */
+/* CHAOS CITY — detailed, scale-consistent top-down character artwork. */
 (() => {
   "use strict";
   const TAU=Math.PI*2;
   const enemyLooks=[
-    {base:"#202432",trim:"#f04444",visor:"#ff6874"},
-    {base:"#24213a",trim:"#a78bfa",visor:"#d8c4ff"},
-    {base:"#30251d",trim:"#ff9d45",visor:"#ffd09a"},
-    {base:"#192d2b",trim:"#42d6c5",visor:"#a4fff0"},
-    {base:"#2c1e32",trim:"#d85cff",visor:"#f4b7ff"}
+    {base:"#222a35",armor:"#354153",trim:"#f04444",visor:"#ff7782",cloth:"#151b25"},
+    {base:"#29243d",armor:"#494064",trim:"#a78bfa",visor:"#e0d1ff",cloth:"#1a1728"},
+    {base:"#33271f",armor:"#514033",trim:"#ff9d45",visor:"#ffd09a",cloth:"#201912"},
+    {base:"#1d3432",armor:"#31504a",trim:"#42d6c5",visor:"#a4fff0",cloth:"#132322"},
+    {base:"#302039",armor:"#4b3155",trim:"#d85cff",visor:"#f4b7ff",cloth:"#201526"}
   ];
   function poly(c,p,fill,stroke,lw=1){
     c.beginPath();c.moveTo(p[0][0],p[0][1]);
@@ -15,78 +15,89 @@
     c.closePath();c.fillStyle=fill;c.fill();
     if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}
   }
-  function rr(c,x,y,w,h,r,color){
-    c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+  function rr(c,x,y,w,h,r,fill,stroke,lw=1){
+    c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}
   }
   function glow(c,color,blur){c.shadowColor=color;c.shadowBlur=blur;}
-  function drawJester(ctx,player,now){
-    const stride=player.moving?Math.sin(now/1000*13)*2.5:0;
-    const pulse=.72+.28*Math.sin(now/230);
-    ctx.save();
-    ctx.translate(player.x,player.y);
-    ctx.rotate(player.direction);
-    // Enlarge the complete figure so its identity survives the overhead camera.
-    ctx.scale(1.48,1.48);
-    // Ground shadow and neon silhouette
-    ctx.fillStyle="#000b";ctx.beginPath();ctx.ellipse(-1,7,18,12,0,0,TAU);ctx.fill();
-    ctx.save();glow(ctx,"#39d353",17);ctx.strokeStyle="#39d353";ctx.globalAlpha=.28;ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.ellipse(0,0,16,23,0,0,TAU);ctx.stroke();ctx.restore();
-    // Split coat tails trail behind the character
-    poly(ctx,[[-7,-7],[-19,-14],[-17,-4],[-23,0],[-16,7],[-19,16],[-5,9]],"#8529cf","#d9a8ff",1.1);
-    poly(ctx,[[-7,1],[-19,4],[-21,14],[-11,12],[-3,8]],"#39d353","#baffc4",1.1);
-    // Boots and articulated legs
-    rr(ctx,-13,-7+stride,9,7,2,"#090c14");
-    rr(ctx,-13,1-stride,9,7,2,"#090c14");
-    poly(ctx,[[-14,-8+stride],[-4,-8+stride],[-3,-4+stride],[-14,-4+stride]],"#c6c6ce");
-    poly(ctx,[[-14,4-stride],[-4,4-stride],[-3,8-stride],[-14,8-stride]],"#c6c6ce");
-    // Fitted armored torso with a sharp split-color coat
-    poly(ctx,[[-12,-8],[-7,-12],[7,-12],[13,-7],[13,7],[7,12],[-7,12],[-12,7]],"#111522","#c6c6ce",1);
-    poly(ctx,[[-9,-9],[0,-10],[2,0],[0,10],[-9,9],[-12,4],[-12,-4]],"#8529cf","#b98aff",.8);
-    poly(ctx,[[1,-10],[8,-9],[13,-5],[13,5],[8,9],[1,10],[3,0]],"#39d353","#baffc4",.8);
-    // Shoulder armor and forearm guards
-    rr(ctx,-4,-17,12,7,3,"#25283a");
-    rr(ctx,-4,10,12,7,3,"#25283a");
-    poly(ctx,[[-2,-16],[5,-16],[8,-11],[1,-10]],"#8529cf","#d9a8ff");
-    poly(ctx,[[-2,16],[5,16],[8,11],[1,10]],"#39d353","#baffc4");
-    // High split collar
-    poly(ctx,[[8,-9],[15,-13],[13,-5],[9,-2]],"#d6d3df","#fff",.8);
-    poly(ctx,[[8,9],[15,13],[13,5],[9,2]],"#d6d3df","#fff",.8);
-    // Neck and unmistakable masked face, at the FRONT (+X)
-    rr(ctx,10,-5,8,10,3,"#171421");
-    ctx.fillStyle="#090b12";ctx.beginPath();ctx.ellipse(17,0,8,8.5,0,0,TAU);ctx.fill();
-    poly(ctx,[[10,-6],[16,-10],[23,-6],[25,0],[22,7],[15,9],[10,5]],"#222033","#a98acb",1.2);
-    // Two long, swept jester horns fan out from the head
-    poly(ctx,[[16,-6],[19,-13],[29,-22],[27,-9],[22,-3]],"#39d353","#baffc4",1.2);
-    poly(ctx,[[16,6],[19,13],[29,22],[27,9],[22,3]],"#8529cf","#e1c3ff",1.2);
-    // Bell tips
-    ctx.fillStyle="#f1d78a";glow(ctx,"#f1d78a",8);
-    ctx.beginPath();ctx.arc(29,-22,2.5,0,TAU);ctx.arc(29,22,2.5,0,TAU);ctx.fill();ctx.shadowBlur=0;
-    // Angular eye slits and mask seam
-    ctx.save();glow(ctx,"#39d353",9);
-    poly(ctx,[[18,-4],[23,-3],[22,-1],[18,-1]],"#39d353");
-    ctx.restore();
-    ctx.save();glow(ctx,"#d7b5ff",8);
-    poly(ctx,[[18,1],[22,1],[23,3],[18,4]],"#d7b5ff");
-    ctx.restore();
-    // Wildcard diamond on the chest and card sigil on the back
-    poly(ctx,[[-2,-3],[2,0],[-2,3],[-6,0]],"#f5f0ff","#39d353",.9);
-    ctx.globalAlpha=pulse;ctx.strokeStyle="#fff";ctx.lineWidth=1;
-    ctx.strokeRect(-17,-2,4,5);ctx.globalAlpha=1;
-    ctx.restore();
+  function drawPlayer(c,p,now){
+    const moving=p.moving?Math.sin(now*.013)*1.8:Math.sin(now*.002)*.35;
+    const pulse=.75+.25*Math.sin(now*.009);
+    c.save();c.translate(p.x,p.y);c.rotate(p.direction);
+    // Contact shadow, rim light and compact silhouette (slightly larger than hostiles).
+    c.fillStyle="#020308b8";c.beginPath();c.ellipse(-1,5,15,10,0,0,TAU);c.fill();
+    c.save();glow(c,"#39d353",10);c.strokeStyle="#39d353";c.globalAlpha=.18;c.lineWidth=1;
+    c.beginPath();c.ellipse(0,0,12.5,17,0,0,TAU);c.stroke();c.restore();
+    c.scale(1.24,1.24);
+    // Split coat tails and articulated legs.
+    poly(c,[[-5,-5],[-13,-11],[-12,-4],[-18,0],[-12,5],[-14,13],[-3,8]],"#54208d","#c89aff",.8);
+    poly(c,[[-5,1],[-13,4],[-15,12],[-7,10],[-1,6]],"#177b39","#8dff9e",.8);
+    rr(c,-11,-7+moving,7,6,2,"#10131c","#596273",.6);
+    rr(c,-11,1-moving,7,6,2,"#10131c","#596273",.6);
+    poly(c,[[-12,-8+moving],[-4,-8+moving],[-3,-4+moving],[-12,-4+moving]],"#c6c6ce","#fff",.5);
+    poly(c,[[-12,4-moving],[-4,4-moving],[-3,8-moving],[-12,8-moving]],"#c6c6ce","#fff",.5);
+    // Tailored armored torso, separate chest plates and waist.
+    poly(c,[[-9,-7],[-6,-11],[6,-11],[10,-6],[10,6],[6,11],[-6,11],[-10,6]],"#111522","#d2d5df",.9);
+    poly(c,[[-8,-8],[-1,-9],[1,0],[-1,9],[-8,8],[-10,4],[-10,-4]],"#7024b4","#c79aff",.6);
+    poly(c,[[1,-9],[6,-8],[10,-4],[10,4],[6,8],[1,9],[3,0]],"#238d43","#a6ffb2",.6);
+    rr(c,-5,-2,10,4,1,"#171923","#8790a2",.5);
+    // Shoulder plates and bracers.
+    poly(c,[[-7,-10],[-3,-14],[3,-13],[5,-9],[0,-7]],"#252b3b","#a7b0c2",.7);
+    poly(c,[[-7,10],[-3,14],[3,13],[5,9],[0,7]],"#252b3b","#a7b0c2",.7);
+    rr(c,-1,-14,7,4,1,"#3c3151","#c89aff",.5);
+    rr(c,-1,10,7,4,1,"#244b34","#9cffaa",.5);
+    // Split high collar and neck.
+    poly(c,[[6,-8],[12,-12],[11,-4],[8,-2]],"#d9dce5","#fff",.6);
+    poly(c,[[6,8],[12,12],[11,4],[8,2]],"#d9dce5","#fff",.6);
+    rr(c,8,-4,5,8,2,"#191827","#8b7aa1",.5);
+    // Mask: plated face, cheek guards and central seam.
+    c.fillStyle="#090b12";c.beginPath();c.ellipse(14,0,7.5,8,0,0,TAU);c.fill();
+    poly(c,[[8,-5],[13,-9],[20,-6],[22,0],[19,7],[13,8],[8,4]],"#29263b","#c4a5e2",1);
+    poly(c,[[9,-4],[14,-6],[18,-4],[16,-1],[10,-1]],"#3b3650","#8e7ba8",.5);
+    poly(c,[[9,4],[14,6],[18,4],[16,1],[10,1]],"#24283b","#8e7ba8",.5);
+    // Twin swept jester points with articulated bands and bells.
+    poly(c,[[13,-6],[16,-12],[24,-18],[23,-8],[19,-3]],"#2aa84d","#b5ffc0",.9);
+    poly(c,[[13,6],[16,12],[24,18],[23,8],[19,3]],"#7827b4","#e3c5ff",.9);
+    c.strokeStyle="#e8e2f0";c.lineWidth=.8;
+    c.beginPath();c.moveTo(17,-10);c.lineTo(20,-12);c.moveTo(17,10);c.lineTo(20,12);c.stroke();
+    c.fillStyle="#f1d78a";glow(c,"#f1d78a",6);
+    c.beginPath();c.arc(24,-18,2,0,TAU);c.arc(24,18,2,0,TAU);c.fill();c.shadowBlur=0;
+    // Asymmetric glowing eyes, mask rivets and chest wildcard.
+    glow(c,"#39d353",7);poly(c,[[14,-3],[19,-3],[18,-1],[14,-1]],"#39d353");c.shadowBlur=0;
+    glow(c,"#d7b5ff",7);poly(c,[[14,1],[18,1],[19,3],[14,3]],"#d7b5ff");c.shadowBlur=0;
+    c.fillStyle="#d8d2e3";c.beginPath();c.arc(19,0,1,0,TAU);c.fill();
+    poly(c,[[-1,-3],[2,0],[-1,3],[-4,0]],"#f6f1ff","#39d353",.8);
+    c.globalAlpha=pulse;c.strokeStyle="#fff";c.lineWidth=.7;c.strokeRect(-15,-2,3,4);c.globalAlpha=1;
+    c.restore();
   }
-  function drawEnemy(ctx,e,now){
+  function drawEnemy(c,e,now){
     const look=enemyLooks[e.id%enemyLooks.length];
-    const step=Math.sin(now/1000*8+e.id)*.8;
-    ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);ctx.scale(1.12,1.12);
-    ctx.fillStyle="#000a";ctx.beginPath();ctx.ellipse(-1,6,14,10,0,0,TAU);ctx.fill();
-    rr(ctx,-12,-7+step,8,6,2,"#11131b");rr(ctx,-12,1-step,8,6,2,"#11131b");
-    poly(ctx,[[-12,-8],[-7,-11],[6,-10],[12,-5],[12,5],[6,10],[-7,10],[-12,5]],look.base,look.trim,1.2);
-    rr(ctx,-2,-15,12,7,2,look.base);rr(ctx,-2,8,12,7,2,look.base);
-    poly(ctx,[[-4,-7],[2,-4],[7,-7],[7,7],[1,8],[-4,5]],"#424657",look.trim,.8);
-    ctx.fillStyle="#090b12";ctx.beginPath();ctx.ellipse(13,0,7,7,0,0,TAU);ctx.fill();
-    ctx.fillStyle=look.visor;glow(ctx,look.trim,7);ctx.fillRect(13,-3,5,2);ctx.shadowBlur=0;
-    if(e.hitFlash>0){ctx.globalAlpha=.8;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,13,0,TAU);ctx.fill();}
-    ctx.restore();
+    const step=Math.sin(now*.008+e.id)*.55;
+    c.save();c.translate(e.x,e.y);c.rotate(e.facing);
+    c.fillStyle="#020308a8";c.beginPath();c.ellipse(-1,4,12,8,0,0,TAU);c.fill();
+    c.scale(.98,.98);
+    // Boots and leg armor.
+    rr(c,-10,-6+step,6,5,1.5,"#10131a","#596273",.5);
+    rr(c,-10,1-step,6,5,1.5,"#10131a","#596273",.5);
+    // Tactical torso with segmented plates.
+    poly(c,[[-8,-6],[-5,-9],[5,-9],[9,-5],[9,5],[5,9],[-5,9],[-8,5]],look.cloth,look.trim,.8);
+    poly(c,[[-6,-6],[0,-7],[2,0],[0,7],[-6,6],[-8,3],[-8,-3]],look.armor,"#8992a5",.45);
+    poly(c,[[2,-7],[6,-6],[9,-3],[9,3],[6,6],[2,7],[3,0]],look.base,look.trim,.5);
+    rr(c,-3,-2,7,4,1,"#10151d",look.trim,.5);
+    // Shoulder pads, forearms and neck.
+    poly(c,[[-6,-9],[-2,-12],[4,-11],[5,-8],[0,-7]],look.armor,look.trim,.6);
+    poly(c,[[-6,9],[-2,12],[4,11],[5,8],[0,7]],look.armor,look.trim,.6);
+    rr(c,5,-3,5,6,1,"#171923","#687184",.5);
+    // Helmet, reinforced brow and visor.
+    c.fillStyle="#080b12";c.beginPath();c.ellipse(11,0,6.5,6.5,0,0,TAU);c.fill();
+    poly(c,[[6,-5],[10,-8],[16,-5],[18,0],[15,6],[9,7],[6,3]],look.base,look.trim,.8);
+    poly(c,[[8,-4],[14,-4],[16,-1],[9,-1]],look.armor,"#8b93a3",.4);
+    c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
+    // Distinct shoulder insignia and equipment pack.
+    rr(c,-8,-3,4,6,1,"#161b27",look.trim,.5);
+    c.fillStyle=look.trim;c.fillRect(-7,-1,2,2);
+    if(e.hitFlash>0){c.globalAlpha=Math.min(.7,e.hitFlash*4);c.fillStyle="#fff";c.beginPath();c.arc(0,0,11,0,TAU);c.fill();}
+    c.restore();
   }
-  window.ChaosArt={drawPlayer:drawJester,drawEnemy};
+  window.ChaosArt={drawPlayer,drawEnemy};
 })();
