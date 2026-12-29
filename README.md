@@ -131,4 +131,6 @@ The game is published through GitHub Pages from `main`. Static checks cover Java
 - Added a subtle cool rim light to exposed building sides so rooftops and vertical planes separate more clearly.
 - Anchored character contact shadows to the pavement while adding small stride-linked body lift for more dimensional movement.
 - Preserved the existing world-coordinate collision, driving, missions, and minimap so this visual transition does not invalidate gameplay or saved positions.
+- Added a camera-culled additive lighting pass: warm pools beneath street lamps and subtle district-colored neon spill around building facades. Lighting is decorative and does not alter collision, AI, driving or saved world coordinates.
+
 - This is the first 2.5D visual foundation, not a full isometric camera conversion. A true diamond-grid projection would require a coordinated rewrite of world rendering, camera, input, collision, vehicles, and map navigation.
