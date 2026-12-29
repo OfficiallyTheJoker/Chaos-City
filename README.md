@@ -18,7 +18,7 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 - Chattering Teeth seek detected hostiles, bite, then detonate with fire damage
 - Chattering Teeth has a 20-minute cooldown
 - Local minimap shows the player, city blocks, health drops and the undiscovered supply package
-- Pause menu, local save, and a device-local wipe-save option
+- Pause menu, game-over retry screen, local save, and a device-local wipe-save option
 - Responsive desktop and mobile touch controls
 
 ## Controls
