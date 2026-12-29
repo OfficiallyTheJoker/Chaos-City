@@ -224,7 +224,7 @@
             e.stuckTime=(e.stuckTime||0)+dt;
             if(e.stuckTime>.7){const safe=nearestOpenGround(e.homeX,e.homeY,e.r);setEnemyNavigation(e,safe.x,safe.y);e.stuckTime=0;}
           }else e.stuckTime=0;
-        }else{e.state="attack";e.navPath=[];if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
+        }else{e.state="attack";e.navPath=[];e.facing=angleToPlayer;if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
       }else if(e.state==="search"){
         const sx=e.searchX??e.x,sy=e.searchY??e.y;
         e.navTimer=(e.navTimer||0)-dt;
@@ -907,6 +907,7 @@
         cop.walking=followEnemyNavigation(cop,dt,activeVehicle?150:105);
       }else{
         cop.navPath=[];cop.navIndex=0;
+        cop.facing=Math.atan2(target.y-cop.y,target.x-cop.x);
       }
       cop.attack=Math.max(0,cop.attack-dt);
       if(d<=reach&&lineOfSight(cop.x,cop.y,target.x,target.y)&&cop.attack<=0){
