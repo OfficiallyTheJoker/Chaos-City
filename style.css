@@ -487,3 +487,11 @@ html,body{
 .map-frame canvas{width:174px;height:174px}
 @media(max-width:700px){.map-frame{width:124px;padding:6px}.map-frame canvas{width:112px;height:112px}}
 @media(max-width:380px){.map-frame{width:110px;padding:5px}.map-frame canvas{width:100px;height:100px}}
+
+
+/* Stage 7.2 launch polish: compact controls, safe-area fit, readable touch targets. */
+.top-actions{display:flex;align-items:center;gap:8px}.sound-btn{color:#39d353;border-color:#3b6644;font-size:20px}.icon-btn:focus-visible,.touch-action:focus-visible,.primary-btn:focus-visible{outline:2px solid #39d353;outline-offset:3px}
+#viewport{contain:layout paint;touch-action:pan-x pan-y}.hud-card{border-radius:5px}.map-frame{border-radius:5px}.progression-panel{max-height:min(78%,620px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:700px){body{padding:0;padding-bottom:env(safe-area-inset-bottom)}#game-shell{min-height:100svh;min-height:100dvh}.topbar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}.icon-btn{width:42px;height:42px;min-width:42px;min-height:42px}.mobile-controls .touch-action{min-width:48px;min-height:48px}.progression-panel{left:8px;right:8px;top:50%;bottom:auto;transform:translateY(-50%);width:auto;max-height:74%;padding:14px}.progression-options{max-height:52svh;overflow:auto}.vehicle-hud{max-width:calc(100% - 150px)}.toast{max-width:calc(100vw - 32px);white-space:normal;line-height:1.4}}
+@media(max-width:380px){.brand strong{font-size:19px}.brand-mark{width:34px;height:34px}.build-tag{padding:6px 8px}.sound-btn{font-size:18px}.map-frame{width:100px}.map-frame canvas{width:90px;height:90px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
