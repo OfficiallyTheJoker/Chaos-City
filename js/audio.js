@@ -11,4 +11,5 @@
  function toggle(){boot();enabled=!enabled;if(master)master.gain.setTargetAtTime(enabled?.34:0,ac.currentTime,.08);if(enabled)start();return enabled;}
  window.ChaosAudio={start,sfx,toggle,get enabled(){return enabled;}};
  document.addEventListener("pointerdown",start,{once:true,passive:true});document.addEventListener("keydown",start,{once:true});
+ const soundButton=document.getElementById("sound-btn");if(soundButton)soundButton.addEventListener("click",()=>{const on=toggle();soundButton.textContent=on?"♫":"♪";soundButton.setAttribute("aria-label",on?"Mute soundtrack":"Enable soundtrack");});
 })();
