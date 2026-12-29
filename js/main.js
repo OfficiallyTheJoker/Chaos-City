@@ -858,22 +858,61 @@
     });
     policeUnits.forEach(cop=>{
       cop.walking=false;
+      if(!cop.route||!cop.route.length){
+        cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;
+      }
       if(!cop.responding){
-        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,cop.r||ACTOR_RADIUS,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}}
+        const target=cop.route[cop.routeIndex||0];
+        if(!target)return;
+        if(Math.hypot(target.x-cop.x,target.y-cop.y)<9){
+          cop.routeIndex=((cop.routeIndex||0)+1)%cop.route.length;
+          cop.navPath=[];cop.navIndex=0;
+          return;
+        }
+        cop.navTimer=(cop.navTimer||0)-dt;
+        const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
+        if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
+          setEnemyNavigation(cop,target.x,target.y);
+        }
+        cop.walking=followEnemyNavigation(cop,dt,32);
         return;
       }
       if(!wantedLevel)return;
       if(wantedState==="search"){
-        const route=cop.route||makePoliceFootRoute(cop.searchCenterX??lastKnownPlayer.x,cop.searchCenterY??lastKnownPlayer.y),target=route[cop.routeIndex||0],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;
-        if(d<9)cop.routeIndex=((cop.routeIndex||0)+1)%route.length;
-        else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*43*dt,ny=cop.y+dy/d*43*dt;if(!buildings.some(b=>circleRect(nx,ny,cop.r,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
+        const route=cop.route;
+        const target=route[cop.routeIndex||0];
+        if(!target)return;
+        if(Math.hypot(target.x-cop.x,target.y-cop.y)<9){
+          cop.routeIndex=((cop.routeIndex||0)+1)%route.length;
+          cop.navPath=[];cop.navIndex=0;
+          return;
+        }
+        cop.navTimer=(cop.navTimer||0)-dt;
+        const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
+        if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
+          setEnemyNavigation(cop,target.x,target.y);
+        }
+        cop.walking=followEnemyNavigation(cop,dt,43);
         return;
       }
-      const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
-      cop.facing=Math.atan2(dy,dx);
-      if(d>(player.r||ACTOR_RADIUS)+(cop.r||ACTOR_RADIUS)+8){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,cop.r||ACTOR_RADIUS,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
+      const target=activeVehicle?{x:activeVehicle.x,y:activeVehicle.y}:{x:player.x,y:player.y};
+      const d=Math.hypot(target.x-cop.x,target.y-cop.y);
+      const reach=(activeVehicle?30:(player.r||ACTOR_RADIUS))+(cop.r||ACTOR_RADIUS)+8;
+      cop.navTimer=(cop.navTimer||0)-dt;
+      const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>48;
+      if(d>reach){
+        if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
+          setEnemyNavigation(cop,target.x,target.y);
+        }
+        cop.walking=followEnemyNavigation(cop,dt,activeVehicle?150:105);
+      }else{
+        cop.navPath=[];cop.navIndex=0;
+      }
       cop.attack=Math.max(0,cop.attack-dt);
-      if(d<=(player.r||ACTOR_RADIUS)+(cop.r||ACTOR_RADIUS)+8&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
+      if(d<=reach&&lineOfSight(cop.x,cop.y,target.x,target.y)&&cop.attack<=0){
+        cop.attack=1.2;
+        if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);
+      }
     });
     if(!encounter&&Date.now()>nextEncounterAt&&Math.hypot(player.x,player.y)>180){nextEncounterAt=Date.now()+rand(42000,78000);spawnStreetEncounter();}
     if(encounter&&Date.now()>encounter.expiresAt){encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";}
