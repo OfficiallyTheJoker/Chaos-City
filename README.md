@@ -2,7 +2,7 @@
 
 A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 
-**Current focus:** explore the city, fight hostile patrols, survive, and discover hidden upgrades. The previous ten-contract, approximately one-hour showcase campaign was temporary prototype content and has been removed.
+**Current focus:** explore the city, fight hostile patrols, use stealth to avoid detection, and complete fixer contracts for cash and XP. The previous ten-contract, approximately one-hour showcase campaign was temporary prototype content and has been removed.
 
 ## Current features
 
@@ -10,7 +10,10 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 - Neon-lit buildings, storefronts, clubs, street grid, crosswalks and environmental details
 - Player movement, running, camera follow, building collision and world boundaries
 - Original Jester / Wildcard player character art and distinct enemy designs
-- Five hostile patrols with patrol, pursuit, search and attack states
+- Five hostile patrols with patrol, vision-cone detection, building line-of-sight, pursuit, search and attack states
+- Stage 4 fixer contracts with mission markers, minimap objectives, interact-to-complete tasks, cash and XP rewards
+- Three starter contracts: recover encrypted data, disable a relay, and secure a drop site
+- Contract progress, credits, XP and active contract persist in the local save
 - Directional melee combat, dodge burst, health, enemy health bars and defeat feedback
 - Defeated patrols can return after a cooldown; the active city population is capped
 - Periodic health pickups restore 10% health and expire if left uncollected
@@ -31,6 +34,7 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 | Dodge | F | DODGE |
 | Interact | E | INTERACT |
 | Chattering Teeth | G (after unlock) | Unlockable on-screen button |
+| Accept / complete contracts | E (near fixer / objective) | INTERACT (near fixer / objective) |
 | Pause | Escape | Pause button |
 
 ## Save data
