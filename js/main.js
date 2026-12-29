@@ -45,8 +45,7 @@
   let progressionPanelMode="safehouse";
   let equipment={health:0,speed:0,damage:0,vehicle:0};
   let combatDamage=35;
-  const safehouse=nearestOpenGround(260,260,player.r);
-  const garage=nearestOpenGround(2100,500,player.r);
+  let safehouse,garage;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
   // Alpha 0.2 — combat and enemy AI
@@ -266,6 +265,8 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
+  safehouse=nearestOpenGround(260,260,player.r);
+  garage=nearestOpenGround(2100,500,player.r);
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
   const contractSpots = [
@@ -859,7 +860,8 @@
     showToast(specialUnlocked?"NO INTERACTION HERE — FIND A PARKED VEHICLE OR KEEP EXPLORING":"EXPLORE THE INDUSTRIAL ZONE — THE GOLD PACKAGE IS MARKED ON YOUR MAP");
   }
   function openProgressionPanel(mode){
-    progressionPanelMode=mode;progressionPanelOpen=true;const panel=document.getElementById("progression-panel");if(!panel)return;
+    progressionPanelMode=mode;
+    if(mode==="safehouse"){combat.health=combat.maxHealth;updateHealthUI();saveGame();showToast("SAFEHOUSE REST — HEALTH FULLY RESTORED");}progressionPanelOpen=true;const panel=document.getElementById("progression-panel");if(!panel)return;
     panel.classList.remove("hidden");renderProgressionPanel();
   }
   function closeProgressionPanel(){progressionPanelOpen=false;document.getElementById("progression-panel").classList.add("hidden");}
@@ -884,7 +886,7 @@
     ]:[["vehicle","Performance tuning","Improve acceleration and top speed for every car.",[500,950,1500]]];
     const list=document.getElementById("progression-options");list.replaceChildren();
     rows.forEach(([kind,name,desc,costs])=>{const level=equipment[kind],row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=name+" · LV "+level+"/3";detail.textContent=desc;button.textContent=level>=3?"MAXED":"UPGRADE · $"+costs[level];button.disabled=level>=3||credits<costs[level];button.addEventListener("click",()=>buyUpgrade(kind));info.append(title,detail);row.append(info,button);list.append(row);});
-    if(progressionPanelMode==="garage"){const repair=document.createElement("button");repair.className="garage-repair";repair.textContent="REPAIR ALL VEHICLES · $"+(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2|0);repair.disabled=credits<vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2||vehicles.every(v=>v.health>=v.maxHealth);repair.addEventListener("click",()=>{const cost=Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);if(credits<cost)return;credits-=cost;vehicles.forEach(v=>v.health=v.maxHealth);saveGame();renderProgressionPanel();showToast("GARAGE SERVICE COMPLETE — FLEET RESTORED");});list.append(repair);}
+    if(progressionPanelMode==="garage"){const repair=document.createElement("button");repair.className="garage-repair";repair.textContent="REPAIR ALL VEHICLES · $"+Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);repair.disabled=credits<vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2||vehicles.every(v=>v.health>=v.maxHealth);repair.addEventListener("click",()=>{const cost=Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);if(credits<cost)return;credits-=cost;vehicles.forEach(v=>v.health=v.maxHealth);saveGame();renderProgressionPanel();showToast("GARAGE SERVICE COMPLETE — FLEET RESTORED");});list.append(repair);}
   }
   function enterVehicle(v){
     if(!v||v.health<=0||activeVehicle)return;
