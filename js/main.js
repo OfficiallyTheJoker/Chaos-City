@@ -654,7 +654,22 @@
       ctx.fillStyle="#b9d6e8";ctx.fillRect(8,-8,10,16);
       ctx.fillStyle="#f5f8ff";ctx.fillRect(18,-8,4,5);ctx.fillRect(18,3,4,5);
       ctx.fillStyle="#f04444";ctx.fillRect(-24,-9,4,6);ctx.fillRect(-24,3,4,6);
-      const flash=Math.floor(Date.now()/135)%2===0,active=car.responding;ctx.shadowBlur=active?20:3;ctx.shadowColor=active?(flash?"#4da6ff":"#f04444"):"#6c8bab";ctx.fillStyle=active?(flash?"#72c4ff":"#55151d"):"#45617d";ctx.fillRect(-10,-16,10,5);ctx.shadowColor=active?(flash?"#f04444":"#4da6ff"):"#6c8bab";ctx.fillStyle=active?(flash?"#55151d":"#72c4ff"):"#68414a";ctx.fillRect(0,-16,10,5);if(active){ctx.globalAlpha=.8;ctx.fillStyle=flash?"#4da6ff":"#f04444";ctx.fillRect(-12,-20,24,2);ctx.globalAlpha=1;}ctx.shadowBlur=0;
+      // Roof-mounted transverse lightbar: spans the car's width, not its side.
+      const flash=Math.floor(Date.now()/135)%2===0,active=car.responding;
+      ctx.fillStyle="#080d16";ctx.strokeStyle="#8ea4bd";ctx.lineWidth=.8;
+      ctx.beginPath();ctx.roundRect(-3.5,-10.5,7,21,2);ctx.fill();ctx.stroke();
+      ctx.shadowBlur=active?18:2;
+      ctx.shadowColor=active?(flash?"#4da6ff":"#f04444"):"#6c8bab";
+      ctx.fillStyle=active?(flash?"#55baff":"#35151d"):"#344b63";
+      ctx.fillRect(-2.5,-9.5,5,9);
+      ctx.shadowColor=active?(flash?"#f04444":"#4da6ff"):"#6c8bab";
+      ctx.fillStyle=active?(flash?"#35151d":"#55baff"):"#56343d";
+      ctx.fillRect(-2.5,.5,5,9);
+      if(active){
+        ctx.globalAlpha=.32;ctx.fillStyle=flash?"#4da6ff":"#f04444";
+        ctx.fillRect(-5,-12,10,24);ctx.globalAlpha=1;
+      }
+      ctx.shadowBlur=0;
       if(car.responding){ctx.fillStyle="#4da6ff";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("POLICE",0,3);}
       ctx.restore();
     });
