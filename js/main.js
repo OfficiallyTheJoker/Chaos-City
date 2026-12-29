@@ -1422,17 +1422,36 @@
   window.addEventListener("blur", () => { keys.clear(); runTouch = false; });
 
   const zone = document.getElementById("stick-zone"), stick = document.getElementById("stick");
-  function moveStick(e) {
-    const r = zone.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    let x = e.clientX - cx, y = e.clientY - cy; const max = r.width * .34, len = Math.hypot(x, y);
-    if (len > max) { x = x / len * max; y = y / len * max; }
-    joystick.x = x / max; joystick.y = y / max;
-    stick.style.transform = `translate(${x}px,${y}px)`;
+  let stickPointerId=null;
+  function moveStickPoint(clientX,clientY) {
+    const r=zone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const max=Math.max(1,Math.min(r.width,r.height)*.34);
+    let x=clientX-cx,y=clientY-cy;const len=Math.hypot(x,y);
+    if(len>max){x=x/len*max;y=y/len*max;}
+    joystick.x=x/max;joystick.y=y/max;
+    stick.style.transform=`translate(${x}px,${y}px)`;
   }
-  zone.addEventListener("pointerdown", e => { e.preventDefault(); joystick.active = true; joystick.pointer = e.pointerId; zone.setPointerCapture(e.pointerId); moveStick(e); });
-  zone.addEventListener("pointermove", e => { if (joystick.active && e.pointerId === joystick.pointer) moveStick(e); });
-  function releaseStick() { joystick.active = false; joystick.pointer = null; joystick.x = 0; joystick.y = 0; stick.style.transform = "translate(0,0)"; }
-  zone.addEventListener("pointerup", releaseStick); zone.addEventListener("pointercancel", releaseStick);
+  function releaseStick(){
+    stickPointerId=null;joystick.active=false;joystick.pointer=null;
+    joystick.x=0;joystick.y=0;stick.style.transform="translate(0,0)";
+  }
+  zone.addEventListener("pointerdown",e=>{
+    if(stickPointerId!==null)return;
+    e.preventDefault();stickPointerId=e.pointerId;joystick.active=true;joystick.pointer=e.pointerId;
+    moveStickPoint(e.clientX,e.clientY);
+  });
+  window.addEventListener("pointermove",e=>{
+    if(stickPointerId===null||e.pointerId!==stickPointerId)return;
+    e.preventDefault();moveStickPoint(e.clientX,e.clientY);
+  },{passive:false});
+  window.addEventListener("pointerup",e=>{if(e.pointerId===stickPointerId)releaseStick();});
+  window.addEventListener("pointercancel",e=>{if(e.pointerId===stickPointerId)releaseStick();});
+  window.addEventListener("blur",releaseStick);
+  if(!window.PointerEvent){
+    zone.addEventListener("touchstart",e=>{e.preventDefault();const t=e.changedTouches[0];joystick.active=true;moveStickPoint(t.clientX,t.clientY);},{passive:false});
+    window.addEventListener("touchmove",e=>{if(!joystick.active)return;e.preventDefault();const t=e.changedTouches[0];moveStickPoint(t.clientX,t.clientY);},{passive:false});
+    ["touchend","touchcancel"].forEach(type=>window.addEventListener(type,releaseStick));
+  }
 
   renderObjective();
   updateHealthUI();
