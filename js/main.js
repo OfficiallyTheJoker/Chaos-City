@@ -818,6 +818,7 @@
   function updateVehicleButton(){
     const b=document.getElementById("interact-btn");if(b){const nearby=!activeVehicle&&vehicles.some(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58);b.textContent=activeVehicle?"EXIT":nearby?"ENTER":"INTERACT";}
     const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
+    const view=document.getElementById("viewport");if(view)view.classList.toggle("vehicle-mode",!!activeVehicle);
   }
   function togglePause(force) {
     paused = typeof force === "boolean" ? force : !paused;
