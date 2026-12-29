@@ -1604,16 +1604,58 @@
         ctx.strokeStyle="#b9c6d366";ctx.lineWidth=1;
         for(let fin=0;fin<3;fin++){ctx.beginPath();ctx.moveTo(ventX+4+fin*5,ventY+2);ctx.lineTo(ventX+4+fin*5,ventY+8);ctx.stroke();}
       }
-      // Rooftop silhouettes: water tank, vents and antenna mast add a readable skyline.
-      if(b.w>90){
+      // District landmarks: varied roof silhouettes make the skyline readable at a glance.
+      // All structures are decorative and remain inside the existing parcel footprint.
+      if(b.w>72){
         const rx=b.x+b.w*.68,ry=b.y+b.h*.22;
-        ctx.fillStyle="#101722";ctx.fillRect(rx,ry,Math.min(24,b.w*.16),15);
-        ctx.fillStyle="#344252";ctx.fillRect(rx+2,ry+2,Math.min(20,b.w*.13),3);
-        ctx.strokeStyle="#8796a8";ctx.lineWidth=1.4;ctx.beginPath();
-        ctx.moveTo(rx+Math.min(12,b.w*.08),ry);ctx.lineTo(rx+Math.min(12,b.w*.08),ry-17);
-        ctx.moveTo(rx+Math.min(5,b.w*.04),ry-12);ctx.lineTo(rx+Math.min(19,b.w*.12),ry-12);ctx.stroke();
-        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;
-        ctx.fillRect(rx+Math.min(10,b.w*.07),ry-18,4,3);ctx.shadowBlur=0;
+        const scale=Math.min(1,b.w/110);
+        ctx.save();
+        if(b.district==="downtown"){
+          // Stepped penthouse crown and rooftop water tank.
+          ctx.fillStyle="#111521";ctx.fillRect(rx-8*scale,ry-7*scale,30*scale,18*scale);
+          ctx.fillStyle="#3d4657";ctx.fillRect(rx-5*scale,ry-10*scale,24*scale,4*scale);
+          ctx.fillStyle="#202b3b";ctx.fillRect(rx+2*scale,ry-18*scale,13*scale,11*scale);
+          ctx.strokeStyle="#a7b6c7";ctx.lineWidth=1.2;ctx.strokeRect(rx+2*scale,ry-18*scale,13*scale,11*scale);
+          ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;
+          ctx.fillRect(rx+5*scale,ry-16*scale,7*scale,2*scale);ctx.shadowBlur=0;
+        }else if(b.district==="industrial"){
+          // Twin exhaust stacks with heat collars and a broad rooftop duct.
+          ctx.fillStyle="#10151b";ctx.fillRect(rx-10*scale,ry+2*scale,34*scale,8*scale);
+          for(let stack=0;stack<2;stack++){
+            const sx=rx+stack*13*scale;
+            ctx.fillStyle="#303a43";ctx.fillRect(sx,ry-18*scale,7*scale,21*scale);
+            ctx.fillStyle="#77818a";ctx.fillRect(sx-1*scale,ry-18*scale,9*scale,3*scale);
+            ctx.fillStyle="#d3a64c";ctx.fillRect(sx+1*scale,ry-13*scale,5*scale,2*scale);
+          }
+          ctx.strokeStyle="#89949d";ctx.lineWidth=1;ctx.beginPath();
+          ctx.moveTo(rx-12*scale,ry+11*scale);ctx.lineTo(rx+27*scale,ry+11*scale);ctx.stroke();
+        }else if(b.district==="outskirts"){
+          // Small elevated water tower with legs and a corrugated tank cap.
+          ctx.strokeStyle="#9ba69c";ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(rx-5*scale,ry+18*scale);ctx.lineTo(rx-2*scale,ry-2*scale);
+          ctx.lineTo(rx+15*scale,ry-2*scale);ctx.lineTo(rx+19*scale,ry+18*scale);
+          ctx.moveTo(rx+1*scale,ry+8*scale);ctx.lineTo(rx+13*scale,ry+8*scale);ctx.stroke();
+          ctx.fillStyle="#263b36";ctx.fillRect(rx-4*scale,ry-15*scale,22*scale,13*scale);
+          ctx.fillStyle="#71877a";ctx.fillRect(rx-2*scale,ry-18*scale,18*scale,4*scale);
+          ctx.strokeStyle="#b1c0b1";ctx.lineWidth=1;ctx.strokeRect(rx-4*scale,ry-15*scale,22*scale,13*scale);
+        }else{
+          // Carnival marquee crown: twin sign pylons, arch and animated bulb points.
+          ctx.fillStyle="#100b19";ctx.fillRect(rx-12*scale,ry-16*scale,34*scale,18*scale);
+          ctx.strokeStyle=b.neon;ctx.lineWidth=2;ctx.shadowColor=b.neon;ctx.shadowBlur=8;
+          ctx.beginPath();ctx.moveTo(rx-9*scale,ry+2*scale);ctx.lineTo(rx-9*scale,ry-9*scale);
+          ctx.quadraticCurveTo(rx+5*scale,ry-24*scale,rx+19*scale,ry-9*scale);
+          ctx.lineTo(rx+19*scale,ry+2*scale);ctx.stroke();ctx.shadowBlur=0;
+          ctx.fillStyle="#f4d6ff";
+          for(let bulb=0;bulb<5;bulb++){ctx.beginPath();ctx.arc(rx-7*scale+bulb*6*scale,ry-5*scale-Math.sin(bulb/4*Math.PI)*7*scale,1.3*scale,0,Math.PI*2);ctx.fill();}
+        }
+        // Architecture seed adds one secondary landmark per broad roof, not every small shop.
+        if(b.w>108&&b.architecture%2===0){
+          const ax=b.x+b.w*.22,ay=b.y+b.h*.20;
+          ctx.fillStyle="#0a1018";ctx.fillRect(ax,ay,Math.min(28,b.w*.2),8);
+          ctx.fillStyle="#536171";ctx.fillRect(ax+2,ay+2,Math.min(24,b.w*.17),2);
+          ctx.strokeStyle=b.neon+"88";ctx.lineWidth=1;ctx.strokeRect(ax,ay,Math.min(28,b.w*.2),8);
+        }
+        ctx.restore();
       }
       // Premium nightlife frontage: larger glass display bays with detailed, animated stage performers.
       // Performers are adult, fully clothed dancers; the display remains non-explicit.
