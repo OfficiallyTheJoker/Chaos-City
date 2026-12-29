@@ -800,14 +800,22 @@
     return Math.hypot(vertical.x-x,vertical.y-y)<=Math.hypot(horizontal.x-x,horizontal.y-y)?vertical:horizontal;
   }
   function movePoliceCruiser(car,target,speed,dt){
-    if(!car.roadRoute||!car.roadRoute.length||car.roadRouteTargetX!==target.x||car.roadRouteTargetY!==target.y||car.roadRouteTimer<=0){
-      const roadTarget=policeRoadTarget(target.x,target.y);
+    const roadTarget=policeRoadTarget(target.x,target.y);
+    const targetShift=!Number.isFinite(car.roadRouteTargetX)||
+      Math.hypot(roadTarget.x-car.roadRouteTargetX,roadTarget.y-car.roadRouteTargetY)>72;
+    const routeFinished=!car.roadRoute||car.roadRouteIndex>=car.roadRoute.length;
+    car.roadRouteTimer=Math.max(0,(car.roadRouteTimer||0)-dt);
+    // Do not rebuild the route every frame while the player moves. Replan only
+    // after a meaningful target shift, a completed route, or a detected blockage.
+    if(!car.roadRoute||!car.roadRoute.length||
+       ((targetShift||routeFinished||car.roadStuckTime>.35)&&car.roadRouteTimer<=0)){
       car.roadRoute=buildPoliceRoadRoute(car,roadTarget);
-      car.roadRouteIndex=1;car.roadRouteTargetX=target.x;car.roadRouteTargetY=target.y;car.roadRouteTimer=.65;
+      car.roadRouteIndex=1;
+      car.roadRouteTargetX=roadTarget.x;car.roadRouteTargetY=roadTarget.y;
+      car.roadRouteTimer=.55;car.roadStuckTime=0;
     }
-    car.roadRouteTimer-=dt;
-    let waypoint=car.roadRoute[car.roadRouteIndex];
-    while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<10){
+    let waypoint=car.roadRoute?.[car.roadRouteIndex];
+    while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<11){
       car.roadRouteIndex++;waypoint=car.roadRoute[car.roadRouteIndex];
     }
     if(!waypoint)return false;
@@ -817,8 +825,12 @@
     // Hard guard: never let a cruiser leave the road corridor or enter a building.
     const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=23||
       Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=23;
-    if(onRoad&&!buildings.some(b=>circleRect(nx,ny,24,b))){car.x=nx;car.y=ny;return true;}
-    car.roadRouteTimer=0;return false;
+    if(onRoad&&!buildings.some(b=>circleRect(nx,ny,24,b))){
+      car.x=nx;car.y=ny;car.roadStuckTime=0;return true;
+    }
+    car.roadStuckTime=(car.roadStuckTime||0)+dt;
+    if(car.roadStuckTime>.35)car.roadRouteTimer=0;
+    return false;
   }
   function policeClearRunover(car,target){
     const d=Math.hypot(target.x-car.x,target.y-car.y);
