@@ -234,3 +234,9 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 @media(max-width:380px){
   .objective-card{max-width:145px}
 }
+
+.game-over-overlay{z-index:12}
+.game-over-overlay .pause-panel{border-color:#8e303e;box-shadow:0 0 48px #f0444425}
+.game-over-overlay .eyebrow{color:#ff7884}
+.game-over-overlay h1{color:#fff;text-shadow:0 0 18px #f0444444}
+.game-over-overlay .primary-btn{background:#f04444;color:#fff;box-shadow:0 0 18px #f0444444}
