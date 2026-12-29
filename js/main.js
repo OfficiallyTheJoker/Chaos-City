@@ -959,18 +959,36 @@
       beam.addColorStop(0,"#f4d69a18");beam.addColorStop(1,"#f4d69a00");
       ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(p.x+2,p.y-15);ctx.lineTo(p.x-24,p.y+108);ctx.lineTo(p.x+39,p.y+108);ctx.closePath();ctx.fill();
     });
-    const headlights=(v,length,spread,color)=>{
-      const x=v.x,y=v.y,a=v.angle||0;
-      if(x<camera.x-length||y<camera.y-length||x>camera.x+width+length||y>camera.y+height+length)return;
+    // Every car's lamps are drawn in its own local forward axis (+X), then rotated
+    // by the same heading as its body. Background traffic has no angle field, so
+    // derive it from its lane orientation and travel direction instead of defaulting east.
+    const trafficHeading=v=>v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
+    const carLights=(v,bodyLength,bodyHalf,beamLength,beamSpread,headColor,tailColor="#ff4657")=>{
+      const x=v.x,y=v.y,a=Number.isFinite(v.angle)?v.angle:trafficHeading(v);
+      if(x<camera.x-beamLength||y<camera.y-beamLength||x>camera.x+width+beamLength||y>camera.y+height+beamLength)return;
       ctx.save();ctx.translate(x,y);ctx.rotate(a);
-      const g=ctx.createLinearGradient(length*.25,0,length,0);
-      g.addColorStop(0,color+"28");g.addColorStop(.55,color+"10");g.addColorStop(1,color+"00");
-      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(length*.22,-spread*.22);ctx.lineTo(length,-spread);ctx.lineTo(length,spread);ctx.lineTo(length*.22,spread*.22);ctx.closePath();ctx.fill();
-      pool(length*.22,0,18,color,.08);ctx.restore();
+      // Twin headlight cones originate exactly at the two front lamp positions.
+      for(const side of [-1,1]){
+        const sy=side*bodyHalf*.55,sx=bodyLength*.39;
+        const g=ctx.createLinearGradient(sx,sy,bodyLength*.5+beamLength,sy);
+        g.addColorStop(0,headColor+"35");g.addColorStop(.38,headColor+"19");g.addColorStop(1,headColor+"00");
+        ctx.fillStyle=g;ctx.beginPath();
+        ctx.moveTo(sx,sy-2);ctx.lineTo(bodyLength*.5+beamLength,sy-beamSpread);
+        ctx.lineTo(bodyLength*.5+beamLength,sy+beamSpread);ctx.lineTo(sx,sy+2);ctx.closePath();ctx.fill();
+        const lamp=ctx.createRadialGradient(sx,sy,1,sx,sy,15);
+        lamp.addColorStop(0,headColor+"66");lamp.addColorStop(1,headColor+"00");
+        ctx.fillStyle=lamp;ctx.beginPath();ctx.arc(sx,sy,15,0,Math.PI*2);ctx.fill();
+      }
+      // Rear lamps glow behind the vehicle, never on its side or front.
+      const rearX=-bodyLength*.48;
+      const rear=ctx.createRadialGradient(rearX,0,1,rearX,0,20);
+      rear.addColorStop(0,tailColor+"55");rear.addColorStop(1,tailColor+"00");
+      ctx.fillStyle=rear;ctx.beginPath();ctx.ellipse(rearX,0,20,bodyHalf*1.25,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
     };
-    vehicles.forEach(v=>{if(v.health>0)headlights(v,112,34,"#ffe7b2");});
-    policeVehicles.forEach(v=>{headlights(v,96,30,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444");});
-    cityTraffic.forEach(v=>headlights(v,72,22,"#f7e2b5"));
+    vehicles.forEach(v=>{if(v.health>0)carLights(v,v.style==="sport"?48:v.style==="muscle"?50:v.style==="hatch"?40:44,v.style==="hatch"?11:13,112,27,"#ffe7b2");});
+    policeVehicles.forEach(v=>carLights(v,50,12,96,24,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444"));
+    cityTraffic.forEach(v=>carLights(v,32,8,72,18,"#f7e2b5"));
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height+100)return;
       const pulse=.88+.12*Math.sin(now*1.35+b.id*.7);
@@ -1422,8 +1440,12 @@
     ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(2,4,17,9,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#101722";ctx.fillRect(-16,-8,32,16);ctx.fillStyle=v.color;ctx.fillRect(-14,-7,28,14);
     ctx.fillStyle="#17212c";ctx.fillRect(-5,-6,12,12);ctx.fillStyle="#9ed8e8aa";ctx.fillRect(-3,-5,8,10);
-    ctx.fillStyle="#f8e7b5";ctx.shadowColor="#f8e7b5";ctx.shadowBlur=5;ctx.fillRect(11,-6,3,4);ctx.fillRect(11,2,3,4);
-    ctx.fillStyle="#fa5964";ctx.shadowColor="#fa5964";ctx.fillRect(-14,-6,2,4);ctx.fillRect(-14,2,2,4);ctx.restore();
+    // Lamp housings sit at the nose and tail in local car coordinates;
+    // the parent rotation keeps them aligned through every traffic turn.
+    ctx.fillStyle="#fff0c8";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=7;
+    ctx.fillRect(13,-5.5,2.5,4);ctx.fillRect(13,1.5,2.5,4);
+    ctx.fillStyle="#ff4657";ctx.shadowColor="#ff263e";ctx.shadowBlur=5;
+    ctx.fillRect(-15,-5.5,2.5,4);ctx.fillRect(-15,1.5,2.5,4);ctx.shadowBlur=0;ctx.restore();
   }
   function drawPedestrians(){
     pedestrians.forEach(p=>{
