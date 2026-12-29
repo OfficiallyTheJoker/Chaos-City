@@ -1326,6 +1326,68 @@
         ctx.fillStyle=lit?b.neon:"#637080";ctx.globalAlpha=lit?.7:.22;
         ctx.fillRect(b.x+6,wy+2,2,5);ctx.fillRect(b.x+b.w-8,wy+2,2,5);ctx.globalAlpha=1;
       }
+      // Multi-level 2.5D facade: visible floor bands, inset windows and projecting balconies.
+      // All details remain visual-only and sit outside the building's collision footprint.
+      const floors=b.type==="tower"?4:b.type==="glass"?3:b.type==="industrial"?2:2;
+      const facadeY=b.y+b.h-3;
+      for(let floor=0;floor<floors;floor++){
+        const fy=facadeY-floor*(Math.min(13,b.h*.13));
+        const bandW=Math.max(0,b.w-20);
+        ctx.fillStyle="#050910";ctx.fillRect(b.x+10,fy,bandW,2);
+        ctx.fillStyle="#aab8c522";ctx.fillRect(b.x+10,fy+2,bandW,1);
+        const windowCount=Math.max(2,Math.floor((b.w-30)/30));
+        for(let wi=0;wi<windowCount;wi++){
+          const wx=b.x+16+wi*((b.w-34)/windowCount);
+          const lit=seeded(b.id*83+floor*17+wi)>.32;
+          const ww=Math.min(13,(b.w-38)/windowCount-3);
+          ctx.fillStyle="#050a12";ctx.fillRect(wx,fy-8,ww,8);
+          ctx.fillStyle=lit?b.neon+"cc":"#66708055";
+          ctx.globalAlpha=lit?.78:.32;ctx.fillRect(wx+2,fy-6,Math.max(2,ww-4),4);ctx.globalAlpha=1;
+          ctx.fillStyle="#d7e3ed44";ctx.fillRect(wx,fy-8,ww,1);
+        }
+      }
+      // Cantilevered balconies with railings and under-deck shadows.
+      if(b.w>78){
+        const balconyCount=b.w>155?3:2;
+        for(let bi=0;bi<balconyCount;bi++){
+          const bw=Math.min(34,(b.w-28)/balconyCount-5);
+          const bx=b.x+14+bi*((b.w-28)/balconyCount),by=b.y+b.h+depthY+2;
+          ctx.fillStyle="#020308aa";ctx.fillRect(bx+3,by+5,bw,5);
+          ctx.fillStyle="#202a37";ctx.fillRect(bx,by,bw,4);
+          ctx.fillStyle="#81909e";ctx.fillRect(bx,by-5,2,7);ctx.fillRect(bx+bw-2,by-5,2,7);
+          ctx.strokeStyle="#aebdca";ctx.lineWidth=1.2;ctx.beginPath();
+          ctx.moveTo(bx,by-4);ctx.lineTo(bx+bw,by-4);
+          for(let rail=1;rail<5;rail++){const rx=bx+bw*rail/5;ctx.moveTo(rx,by-4);ctx.lineTo(rx,by+1);}
+          ctx.stroke();
+          ctx.strokeStyle=b.neon+"88";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx+2,by+2);ctx.lineTo(bx+bw-2,by+2);ctx.stroke();
+        }
+      }
+      // Industrial fire escape: stacked landings, ladder rails and cross rungs.
+      if(b.type==="industrial"||b.type==="tower"){
+        const fx=b.x+b.w-13,top=b.y+b.h*.34,bottom=b.y+b.h+depthY+4;
+        ctx.strokeStyle="#101923";ctx.lineWidth=4;ctx.beginPath();
+        ctx.moveTo(fx-5,top);ctx.lineTo(fx-5,bottom);ctx.moveTo(fx+5,top);ctx.lineTo(fx+5,bottom);ctx.stroke();
+        ctx.strokeStyle="#a9b6c2";ctx.lineWidth=1.2;ctx.beginPath();
+        ctx.moveTo(fx-5,top);ctx.lineTo(fx-5,bottom);ctx.moveTo(fx+5,top);ctx.lineTo(fx+5,bottom);
+        for(let rung=top+5;rung<bottom;rung+=7){ctx.moveTo(fx-5,rung);ctx.lineTo(fx+5,rung);}
+        ctx.stroke();
+        for(let landing=0;landing<2;landing++){
+          const ly=top+(bottom-top)*(landing+.5)/2;
+          ctx.fillStyle="#263442";ctx.fillRect(fx-13,ly,26,3);
+          ctx.strokeStyle="#aab8c5";ctx.lineWidth=1;ctx.strokeRect(fx-13,ly-4,26,7);
+        }
+      }
+      // Rooftop silhouettes: water tank, vents and antenna mast add a readable skyline.
+      if(b.w>90){
+        const rx=b.x+b.w*.68,ry=b.y+b.h*.22;
+        ctx.fillStyle="#101722";ctx.fillRect(rx,ry,Math.min(24,b.w*.16),15);
+        ctx.fillStyle="#344252";ctx.fillRect(rx+2,ry+2,Math.min(20,b.w*.13),3);
+        ctx.strokeStyle="#8796a8";ctx.lineWidth=1.4;ctx.beginPath();
+        ctx.moveTo(rx+Math.min(12,b.w*.08),ry);ctx.lineTo(rx+Math.min(12,b.w*.08),ry-17);
+        ctx.moveTo(rx+Math.min(5,b.w*.04),ry-12);ctx.lineTo(rx+Math.min(19,b.w*.12),ry-12);ctx.stroke();
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;
+        ctx.fillRect(rx+Math.min(10,b.w*.07),ry-18,4,3);ctx.shadowBlur=0;
+      }
       // Premium nightlife frontage: larger glass display bays with detailed, animated stage performers.
       // Performers are adult, fully clothed dancers; the display remains non-explicit.
       if(b.type==="stripClub"){
