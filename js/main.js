@@ -95,6 +95,7 @@
     {x:850,y:500},{x:1500,y:700},{x:2100,y:500},{x:800,y:1300},
     {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600}
   ];
+  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
   hostileAnchors.forEach((anchor,i)=>{
     const role=hostileTypes[i%hostileTypes.length];
     const radius=role.type==="bruiser"||role.type==="enforcer"?15:12;
@@ -345,7 +346,6 @@
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
   // Grid-based A*: every waypoint is walkable and diagonal steps cannot cut corners.
-  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
   function findGroundPath(from,to,r=15){
     const cell=ENEMY_NAV_CELL,cols=Math.floor((WORLD.w-2*r)/cell)+1,rows=Math.floor((WORLD.h-2*r)/cell)+1,total=cols*rows;
     const px=i=>r+(i%cols)*cell,py=i=>r+Math.floor(i/cols)*cell;
