@@ -91,6 +91,13 @@ assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-4\.2\*dt,4\.2\*d
 assert.match(cruiserMovement, /const pace=turn>1\.15\?\.34:turn>\.68\?\.56:turn>\.3\?\.8:1/, "Cruisers must brake for sharper turns");
 assert.match(cruiserMovement, /circleRect\(nx,ny,24,b\)/, "Cruiser movement must retain building collision guard");
 console.log("PASS cruiser steering, corner braking, and road/building guards");
+assert.match(main, /const hostileAnchors=\[([\s\S]*?)\];/);
+const hostileBlock=main.match(/const hostileAnchors=\[([\s\S]*?)\];/)?.[1]||"";
+assert.ok((hostileBlock.match(/\{x:/g)||[]).length>=12,"Hostile patrol anchors must provide increased city coverage");
+assert.match(main, /const steps=Math\.max\(1,Math\.ceil\(distance\/6\)\)/,"Enemy movement must use short collision-checked substeps");
+assert.match(main, /progress<Math\.min\(step\*\.35,2\)/,"Enemy navigation must detect blocked or stalled movement");
+assert.match(main, /if\(e\.stuckTime>\.45\)\{setEnemyNavigation\(e,player\.x,player\.y\)/,"Chasing enemies must re-path toward the live target when blocked");
+console.log("PASS expanded hostile patrol coverage and wall-stall recovery");
 
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
