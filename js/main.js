@@ -52,6 +52,7 @@
   ];
   const vehicleShots=[];
   let activeVehicle=null;
+  let interiorGarage=null;
   let nextVehicleId=20;
   const carCatalog=[{name:"CITY SEDAN",style:"sedan",color:"#477f91",price:650,health:110},{name:"NIGHT MUSCLE",style:"muscle",color:"#9b3f54",price:1400,health:135},{name:"VIPER SPORT",style:"sport",color:"#7a5bb2",price:2400,health:105},{name:"STREET HATCH",style:"hatch",color:"#8a7b45",price:900,health:115}];
   let vehicleFireCooldown=0;
@@ -333,6 +334,7 @@
   safehouse=nearestOpenGround(260,260,player.r);
   garage=nearestOpenGround(2100,500,player.r);
   const homeGarage=nearestOpenGround(390,260,player.r);
+  const publicGarages=buildings.filter(b=>b.label==="GARAGE");
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
   const contractSpots = [
@@ -605,6 +607,19 @@
   function drawTerritories(){
     territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
   }
+  function drawGarageInterior(){
+    ctx.fillStyle="#090b12";ctx.fillRect(0,0,width,height);
+    const pad=Math.min(34,width*.06),x=pad,y=pad,w=width-pad*2,h=height-pad*2;
+    ctx.fillStyle="#171d29";ctx.fillRect(x,y,w,h);
+    ctx.fillStyle="#252d3b";ctx.fillRect(x,y,w,22);ctx.fillRect(x,y+h-22,w,22);ctx.fillRect(x,y,22,h);ctx.fillRect(x+w-22,y,22,h);
+    ctx.strokeStyle="#e6b94b55";ctx.lineWidth=2;ctx.setLineDash([18,12]);
+    for(let i=1;i<=3;i++){const bx=x+w*i/4;ctx.beginPath();ctx.moveTo(bx,y+35);ctx.lineTo(bx,y+h-35);ctx.stroke();}ctx.setLineDash([]);
+    ctx.fillStyle="#e6b94b";ctx.font="900 18px Inter";ctx.textAlign="center";ctx.fillText("CHAOS CITY MOTOR WORKS",width/2,y+54);
+    ctx.fillStyle="#aeb8ca";ctx.font="12px Inter";ctx.fillText("DEALERSHIP · SERVICE · VEHICLE STORAGE",width/2,y+75);
+    const slots=[.2,.4,.6,.8];slots.forEach((p,i)=>{const sx=x+w*p,sy=y+h*.53;ctx.strokeStyle="#39d35388";ctx.lineWidth=2;ctx.strokeRect(sx-38,sy-28,76,72);ctx.fillStyle="#39d353";ctx.font="10px Inter";ctx.fillText("BAY "+(i+1),sx,sy+62);});
+    ctx.fillStyle="#e8edf5";ctx.font="bold 13px Inter";ctx.fillText("PRESS E / INTERACT TO OPEN THE DEALERSHIP",width/2,height-34);
+    ctx.fillStyle="#b45aff";ctx.font="11px Inter";ctx.fillText("PRESS E AGAIN TO EXIT",width/2,height-16);
+  }
   function drawHomeGarageMarker(){
     ctx.save();ctx.translate(homeGarage.x,homeGarage.y);
     ctx.strokeStyle="#b45aff";ctx.fillStyle="#b45aff";ctx.shadowColor="#b45aff";ctx.shadowBlur=14;ctx.lineWidth=2;
@@ -664,7 +679,7 @@
     });
   }
   function update(dt) {
-    if (paused||progressionPanelOpen) return;
+    if (paused||progressionPanelOpen||interiorGarage) return;
     updateCityLife(dt);
     updateWorldSystems(dt);
     updateCombat(dt);
@@ -698,6 +713,7 @@
   }
 
   function drawWorld() {
+    if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
     ctx.save(); ctx.translate(-camera.x, -camera.y);
     // Asphalt, sidewalks, curb seams and detailed lane markings.
@@ -1062,7 +1078,7 @@
 
   function frame(time) {
     const dt = Math.min((time - last) / 1000 || 0, .04); last = time;
-    update(dt); drawWorld(); drawMiniMap(); requestAnimationFrame(frame);
+    update(dt); drawWorld(); if(!interiorGarage)drawMiniMap(); requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
@@ -1128,6 +1144,9 @@
   }
   function interact() {
     if(progressionPanelOpen){closeProgressionPanel();return;}
+    if(interiorGarage){openProgressionPanel("garage");return;}
+    const nearbyGarage=publicGarages.map(b=>({b,d:Math.hypot(player.x-clamp(player.x,b.x,b.x+b.w),player.y-clamp(player.y,b.y,b.y+b.h))})).filter(v=>v.d<58).sort((a,b)=>a.d-b.d)[0];
+    if(nearbyGarage){interiorGarage=nearbyGarage.b;activeVehicle=null;player.moving=false;showToast("ENTERED "+nearbyGarage.b.label+" · DEALERSHIP INTERIOR");return;}
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
     if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
     if(Math.hypot(player.x-garage.x,player.y-garage.y)<92){openProgressionPanel("garage");return;}
