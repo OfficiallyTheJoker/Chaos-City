@@ -87,13 +87,39 @@
     poly(c,[[6,-8],[12,-12],[11,-4],[8,-2]],"#e5e0d8","#fff",.6);
     poly(c,[[6,8],[12,12],[11,4],[8,2]],"#e5e0d8","#fff",.6);
     rr(c,8,-4,5,8,2,"#101521","#8b7aa1",.5);
-    const playerRear=Math.sin(p.direction)<-.28;
+    const playerAngle=Number.isFinite(p.direction)?p.direction:0;
+    const playerSide=Math.abs(Math.cos(playerAngle))>Math.abs(Math.sin(playerAngle));
+    const playerRear=!playerSide&&Math.sin(playerAngle)<-.28;
     if(playerRear){
       c.fillStyle="#05060a";c.beginPath();c.ellipse(13,0,9,11,0,0,TAU);c.fill();
       c.fillStyle="#15131c";c.beginPath();c.ellipse(13,1,7.2,8.8,0,0,TAU);c.fill();
       c.fillStyle="#05060a";c.strokeStyle="#8b6b9d";c.lineWidth=.8;c.beginPath();c.ellipse(11,-1,5,12,-.12,0,TAU);c.fill();c.stroke();
       poly(c,[[8,-7],[9,-12],[14,-14],[18,-11],[18,-5],[13,-4]],"#08090e","#4d3b5e",.9);
       c.strokeStyle="#ffffff44";c.lineWidth=.8;c.beginPath();c.moveTo(10,-11);c.quadraticCurveTo(14,-14,17,-10);c.stroke();
+    }else if(playerSide){
+      // Horizontal travel uses a true one-eye side profile instead of rotating the front mask.
+      c.fillStyle="#05060a";c.beginPath();c.ellipse(14,0,8.7,10,0,0,TAU);c.fill();
+      poly(c,[[10,-7],[15,-9],[20,-6],[22,-1],[20,5],[15,8],[10,5]],"#eee5d5","#9d8b79",.9);
+      c.fillStyle="#17131b";c.beginPath();c.ellipse(16,-3.2,2.5,1.8,-.12,0,TAU);c.fill();
+      glow(c,"#39d353",5);c.fillStyle="#baffc5";c.fillRect(16.4,-3.5,1.4,1.1);c.shadowBlur=0;
+      poly(c,[[18,-1],[23,1],[21,3],[18,3]],"#b99c88","#e8d5c3",.4);
+      c.strokeStyle="#4b1825";c.lineWidth=1.3;c.beginPath();c.moveTo(16,5);c.quadraticCurveTo(19,7,21,4);c.stroke();
+      c.fillStyle="#f2d17a";c.fillRect(18,4,1.2,1.2);c.fillRect(20,3.8,1.1,1.2);
+      c.fillStyle="#05060a";c.strokeStyle="#8b6b9d";c.lineWidth=.8;
+      c.beginPath();c.ellipse(12,-7,5,12,-.12,0,TAU);c.fill();c.stroke();
+      poly(c,[[8,-8],[9,-14],[14,-16],[18,-13],[18,-7],[13,-5]],"#08090e","#4d3b5e",.9);
+      c.strokeStyle="#ffffff55";c.lineWidth=.7;c.beginPath();c.moveTo(10,-12);c.quadraticCurveTo(14,-15,17,-11);c.stroke();
+      // Cane and coat identity remain visible in profile; the swing still animates in world-facing space.
+      if(p.caneSwing>0){
+        const progress=1-p.caneSwing/.34,eased=progress*progress*(3-2*progress);
+        const sweep=-1.18+eased*2.36,hx=8,hy=9,reach=39;
+        const tx=hx+Math.cos(sweep)*reach,ty=hy+Math.sin(sweep)*reach;
+        c.save();c.globalAlpha=(1-progress)*.48;c.strokeStyle="#d7b5ff";c.lineWidth=5;c.lineCap="round";c.shadowColor="#a45cff";c.shadowBlur=13;
+        c.beginPath();c.arc(2,5,35,sweep-.52,sweep+.52);c.stroke();
+        c.globalAlpha=1;c.strokeStyle="#7040a0";c.lineWidth=5.2;c.shadowColor="#d9b76b";c.shadowBlur=10;
+        c.beginPath();c.moveTo(hx,hy);c.lineTo(tx,ty);c.stroke();
+        c.strokeStyle="#f4d17a";c.lineWidth=2.1;c.shadowBlur=5;c.beginPath();c.moveTo(hx,hy);c.lineTo(tx,ty);c.stroke();c.restore();
+      }
     }else{
     // Original Ringmaster of Chaos identity: pale grin, gold teeth and black top hat.
     c.fillStyle="#d8b77c";glow(c,"#d6a64e",4);
@@ -198,11 +224,25 @@
     poly(c,[[6,-5],[10,-8],[16,-5],[18,0],[15,6],[9,7],[6,3]],look.base,look.trim,.8);
     poly(c,[[8,-4],[14,-4],[16,-1],[9,-1]],look.armor,"#8b93a3",.4);
     c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
-    const enemyRear=Math.sin(e.facing)<-.28;
+    const enemyAngle=Number.isFinite(e.facing)?e.facing:0;
+    const enemySide=Math.abs(Math.cos(enemyAngle))>Math.abs(Math.sin(enemyAngle));
+    const enemyRear=!enemySide&&Math.sin(enemyAngle)<-.28;
     if(enemyRear){
       c.fillStyle="#080a10";c.beginPath();c.ellipse(11,0,8.2,8,0,0,TAU);c.fill();
       c.fillStyle="#252b39";c.beginPath();c.ellipse(11,-3.5,5.5,3.2,0,0,TAU);c.fill();
       c.fillStyle="#05050a";c.strokeStyle=look.trim;c.lineWidth=.75;c.beginPath();c.ellipse(12,-7,10,3.1,-.08,0,TAU);c.fill();c.stroke();
+      poly(c,[[7,-8],[8,-15],[11,-19],[17,-18],[19,-8]],"#090910","#594267",.8);
+      c.strokeStyle=look.trim;c.lineWidth=1;c.beginPath();c.moveTo(8,-10);c.lineTo(18,-10);c.stroke();
+    }else if(enemySide){
+      // Side-on hostile mask: single visor eye and a forward-projecting profile ridge.
+      c.fillStyle="#080a10";c.beginPath();c.ellipse(12,0,7.8,7.2,-.12,0,TAU);c.fill();
+      poly(c,[[10,-5],[15,-6],[19,-3],[20,1],[17,5],[12,5],[9,1]],"#d8d0c2","#5a4550",.7);
+      poly(c,[[13,-4],[17,-4],[18,-2],[14,-1]],"#130e18",look.trim,.45);
+      glow(c,look.trim,4);c.fillStyle=look.trim;c.fillRect(15,-3.4,1.5,1.1);c.shadowBlur=0;
+      poly(c,[[18,-1],[22,1],[20,3],[17,2]],"#b99c88","#f4e7d4",.35);
+      c.strokeStyle="#421624";c.lineWidth=1.1;c.beginPath();c.moveTo(14,4);c.quadraticCurveTo(17,6,19,3);c.stroke();
+      c.fillStyle="#05050a";c.strokeStyle=look.trim;c.lineWidth=.75;
+      c.beginPath();c.ellipse(12,-7,10,3.1,-.08,0,TAU);c.fill();c.stroke();
       poly(c,[[7,-8],[8,-15],[11,-19],[17,-18],[19,-8]],"#090910","#594267",.8);
       c.strokeStyle=look.trim;c.lineWidth=1;c.beginPath();c.moveTo(8,-10);c.lineTo(18,-10);c.stroke();
     }else{
