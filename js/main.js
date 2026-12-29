@@ -96,17 +96,7 @@
     {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600}
   ];
   const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
-  hostileAnchors.forEach((anchor,i)=>{
-    const role=hostileTypes[i%hostileTypes.length];
-    const radius=role.type==="bruiser"||role.type==="enforcer"?15:12;
-    const center=nearestOpenGround(anchor.x,anchor.y,radius);
-    const route=buildPatrolLoop(center,radius);
-    enemies.push({
-      ...role,x:center.x,y:center.y,r:radius,
-      maxHealth:role.health,route,index:0,state:"patrol",facing:0,alert:0,
-      attackCooldown:0,hitFlash:0,id:5+i,homeX:center.x,homeY:center.y,respawnAt:0,
-      navPath:[],navIndex:0,navTimer:0,stuckTime:0,lastNavX:center.x,lastNavY:center.y
-    });
+
   });
   const healthFill=document.getElementById("health-fill");
   const healthValue=document.getElementById("health-value");
@@ -279,6 +269,19 @@
 
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Spawn reinforcement patrols only after shared geometry helpers (including clamp) are initialized.
+  hostileAnchors.forEach((anchor,i)=>{
+    const role=hostileTypes[i%hostileTypes.length];
+    const radius=role.type==="bruiser"||role.type==="enforcer"?15:12;
+    const center=nearestOpenGround(anchor.x,anchor.y,radius);
+    const route=buildPatrolLoop(center,radius);
+    enemies.push({
+      ...role,x:center.x,y:center.y,r:radius,
+      maxHealth:role.health,route,index:0,state:"patrol",facing:0,alert:0,
+      attackCooldown:0,hitFlash:0,id:5+i,homeX:center.x,homeY:center.y,respawnAt:0,
+      navPath:[],navIndex:0,navTimer:0,stuckTime:0,lastNavX:center.x,lastNavY:center.y
+    });
+
   const rand = (a, b) => a + Math.random() * (b - a);
   const seeded = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
