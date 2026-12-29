@@ -122,4 +122,4 @@ The game is published through GitHub Pages from `main`. Static checks cover Java
 - Rescaled player and hostile character artwork to a consistent on-foot scale relative to cars and street geometry.
 - Prevented combat abilities and flag-gun firing while the progression panel or garage interior is active.
 - Added flag-gun firing and impact sound effects and updated the desktop control hint.
-- Static checks cover JavaScript parsing, HTML element references, CSS structure, and asset references. Real-device FPS, touch behavior, and visual QA still require browser testing.
+- Static checks cover JavaScript parsing, HTML element references, CSS structure, and asset references. A mocked browser smoke test successfully booted the game and rendered 240 consecutive frames, including a saved Flag Gun load, firing, projectile update, and save write. Real-device FPS, touch behavior, and visual QA still require browser testing.
