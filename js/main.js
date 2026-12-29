@@ -40,6 +40,7 @@
     {id:"carnival",gang:"LAUGHING SKULLS",color:"#f04444",x:1200,y:900,w:1200,h:900,control:84}
   ];
   let wantedLevel=0,policeHeat=0,lastCrimeReportAt=0,policeUnits=[],policeVehicles=[],encounter=null,nextEncounterAt=0;
+  let wantedState="pursuit",lostSightTimer=0,lastKnownPlayer={x:260,y:260};
   let tournament={active:false,checkpoint:0,startedAt:0,route:[],best:0};
   let worldEventMessage="NO ACTIVE STREET EVENT";
   // Alpha 0.3 vehicle system: persistent world cars, arcade handling and mounted weapons.
@@ -113,8 +114,8 @@
     cop.health=Math.max(0,cop.health-amount);cop.hitFlash=.16;
     cop.responding=true;
     if(wantedLevel===0){wantedLevel=1;showToast("OFFICER ASSAULT — POLICE RESPONSE");}
-    policeHeat=0;lastCrimeReportAt=Date.now();
-    policeUnits.forEach(officer=>{if(officer.health>0)officer.responding=true;});policeVehicles.forEach(car=>car.responding=true);
+    policeHeat=0;lostSightTimer=0;wantedState="pursuit";lastKnownPlayer={x:player.x,y:player.y};lastCrimeReportAt=Date.now();
+    policeUnits.forEach(officer=>{if(officer.health>0){officer.responding=true;officer.lastKnownX=player.x;officer.lastKnownY=player.y;}});policeVehicles.forEach(car=>{car.responding=true;car.lastKnownX=player.x;car.lastKnownY=player.y;});
     worldEventMessage="POLICE ASSAULT · OFFICERS RESPONDING";
     if(cop.health<=0){showToast("ARMORED OFFICER DOWN");}
   }
@@ -668,14 +669,32 @@
     if(wantedLevel===0){wantedLevel=1;showToast("CRIME WITNESSED — POLICE ARE RESPONDING");}
     else if(now-lastCrimeReportAt>5000)wantedLevel=Math.min(5,wantedLevel+1);
     lastCrimeReportAt=now;
-    policeHeat=0;
-    policeUnits.forEach(cop=>{if(cop.health>0)cop.responding=true;});
-    policeVehicles.forEach(car=>car.responding=true);
+    policeHeat=0;lostSightTimer=0;wantedState="pursuit";lastKnownPlayer={x:player.x,y:player.y};
+    policeUnits.forEach(cop=>{if(cop.health>0){cop.responding=true;cop.lastKnownX=player.x;cop.lastKnownY=player.y;}});
+    policeVehicles.forEach(car=>{car.responding=true;car.lastKnownX=player.x;car.lastKnownY=player.y;});
     worldEventMessage="POLICE RESPONSE · "+reason;
     return true;
   }
   function makePoliceFootRoute(x,y){
     return [[x+58,y+58],[x+58,y-58],[x-58,y-58],[x-58,y+58]].map(([px,py])=>nearestOpenGround(clamp(px,24,WORLD.w-24),clamp(py,24,WORLD.h-24),13));
+  }
+  const wantedCooldownSeconds=[0,30,45,60,75,90];
+  function policeCanSeePlayer(){
+    const foot=policeUnits.some(cop=>{if(cop.health<=0||!cop.responding)return false;const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy);const facing=Number.isFinite(cop.facing)?cop.facing:Math.atan2(dy,dx);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-facing),Math.cos(Math.atan2(dy,dx)-facing));return d<285&&Math.abs(diff)<.78&&lineOfSight(cop.x,cop.y,player.x,player.y);});
+    const cruiser=policeVehicles.some(car=>{if(!car.responding)return false;const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-car.angle),Math.cos(Math.atan2(dy,dx)-car.angle));return d<430&&Math.abs(diff)<.92&&lineOfSight(car.x,car.y,player.x,player.y);});
+    return foot||cruiser;
+  }
+  function beginPoliceSearch(){
+    wantedState="search";policeHeat=0;lostSightTimer=0;lastKnownPlayer={x:player.x,y:player.y};
+    policeUnits.forEach(cop=>{if(cop.responding&&cop.health>0){cop.searchCenterX=lastKnownPlayer.x;cop.searchCenterY=lastKnownPlayer.y;cop.route=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);cop.routeIndex=0;}});
+    policeVehicles.forEach(car=>{if(car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=0;}});
+    showToast("POLICE LOST VISUAL — SEARCHING LAST KNOWN AREA");
+  }
+  function endPoliceSearch(){
+    wantedLevel=0;policeHeat=0;lostSightTimer=0;wantedState="pursuit";
+    policeUnits.forEach(cop=>{cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;});
+    policeVehicles.forEach(car=>{car.responding=false;delete car.searchRoute;});
+    showToast("POLICE CALLED OFF THE SEARCH — WANTED LEVEL CLEARED");
   }
   function updateWorldSystems(dt){
     // Patrol officers are present in the city, but remain neutral until they witness a crime.
@@ -691,29 +710,37 @@
       policeVehicles.push({x:917,y:1200,angle:Math.PI,vertical:false,dir:1,lane:-17,speed:68,responding:false,attack:0});
     }
     if(wantedLevel>0){
-      const nearbyOfficer=policeUnits.some(cop=>cop.health>0&&cop.responding&&Math.hypot(player.x-cop.x,player.y-cop.y)<440);
-      const nearbyCruiser=policeVehicles.some(car=>car.responding&&Math.hypot(player.x-car.x,player.y-car.y)<520);
-      if(nearbyOfficer||nearbyCruiser){policeHeat=0;}
-      else{
-        policeHeat+=dt;
-        if(policeHeat>=35){
-          wantedLevel=0;policeHeat=0;policeUnits.forEach(cop=>cop.responding=false);policeVehicles.forEach(car=>car.responding=false);
-          showToast("YOU LOST THE POLICE · WANTED LEVEL CLEARED");
-        }
+      const visual=policeCanSeePlayer();
+      if(visual){
+        if(wantedState==="search"){wantedState="pursuit";policeHeat=0;lostSightTimer=0;showToast("POLICE REACQUIRED YOUR POSITION — PURSUIT RESUMED");}
+        lastKnownPlayer={x:player.x,y:player.y};
+        policeUnits.forEach(cop=>{if(cop.responding){cop.lastKnownX=player.x;cop.lastKnownY=player.y;}});
+        policeVehicles.forEach(car=>{if(car.responding){car.lastKnownX=player.x;car.lastKnownY=player.y;}});
+      }else if(wantedState==="pursuit"){
+        lostSightTimer+=dt;if(lostSightTimer>=1.35)beginPoliceSearch();
+      }else{
+        policeHeat+=dt;if(policeHeat>=wantedCooldownSeconds[wantedLevel])endPoliceSearch();
       }
-      if(policeUnits.filter(cop=>cop.responding).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
-        const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);
-        policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:true});
+      if(wantedState==="pursuit"&&policeUnits.filter(cop=>cop.responding&&cop.health>0).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
+        const p=nearestOpenGround(clamp(lastKnownPlayer.x+rand(-280,280),30,WORLD.w-30),clamp(lastKnownPlayer.y+rand(-280,280),30,WORLD.h-30),18);
+        policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(player.y-p.y,player.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y});
       }
     }
     policeUnits=policeUnits.filter(cop=>cop.health>0&&(!cop.responding||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
     policeVehicles.forEach(car=>{
       if(wantedLevel>0&&car.responding){
-        const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy)||1;
-        car.angle=Math.atan2(dy,dx);const speed=activeVehicle?190:142;
-        if(d>38){car.x=clamp(car.x+dx/d*speed*dt,20,WORLD.w-20);car.y=clamp(car.y+dy/d*speed*dt,20,WORLD.h-20);}
-        car.attack=Math.max(0,car.attack-dt);
-        if(d<48&&car.attack<=0){car.attack=1.5;if(activeVehicle)damageVehicle(activeVehicle,10);else damagePlayer(7);}
+        if(wantedState==="pursuit"){
+          const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy)||1;
+          car.angle=Math.atan2(dy,dx);const speed=activeVehicle?190:142;
+          if(d>38){car.x=clamp(car.x+dx/d*speed*dt,20,WORLD.w-20);car.y=clamp(car.y+dy/d*speed*dt,20,WORLD.h-20);}
+          car.attack=Math.max(0,car.attack-dt);
+          if(d<48&&car.attack<=0){car.attack=1.5;if(activeVehicle)damageVehicle(activeVehicle,10);else damagePlayer(7);}
+        }else{
+          const route=car.searchRoute||makePoliceFootRoute(car.searchCenterX??lastKnownPlayer.x,car.searchCenterY??lastKnownPlayer.y);
+          car.searchRoute=route;const target=route[car.searchRouteIndex||0]||route[0],dx=target.x-car.x,dy=target.y-car.y,d=Math.hypot(dx,dy)||1;
+          car.angle=Math.atan2(dy,dx);if(d<14)car.searchRouteIndex=((car.searchRouteIndex||0)+1)%route.length;
+          else{car.x=clamp(car.x+dx/d*78*dt,20,WORLD.w-20);car.y=clamp(car.y+dy/d*78*dt,20,WORLD.h-20);}
+        }
       }else{
         const limit=car.vertical?WORLD.h:WORLD.w;
         car[car.vertical?"y":"x"]+=car.dir*car.speed*dt;
@@ -724,15 +751,19 @@
     });
     policeUnits.forEach(cop=>{
       if(!cop.responding){
-        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}}
+        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}}
         return;
       }
       if(!wantedLevel)return;
-      const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
-      if(d>24){
-        const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;
-        if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}
+      if(wantedState==="search"){
+        const route=cop.route||makePoliceFootRoute(cop.searchCenterX??lastKnownPlayer.x,cop.searchCenterY??lastKnownPlayer.y),target=route[cop.routeIndex||0],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;
+        if(d<9)cop.routeIndex=((cop.routeIndex||0)+1)%route.length;
+        else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*43*dt,ny=cop.y+dy/d*43*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
+        return;
       }
+      const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
+      cop.facing=Math.atan2(dy,dx);
+      if(d>24){const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}
       cop.attack=Math.max(0,cop.attack-dt);
       if(d<34&&cop.attack<=0){cop.attack=1.2;if(activeVehicle)damageVehicle(activeVehicle,7);else damagePlayer(5);}
     });
@@ -745,7 +776,7 @@
       else if(activeVehicle&&Math.hypot(player.x-p.x,player.y-p.y)<48)advanceTournament();
       if(tournament.active&&elapsed>180000){tournament.active=false;worldEventMessage="NIGHT RUN FAILED";showToast("RACE FAILED — TIME LIMIT EXCEEDED");}
     }
-    const status=document.getElementById("world-event-status");if(status)status.textContent=(wantedLevel?"WANTED "+wantedLevel+"/5 · "+(policeHeat>0?"EVADING "+Math.floor(policeHeat)+"/35s · ":""):"")+worldEventMessage;
+    const status=document.getElementById("world-event-status");if(status)status.textContent=(wantedLevel?"WANTED "+wantedLevel+"/5 · "+(wantedState==="search"?"SEARCH "+Math.floor(policeHeat)+"/"+wantedCooldownSeconds[wantedLevel]+"s · ":"PURSUIT · "):"")+worldEventMessage;
   }
   function drawTerritories(){
     territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
