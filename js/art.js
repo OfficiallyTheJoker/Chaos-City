@@ -58,27 +58,42 @@
     c.fillStyle="#f0cb70";c.beginPath();c.arc(-2,0,1,0,TAU);c.fill();
     poly(c,[[-8,-5],[-12,-2],[-11,4],[-7,6]],"#171c28","#7e8da2",.6);
     c.fillStyle="#39d353";c.fillRect(-10,-2,2,3);
-    // Split high collar and neck.
-    poly(c,[[6,-8],[12,-12],[11,-4],[8,-2]],"#d9dce5","#fff",.6);
-    poly(c,[[6,8],[12,12],[11,4],[8,2]],"#d9dce5","#fff",.6);
-    rr(c,8,-4,5,8,2,"#191827","#8b7aa1",.5);
-    // Mask: plated face, cheek guards and central seam.
-    c.fillStyle="#090b12";c.beginPath();c.ellipse(14,0,7.5,8,0,0,TAU);c.fill();
-    poly(c,[[8,-5],[13,-9],[20,-6],[22,0],[19,7],[13,8],[8,4]],"#29263b","#c4a5e2",1);
-    poly(c,[[9,-4],[14,-6],[18,-4],[16,-1],[10,-1]],"#3b3650","#8e7ba8",.5);
-    poly(c,[[9,4],[14,6],[18,4],[16,1],[10,1]],"#24283b","#8e7ba8",.5);
-    // Twin swept jester points with articulated bands and bells.
-    poly(c,[[13,-6],[16,-12],[24,-18],[23,-8],[19,-3]],"#2aa84d","#b5ffc0",.9);
-    poly(c,[[13,6],[16,12],[24,18],[23,8],[19,3]],"#7827b4","#e3c5ff",.9);
-    c.strokeStyle="#e8e2f0";c.lineWidth=.8;
-    c.beginPath();c.moveTo(17,-10);c.lineTo(20,-12);c.moveTo(17,10);c.lineTo(20,12);c.stroke();
-    c.fillStyle="#f1d78a";glow(c,"#f1d78a",6);
-    c.beginPath();c.arc(24,-18,2,0,TAU);c.arc(24,18,2,0,TAU);c.fill();c.shadowBlur=0;
-    // Asymmetric glowing eyes, mask rivets and chest wildcard.
-    glow(c,"#39d353",7);poly(c,[[14,-3],[19,-3],[18,-1],[14,-1]],"#39d353");c.shadowBlur=0;
-    glow(c,"#d7b5ff",7);poly(c,[[14,1],[18,1],[19,3],[14,3]],"#d7b5ff");c.shadowBlur=0;
-    c.fillStyle="#d8d2e3";c.beginPath();c.arc(19,0,1,0,TAU);c.fill();
+    // High white collar, navy shirt and gold neck detail.
+    poly(c,[[6,-8],[12,-12],[11,-4],[8,-2]],"#e5e0d8","#fff",.6);
+    poly(c,[[6,8],[12,12],[11,4],[8,2]],"#e5e0d8","#fff",.6);
+    rr(c,8,-4,5,8,2,"#101521","#8b7aa1",.5);
+    // Original Ringmaster of Chaos identity: pale grin, gold teeth and black top hat.
+    c.fillStyle="#d8b77c";glow(c,"#d6a64e",4);
+    for(let k=0;k<5;k++){c.beginPath();c.arc(8+k*1.5,-7+(k%2)*2,1.15,0,TAU);c.fill();}
+    c.shadowBlur=0;
+    c.fillStyle="#090a10";c.beginPath();c.ellipse(13,0,8.5,9.5,0,0,TAU);c.fill();
+    poly(c,[[8,-6],[13,-9],[20,-6],[22,0],[19,7],[13,8],[8,4]],"#eee5d5","#9d8b79",1);
+    // Dark eye sockets and mischievous gold-lit eyes.
+    poly(c,[[12,-4],[16,-5],[18,-2],[14,-1]],"#17131b","#806b72",.5);
+    poly(c,[[12,3],[16,4],[18,2],[14,1]],"#17131b","#806b72",.5);
+    glow(c,"#39d353",5);c.fillStyle="#baffc5";c.fillRect(15,-3,2,1.5);c.shadowBlur=0;
+    glow(c,"#d7b5ff",5);c.fillStyle="#f0dcff";c.fillRect(15,2,2,1.5);c.shadowBlur=0;
+    // Wide black brim and curved crown; remains aligned with facing direction.
+    c.fillStyle="#05060a";c.strokeStyle="#8b6b9d";c.lineWidth=.8;
+    c.beginPath();c.ellipse(11,-1,5,12,-.12,0,TAU);c.fill();c.stroke();
+    poly(c,[[8,-7],[9,-12],[14,-14],[18,-11],[18,-5],[13,-4]],"#08090e","#4d3b5e",.9);
+    c.strokeStyle="#b88b55";c.lineWidth=.8;c.beginPath();c.moveTo(9,-8);c.quadraticCurveTo(13,-10,17,-7);c.stroke();
+    // Broad theatrical grin with individually visible brass teeth.
+    poly(c,[[17,-3],[21,-2],[22,1],[20,5],[16,5],[14,2]],"#4b1825","#1b1018",.7);
+    c.fillStyle="#f2d17a";c.strokeStyle="#8e6335";c.lineWidth=.35;
+    for(let k=0;k<4;k++)c.fillRect(16+k*1.25,-1+(k%2)*.1,1,2.1);
+    c.fillStyle="#8f2639";c.fillRect(16,2,4.5,.7);
+    // Black coat tails, purple/green piping and brass cane carried at the side.
+    poly(c,[[-6,-7],[-13,-12],[-15,-4],[-19,1],[-15,8],[-17,17],[-8,12]],"#101016","#a05bd4",.8);
+    poly(c,[[-5,2],[-12,7],[-14,15],[-7,12],[-1,7]],"#11151b","#39d353",.7);
+    c.strokeStyle="#8e49cb";c.lineWidth=2.2;c.beginPath();c.moveTo(-10,11);c.lineTo(-22,23);c.stroke();
+    c.strokeStyle="#d9b76b";c.lineWidth=1;c.beginPath();c.moveTo(-22,23);c.lineTo(-24,25);c.stroke();
+    c.fillStyle="#17131f";c.beginPath();c.arc(-9,10,3.2,0,TAU);c.fill();
+    c.strokeStyle="#d0a85e";c.lineWidth=.7;c.beginPath();c.arc(-9,10,3.2,0,TAU);c.stroke();
+    // Chest wildcard and gold belt buckle.
     poly(c,[[-1,-3],[2,0],[-1,3],[-4,0]],"#f6f1ff","#39d353",.8);
+    rr(c,-5,7,7,3,1,"#c99a37","#f4d17a",.5);
+    c.fillStyle="#17131c";c.fillRect(-3,8,3,1);
     c.globalAlpha=pulse;c.strokeStyle="#fff";c.lineWidth=.7;c.strokeRect(-15,-2,3,4);c.globalAlpha=1;
     c.restore();
     c.restore();
