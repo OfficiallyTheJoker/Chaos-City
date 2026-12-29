@@ -84,20 +84,6 @@
     state:"patrol",facing:0,speed:68,alert:0,attackCooldown:0,hitFlash:0,id:i,
     homeX:route[0].x,homeY:route[0].y,respawnAt:0
   }));
-  // Faction reinforcements add distinct combat roles across the four districts.
-  const hostileTypes=[
-    {type:"enforcer",health:105,speed:54,chaseSpeed:88,damage:15,detect:175,color:"#e6b94b"},
-    {type:"runner",health:42,speed:104,chaseSpeed:154,damage:7,detect:205,color:"#39d353"},
-    {type:"scout",health:58,speed:82,chaseSpeed:118,damage:9,detect:275,color:"#42d6c5"},
-    {type:"bruiser",health:145,speed:43,chaseSpeed:78,damage:19,detect:155,color:"#f04444"}
-  ];
-  const hostileAnchors=[
-    {x:850,y:500},{x:1500,y:700},{x:2100,y:500},{x:800,y:1300},
-    {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600}
-  ];
-  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
-
-  });
   const healthFill=document.getElementById("health-fill");
   const healthValue=document.getElementById("health-value");
   const threatEl=document.getElementById("threat-level");
@@ -269,7 +255,18 @@
 
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  // Spawn reinforcement patrols only after shared geometry helpers (including clamp) are initialized.
+  // Faction reinforcements: initialize only after clamp and navigation helpers exist.
+  const hostileTypes=[
+    {type:"enforcer",health:105,speed:54,chaseSpeed:88,damage:15,detect:175,color:"#e6b94b"},
+    {type:"runner",health:42,speed:104,chaseSpeed:154,damage:7,detect:205,color:"#39d353"},
+    {type:"scout",health:58,speed:82,chaseSpeed:118,damage:9,detect:275,color:"#42d6c5"},
+    {type:"bruiser",health:145,speed:43,chaseSpeed:78,damage:19,detect:155,color:"#f04444"}
+  ];
+  const hostileAnchors=[
+    {x:850,y:500},{x:1500,y:700},{x:2100,y:500},{x:800,y:1300},
+    {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600}
+  ];
+  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
   hostileAnchors.forEach((anchor,i)=>{
     const role=hostileTypes[i%hostileTypes.length];
     const radius=role.type==="bruiser"||role.type==="enforcer"?15:12;
@@ -281,6 +278,7 @@
       attackCooldown:0,hitFlash:0,id:5+i,homeX:center.x,homeY:center.y,respawnAt:0,
       navPath:[],navIndex:0,navTimer:0,stuckTime:0,lastNavX:center.x,lastNavY:center.y
     });
+  });
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const seeded = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
