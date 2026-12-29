@@ -85,6 +85,12 @@ assert.match(main, /function followPoliceNavigation\(cop,dt,speed\)/, "Police pu
 assert.match(main, /const maxTurn=5\.2\*dt/);
 assert.match(main, /cop\.walking=followPoliceNavigation\(cop,dt,activeVehicle\?150:105\)/);
 console.log("PASS police pursuit steering and corner-turn smoothing");
+const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
+assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
+assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-4\.2\*dt,4\.2\*dt\)/, "Cruiser steering must be rate limited");
+assert.match(cruiserMovement, /const pace=turn>1\.15\?\.34:turn>\.68\?\.56:turn>\.3\?\.8:1/, "Cruisers must brake for sharper turns");
+assert.match(cruiserMovement, /circleRect\(nx,ny,24,b\)/, "Cruiser movement must retain building collision guard");
+console.log("PASS cruiser steering, corner braking, and road/building guards");
 
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
