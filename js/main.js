@@ -1103,7 +1103,9 @@
     mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
     if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,3.2,0,Math.PI*2);mctx.fill();}
     if(!flagGunFound){mctx.fillStyle="#ff4fa3";mctx.beginPath();mctx.arc(flagGunDrop.x*sx,flagGunDrop.y*sy,3.2,0,Math.PI*2);mctx.fill();}
-    mctx.fillStyle="#39d353";mctx.fillRect(safehouse.x*sx-4,safehouse.y*sy-4,8,8);mctx.fillStyle="#e6b94b";mctx.fillRect(garage.x*sx-4,garage.y*sy-4,8,8);mctx.fillStyle="#b45aff";mctx.fillRect(homeGarage.x*sx-4,homeGarage.y*sy-4,8,8);
+    mctx.fillStyle="#39d353";mctx.fillRect(safehouse.x*sx-3,safehouse.y*sy-3,6,6);
+    publicGarages.forEach(b=>{mctx.fillStyle="#e6b94b";mctx.fillRect((b.x+b.w/2)*sx-3,(b.y+b.h/2)*sy-3,6,6);});
+    mctx.fillStyle="#b45aff";mctx.fillRect(homeGarage.x*sx-3,homeGarage.y*sy-3,6,6);
     if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
     else if(!activeContract){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
