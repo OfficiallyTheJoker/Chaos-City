@@ -53,6 +53,12 @@ assert.match(main, /p\.facing=Math\.atan2\(dy,dx\)/);
 assert.match(main, /cop\.walking=followEnemyNavigation\(cop,dt,/);
 assert.match(main, /e\.facing=angleToPlayer/);
 assert.match(main, /cop\.facing=Math\.atan2\(target\.y-cop\.y,target\.x-cop\.x\)/);
+assert.match(main, /drawPoliceFootActor\(cop\)/);
+assert.match(main, /drawEnemyFootActor\(e\)/);
+assert.match(main, /player\.y\+\(player\.r\|\|ACTOR_RADIUS\)/);
+assert.match(main, /queue\.sort\(\(a,b\)=>a\.depth-b\.depth\)/);
+assert.doesNotMatch(main, /Hide the on-foot character while seated; the occupied car is the player sprite\.\s*if\(!activeVehicle/);
+console.log("PASS unified ground-anchor depth sorting for player, civilians, police and hostiles");
 console.log("PASS movement-facing and police/hostile navigation invariants");
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
