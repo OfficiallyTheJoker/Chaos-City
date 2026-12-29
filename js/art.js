@@ -191,8 +191,12 @@
     c.fillStyle=look.visor;glow(c,look.trim,6);c.fillRect(11,-2,6,2);c.shadowBlur=0;
     // Evil Ringmaster identity: porcelain grin mask, mismatched eyes and a black top hat.
     // The face stays aligned to the enemy's facing direction, just like the player art.
+    // Raised rear skull and top plane establish the same elevated camera angle as the player.
+    c.fillStyle="#080a10";c.beginPath();c.ellipse(11,0,7.8,7.2,-.12,0,TAU);c.fill();
+    c.globalAlpha=.42;c.fillStyle="#d9e0eb";c.beginPath();c.ellipse(10,-4.2,4.8,2.1,-.18,0,TAU);c.fill();c.globalAlpha=1;
     poly(c,[[9,-4],[15,-5],[19,-2],[19,3],[16,6],[10,5],[8,1]],"#d8d0c2","#5a4550",.7);
-    poly(c,[[11,-3],[14,-4],[15,-2],[12,-1]],"#130e18",look.trim,.45);
+    // Mask brow is foreshortened; the near eye is larger and the far eye partly occluded.
+    poly(c,[[10,-3.8],[14,-4.5],[15,-2.4],[11.5,-1.5]],"#130e18",look.trim,.45);
     poly(c,[[16,-3],[18,-2],[18,0],[16,-1]],"#160e18","#b78cff",.4);
     glow(c,look.trim,4);c.fillStyle=look.trim;c.fillRect(13,-3,1.4,1);c.shadowBlur=0;
     poly(c,[[10,1],[18,1],[18,4],[15,6],[11,5]],"#421624","#160b12",.5);
@@ -287,14 +291,22 @@
     }
     // Shaded head edge separates the face from the coat in depth.
     c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-13,5.8,6.4,0,0,TAU);c.fill();
-    // Face is a readable focal point: cheek planes, brow, asymmetric glowing eyes and toothy grin.
-    c.fillStyle=skin;c.beginPath();c.ellipse(0,-15,5.5,6.2,0,0,TAU);c.fill();
-    c.fillStyle="#aa8d7b";c.globalAlpha=.35;c.beginPath();c.arc(-3,-14,1.4,0,TAU);c.arc(3,-14,1.4,0,TAU);c.fill();c.globalAlpha=1;
-    c.fillStyle="#17131b";c.fillRect(-3.4,-17,2.4,1.7);c.fillRect(1,-17,2.4,1.7);
-    glow(c,"#39d353",5);c.fillStyle="#c7ffd0";c.fillRect(-2.5,-16.8,1.2,1);c.shadowBlur=0;
-    glow(c,"#d7b5ff",5);c.fillStyle="#f0dcff";c.fillRect(1.7,-16.8,1.2,1);c.shadowBlur=0;
-    poly(c,[[-3,-12],[3,-12],[3,-9],[0,-8],[-3,-9]],"#4b1825","#1b1018",.5);
-    c.fillStyle="#f2d17a";for(let i=0;i<4;i++)c.fillRect(-2.5+i*1.3,-11,1.05,1.5);
+    // Overhead 3/4 head: rear cranium, brow ridge, one nearer eye and a forward cheek plane.
+    c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15.5,6.2,8.2,0,0,TAU);c.fill();
+    const face=c.createLinearGradient(-5,-21,5,-9);
+    face.addColorStop(0,"#fff1df");face.addColorStop(.42,skin);face.addColorStop(1,"#8d7569");
+    c.fillStyle=face;c.beginPath();c.ellipse(0,-16.2,5.2,7.2,0,0,TAU);c.fill();
+    // Top-plane highlight and far-side shadow make the head read as a volume viewed from above.
+    c.globalAlpha=.38;c.fillStyle="#fff8e9";c.beginPath();c.ellipse(-1.1,-20.2,3.4,2.1,-.12,0,TAU);c.fill();
+    c.globalAlpha=.34;c.fillStyle="#392b34";c.beginPath();c.ellipse(3.2,-14.3,1.9,4.1,.12,0,TAU);c.fill();c.globalAlpha=1;
+    c.strokeStyle="#33232a";c.lineWidth=1.5;c.beginPath();c.moveTo(-4.3,-18.4);c.quadraticCurveTo(-1,-20,2.2,-18.4);c.stroke();
+    c.fillStyle="#17131b";c.fillRect(-2.6,-18.1,2.2,1.5);c.fillRect(1.3,-17.7,1.5,1.2);
+    glow(c,"#39d353",5);c.fillStyle="#c7ffd0";c.fillRect(-1.9,-17.9,1.1,.9);c.shadowBlur=0;
+    glow(c,"#d7b5ff",4);c.fillStyle="#f0dcff";c.fillRect(1.6,-17.6,.8,.8);c.shadowBlur=0;
+    // Nose bridge and grin sit on the forward-facing plane, not a flat portrait mask.
+    poly(c,[[-.7,-16],[1.5,-14.7],[.2,-13.3],[-1,-14.2]],"#b99c88","#e8d5c3",.35);
+    poly(c,[[-3,-12.8],[2.7,-12.4],[2.5,-9.9],[-.2,-9.2],[-3,-10.1]],"#421824","#1b1018",.55);
+    c.fillStyle="#f2d17a";for(let i=0;i<4;i++)c.fillRect(-2.4+i*1.15,-11.7+(i%2)*.15,.9,1.35);
     // Broad brim and crown; police use a peaked service hat with a visible badge.
     c.fillStyle=police?"#101c31":"#07070d";c.strokeStyle=trim;c.lineWidth=1;
     c.beginPath();c.ellipse(0,-20,8.8,2.7,0,0,TAU);c.fill();c.stroke();
