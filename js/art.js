@@ -45,6 +45,11 @@
     poly(c,[[-9,-7],[-6,-11],[6,-11],[10,-6],[10,6],[6,11],[-6,11],[-10,6]],"#111522","#d2d5df",.9);
     poly(c,[[-8,-8],[-1,-9],[1,0],[-1,9],[-8,8],[-10,4],[-10,-4]],"#7024b4","#c79aff",.6);
     poly(c,[[1,-9],[6,-8],[10,-4],[10,4],[6,8],[1,9],[3,0]],"#238d43","#a6ffb2",.6);
+    // Fine specular edges separate the coat plates from the torso at a glance.
+    c.save();c.globalAlpha=.62;c.strokeStyle="#f5f8ff";c.lineWidth=.75;
+    c.beginPath();c.moveTo(-6,-10);c.lineTo(5,-10);c.lineTo(9,-6);c.moveTo(3,-8);c.lineTo(7,-5);
+    c.stroke();c.globalAlpha=.4;c.strokeStyle="#02050c";c.lineWidth=1.5;
+    c.beginPath();c.moveTo(-7,7);c.lineTo(-2,9);c.moveTo(3,9);c.lineTo(7,7);c.stroke();c.restore();
     rr(c,-5,-2,10,4,1,"#171923","#8790a2",.5);
     // Shoulder plates and bracers.
     poly(c,[[-7,-10],[-3,-14],[3,-13],[5,-9],[0,-7]],"#252b3b","#a7b0c2",.7);
@@ -77,6 +82,7 @@
     c.fillStyle="#05060a";c.strokeStyle="#8b6b9d";c.lineWidth=.8;
     c.beginPath();c.ellipse(11,-1,5,12,-.12,0,TAU);c.fill();c.stroke();
     poly(c,[[8,-7],[9,-12],[14,-14],[18,-11],[18,-5],[13,-4]],"#08090e","#4d3b5e",.9);
+    c.strokeStyle="#ffffff55";c.lineWidth=.7;c.beginPath();c.moveTo(10,-11);c.quadraticCurveTo(14,-14,17,-10);c.stroke();
     c.strokeStyle="#b88b55";c.lineWidth=.8;c.beginPath();c.moveTo(9,-8);c.quadraticCurveTo(13,-10,17,-7);c.stroke();
     // Broad theatrical grin with individually visible brass teeth.
     poly(c,[[17,-3],[21,-2],[22,1],[20,5],[16,5],[14,2]],"#4b1825","#1b1018",.7);
