@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09090d">
   <meta name="description" content="CHAOS CITY: THE LAST LAUGH — a neon-noir open-city action game by OfficiallyTheJoker.">
   <title>CHAOS CITY: THE LAST LAUGH</title>
-  <link rel="stylesheet" href="style.css?v=20261228-stage3vehicles1">
+  <link rel="stylesheet" href="style.css?v=20261228-stage3tuned1">
 </head>
 <body>
   <main id="game-shell">
@@ -36,6 +36,11 @@
         </div>
       </div>
       <div class="toast" id="toast" role="status">WELCOME TO CHAOS CITY</div>
+      <div id="vehicle-hud" class="vehicle-hud hidden" aria-live="polite">
+        <div class="vehicle-hud-top"><span>VEHICLE HULL</span><strong id="vehicle-hull-value">100 / 100</strong></div>
+        <div class="vehicle-hull-track"><i id="vehicle-hull-fill"></i></div>
+        <div class="vehicle-hud-speed" id="vehicle-speed">0 KM/H</div>
+      </div>
       <button id="special-btn" class="special-btn" type="button" style="display:none" aria-label="Deploy Chattering Teeth">DROP TEETH [G]</button>
       <div id="pause-overlay" class="pause-overlay hidden">
         <div class="pause-panel">
@@ -72,7 +77,7 @@
       <div class="save-state" id="save-state"><i></i> LOCAL SAVE READY</div>
     </footer>
   </main>
-  <script src="js/art.js?v=20261228-stage3vehicles1"></script>
-  <script src="js/main.js?v=20261228-stage3vehicles1"></script>
+  <script src="js/art.js?v=20261228-stage3tuned1"></script>
+  <script src="js/main.js?v=20261228-stage3tuned1"></script>
 </body>
 </html>
