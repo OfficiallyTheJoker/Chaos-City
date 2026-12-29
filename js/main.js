@@ -900,17 +900,50 @@
     });
     policeUnits.forEach(cop=>{
       if(cop.health<=0)return;
+      const stride=Math.sin(performance.now()/115+(cop.x+cop.y)*.025)*1.7;
+      const hit=cop.hitFlash>0;
       ctx.save();ctx.translate(cop.x,cop.y);
-      ctx.fillStyle="#06101b";ctx.beginPath();ctx.ellipse(0,5,15,7,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=cop.hitFlash>0?"#f5f7ff":"#243a58";ctx.strokeStyle="#91a8c5";ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.roundRect(-9,-12,18,21,4);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#526b8b";ctx.fillRect(-8,-9,16,8);
-      ctx.fillStyle="#b8c7d9";ctx.beginPath();ctx.arc(0,-15,6,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#17263c";ctx.fillRect(-7,-21,14,4);
-      ctx.shadowBlur=12;ctx.shadowColor="#4da6ff";ctx.fillStyle="#4da6ff";ctx.fillRect(-8,-14,5,3);
-      ctx.shadowColor="#f04444";ctx.fillStyle="#f04444";ctx.fillRect(3,-14,5,3);ctx.shadowBlur=0;
-      if(cop.health<cop.maxHealth){ctx.fillStyle="#151b27";ctx.fillRect(-17,-29,34,5);ctx.fillStyle="#4da6ff";ctx.fillRect(-17,-29,34*(cop.health/cop.maxHealth),5);}
+      ctx.rotate((Number.isFinite(cop.facing)?cop.facing:0)+Math.PI/2);
+      // Grounding shadow and articulated uniformed silhouette.
+      const shadow=ctx.createRadialGradient(0,6,1,0,6,14);
+      shadow.addColorStop(0,"#02050bd9");shadow.addColorStop(1,"#02050b00");
+      ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(0,6,13,7,0,0,Math.PI*2);ctx.fill();
+      ctx.lineCap="round";ctx.lineJoin="round";
+      // Dark uniform trousers, moving lower legs and polished duty boots.
+      ctx.fillStyle="#111d30";ctx.beginPath();ctx.roundRect(-6,-1,12,10,3);ctx.fill();
+      ctx.strokeStyle="#182941";ctx.lineWidth=3.4;
+      ctx.beginPath();ctx.moveTo(-3,5);ctx.lineTo(-3+stride,11);ctx.moveTo(3,5);ctx.lineTo(3-stride,11);ctx.stroke();
+      ctx.strokeStyle="#080e18";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(-3+stride,11);ctx.lineTo(-5+stride,12);ctx.moveTo(3-stride,11);ctx.lineTo(5-stride,12);ctx.stroke();
+      // Arms, sleeves and hands are separate from the torso.
+      ctx.strokeStyle=hit?"#f5f7ff":"#263e5e";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(-7-stride*.45,-2);ctx.moveTo(5,-8);ctx.lineTo(7+stride*.45,-2);ctx.stroke();
+      ctx.fillStyle="#c58e6a";ctx.beginPath();ctx.arc(-7-stride*.45,-1,1.7,0,Math.PI*2);ctx.arc(7+stride*.45,-1,1.7,0,Math.PI*2);ctx.fill();
+      // Torso: navy patrol shirt, shoulder seams, vest panels and duty belt.
+      ctx.fillStyle=hit?"#f5f7ff":"#203957";ctx.strokeStyle="#8ca4c3";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(-5,-12);ctx.lineTo(-8,-9);ctx.lineTo(-7,-2);ctx.lineTo(7,-2);ctx.lineTo(8,-9);ctx.lineTo(5,-12);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle="#101d30";ctx.fillRect(-6,-4,12,2.5);
+      ctx.fillStyle="#c7a65a";ctx.fillRect(-1.2,-4.5,2.4,3);
+      ctx.fillStyle="#111a29";ctx.fillRect(-7,-10,3,5);ctx.fillRect(4,-10,3,5);
+      // Chest badge and radio make the role readable at gameplay scale.
+      ctx.fillStyle="#e8c66b";ctx.beginPath();ctx.moveTo(-3,-10);ctx.lineTo(-1.2,-11.5);ctx.lineTo(.6,-10);ctx.lineTo(.1,-7.8);ctx.lineTo(-2.5,-7.8);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#080f1a";ctx.fillRect(4,-11,2,4);
+      ctx.fillStyle="#8db5d9";ctx.fillRect(4.4,-12,1.2,1);
+      // Neck, ears and face.
+      ctx.fillStyle="#c58e6a";ctx.fillRect(-2,-15,4,3);
+      ctx.beginPath();ctx.arc(-5,-17,1.8,0,Math.PI*2);ctx.arc(5,-17,1.8,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=hit?"#fff":"#d7a27c";ctx.beginPath();ctx.arc(0,-18,5.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#30251f";ctx.fillRect(-2.8,-19,1.2,1);ctx.fillRect(1.6,-19,1.2,1);
+      ctx.fillStyle="#6b3e31";ctx.fillRect(-1,-16,2,1);
+      // Distinct patrol cap with visor, crown and small gold shield.
+      ctx.fillStyle="#10213a";ctx.beginPath();ctx.roundRect(-6,-24,12,5,2);ctx.fill();
+      ctx.fillStyle="#263f61";ctx.beginPath();ctx.ellipse(0,-22.5,6.5,2.1,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#e8c66b";ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(1.5,-21.8);ctx.lineTo(0,-20.7);ctx.lineTo(-1.5,-21.8);ctx.closePath();ctx.fill();
       ctx.restore();
+      if(cop.health<cop.maxHealth){
+        ctx.fillStyle="#151b27";ctx.fillRect(cop.x-17,cop.y-32,34,5);
+        ctx.fillStyle="#4da6ff";ctx.fillRect(cop.x-17,cop.y-32,34*(cop.health/cop.maxHealth),5);
+      }
     });
   }
   function updateCityLife(dt){
