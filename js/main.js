@@ -546,10 +546,15 @@
       policeVehicles.push({x:917,y:1200,angle:Math.PI,vertical:false,dir:1,lane:-17,speed:68,responding:false,attack:0});
     }
     if(wantedLevel>0){
-      policeHeat+=dt;
-      if(policeHeat>35&&!policeUnits.some(cop=>Math.hypot(player.x-cop.x,player.y-cop.y)<560)){
-        wantedLevel=0;policeHeat=0;policeUnits.forEach(cop=>cop.responding=false);policeVehicles.forEach(car=>car.responding=false);
-        showToast("POLICE SEARCH CALLED OFF");
+      const nearbyOfficer=policeUnits.some(cop=>cop.health>0&&cop.responding&&Math.hypot(player.x-cop.x,player.y-cop.y)<440);
+      const nearbyCruiser=policeVehicles.some(car=>car.responding&&Math.hypot(player.x-car.x,player.y-car.y)<520);
+      if(nearbyOfficer||nearbyCruiser){policeHeat=0;}
+      else{
+        policeHeat+=dt;
+        if(policeHeat>=35){
+          wantedLevel=0;policeHeat=0;policeUnits.forEach(cop=>cop.responding=false);policeVehicles.forEach(car=>car.responding=false);
+          showToast("YOU LOST THE POLICE · WANTED LEVEL CLEARED");
+        }
       }
       if(policeUnits.filter(cop=>cop.responding).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
         const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);
@@ -595,7 +600,7 @@
       else if(activeVehicle&&Math.hypot(player.x-p.x,player.y-p.y)<48)advanceTournament();
       if(tournament.active&&elapsed>180000){tournament.active=false;worldEventMessage="NIGHT RUN FAILED";showToast("RACE FAILED — TIME LIMIT EXCEEDED");}
     }
-    const status=document.getElementById("world-event-status");if(status)status.textContent=(wantedLevel?"WANTED "+wantedLevel+"/5 · ":"")+worldEventMessage;
+    const status=document.getElementById("world-event-status");if(status)status.textContent=(wantedLevel?"WANTED "+wantedLevel+"/5 · "+(policeHeat>0?"EVADING "+Math.floor(policeHeat)+"/35s · ":""):"")+worldEventMessage;
   }
   function drawTerritories(){
     territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
@@ -1161,6 +1166,14 @@
     ]:progressionPanelMode==="garage"?[["vehicle","Performance tuning","Improve acceleration and top speed for every car.",[500,950,1500]]]:[];
     const list=document.getElementById("progression-options");list.replaceChildren();
     rows.forEach(([kind,name,desc,costs])=>{const level=equipment[kind],row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=name+" · LV "+level+"/3";detail.textContent=desc;button.textContent=level>=3?"MAXED":"UPGRADE · $"+costs[level];button.disabled=level>=3||credits<costs[level];button.addEventListener("click",()=>buyUpgrade(kind));info.append(title,detail);row.append(info,button);list.append(row);});
+    if(progressionPanelMode==="safehouse"&&wantedLevel>0){
+      const bounty=wantedLevel*500,row=document.createElement("div");row.className="upgrade-row";
+      const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");
+      title.textContent="CLEAR WANTED LEVEL · "+wantedLevel+"/5";detail.textContent="Pay the police bounty to clear your record immediately. Current bounty: $"+bounty+".";
+      button.textContent="PAY BOUNTY · $"+bounty;button.disabled=credits<bounty;
+      button.addEventListener("click",()=>{if(credits<bounty){showToast("NOT ENOUGH CREDITS FOR BOUNTY");return;}credits-=bounty;wantedLevel=0;policeHeat=0;policeUnits.forEach(cop=>cop.responding=false);policeVehicles.forEach(car=>car.responding=false);saveGame();renderProgressionPanel();renderContractHUD();showToast("BOUNTY PAID · POLICE RECORD CLEARED");});
+      info.append(title,detail);row.append(info,button);list.append(row);
+    }
     if(progressionPanelMode==="homegarage"){const owned=vehicles.filter(v=>v.owned);const note=document.createElement("p");note.className="progression-foot";note.textContent="PERSONAL FLEET · "+owned.length+" OWNED VEHICLE(S). Drive an unowned car into this bay and press INTERACT to store it.";list.append(note);owned.forEach(v=>{const row=document.createElement("div");row.className="upgrade-row";const label=document.createElement("strong");label.textContent=(v.name||v.style.toUpperCase())+" · "+Math.ceil(v.health)+" HULL";row.append(label);list.append(row);});}if(progressionPanelMode==="garage"){carCatalog.forEach(car=>{const row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=car.name;detail.textContent="New "+car.style+" · "+car.health+" hull";button.textContent="BUY · $"+car.price;button.disabled=credits<car.price;button.addEventListener("click",()=>buyCar(car));info.append(title,detail);row.append(info,button);list.append(row);});const repair=document.createElement("button");repair.className="garage-repair";repair.textContent="REPAIR ALL VEHICLES · $"+Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);repair.disabled=credits<vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2||vehicles.every(v=>v.health>=v.maxHealth);repair.addEventListener("click",()=>{const cost=Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);if(credits<cost)return;credits-=cost;vehicles.forEach(v=>v.health=v.maxHealth);saveGame();renderProgressionPanel();showToast("GARAGE SERVICE COMPLETE — FLEET RESTORED");});list.append(repair);}
   }
   function buyCar(car){
