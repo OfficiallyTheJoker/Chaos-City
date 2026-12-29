@@ -137,9 +137,13 @@
         e.burnNextAt=performance.now()+500;damageEnemy(e,5);
       }
       const dist=Math.hypot(player.x-e.x,player.y-e.y);
-      if(dist<245){e.state="chase";e.alert=4.5;}
+      const angleToPlayer=Math.atan2(player.y-e.y,player.x-e.x);
+      const angleDiff=Math.atan2(Math.sin(angleToPlayer-e.facing),Math.cos(angleToPlayer-e.facing));
+      const seesPlayer=dist<190&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y);
+      if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
       else if(e.state==="chase"||e.state==="attack"){
-        e.alert-=dt;if(e.alert<=0)e.state="search";
+        e.alert-=dt;
+        if(e.alert<=0){e.state="search";e.searchX=e.lastSeenX??player.x;e.searchY=e.lastSeenY??player.y;e.alert=3.5;}
       }
       if(e.state==="patrol"){
         const p=e.route[e.index],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
@@ -149,6 +153,8 @@
         if(dist>30){e.facing=Math.atan2(player.y-e.y,player.x-e.x);moveEnemy(e,Math.cos(e.facing)*112*dt,Math.sin(e.facing)*112*dt);e.state="chase";}
         else{e.state="attack";if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
       }else if(e.state==="search"){
+        const sx=(e.searchX??e.x)-e.x,sy=(e.searchY??e.y)-e.y,sd=Math.hypot(sx,sy);
+        if(sd>12){e.facing=Math.atan2(sy,sx);moveEnemy(e,sx/sd*e.speed*.8*dt,sy/sd*e.speed*.8*dt);}
         e.alert-=dt;if(e.alert<=0)e.state="patrol";
       }
     });
@@ -163,6 +169,11 @@
   function drawCombat(ctx){
     enemies.forEach(e=>{
       if(e.health<=0)return;
+      if(e.state==="patrol"||e.state==="search"){
+        ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);
+        ctx.fillStyle=e.state==="search"?"#e6b94b12":"#f0444410";
+        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,190,-.82,.82);ctx.closePath();ctx.fill();ctx.restore();
+      }
       if(window.ChaosArt) window.ChaosArt.drawEnemy(ctx,e,performance.now());
       if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
         ctx.fillStyle="#1b1118";ctx.fillRect(e.x-17,e.y-29,34,4);
@@ -248,6 +259,19 @@
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
   const packageDrop = nearestOpenGround(1500, 900, player.r);
+  // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
+  const contractSpots = [
+    nearestOpenGround(900, 600, 18),
+    nearestOpenGround(1800, 900, 18),
+    nearestOpenGround(600, 1500, 18)
+  ];
+  const contracts = [
+    {id:"ghost-data",name:"GHOST IN THE GRID",brief:"Recover the encrypted data cache.",action:"RECOVER DATA",x:contractSpots[0].x,y:contractSpots[0].y,reward:250,xp:100},
+    {id:"blackout",name:"LIGHTS OUT",brief:"Disable the district relay.",action:"DISABLE RELAY",x:contractSpots[1].x,y:contractSpots[1].y,reward:400,xp:150},
+    {id:"clean-sweep",name:"CLEAN SWEEP",brief:"Secure the marked drop site.",action:"SECURE SITE",x:contractSpots[2].x,y:contractSpots[2].y,reward:550,xp:200}
+  ];
+  let activeContract=null,contractsCompleted=0,credits=0,playerXP=0;
+  const contractContact=nearestOpenGround(contact.x,contact.y,player.r);
   patrolPoints.forEach(route=>route.forEach((p,i)=>{
     const safe=nearestOpenGround(p.x,p.y,15);
     route[i]={x:safe.x,y:safe.y};
@@ -277,7 +301,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:5,x:player.x,y:player.y,specialUnlocked,specialReadyAt,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
+      const snapshot = {version:6,x:player.x,y:player.y,specialUnlocked,specialReadyAt,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -291,6 +315,10 @@
       // Preserve the unlock for players who completed the old Industrial drop contract.
       specialUnlocked = !!data.specialUnlocked || (Number.isInteger(data.missionIndex) && data.missionIndex >= 3);
       specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
+      credits=Number.isFinite(data.credits)?Math.max(0,data.credits):0;
+      playerXP=Number.isFinite(data.playerXP)?Math.max(0,data.playerXP):0;
+      contractsCompleted=Number.isFinite(data.contractsCompleted)?clamp(data.contractsCompleted,0,contracts.length):0;
+      activeContract=contracts.find(c=>c.id===data.activeContractId)||null;
       if(Array.isArray(data.vehicles)){
         data.vehicles.forEach(saved=>{
           const v=vehicles.find(item=>item.id===saved.id);if(!v)return;
@@ -319,6 +347,42 @@
     showToast("PACKAGE RECOVERED — CHATTERING TEETH UNLOCKED");
   }
   renderObjective();
+  const contractStatus=document.getElementById("contract-status");
+  function renderContractHUD(){
+    if(!contractStatus)return;
+    contractStatus.textContent=activeContract
+      ? "CONTRACT: "+activeContract.name+" · "+activeContract.action+" · $"+activeContract.reward
+      : "CONTRACTS "+contractsCompleted+"/"+contracts.length+" · VISIT THE FIXER";
+  }
+  function acceptNextContract(){
+    if(activeContract){showToast("FINISH YOUR ACTIVE CONTRACT FIRST");return;}
+    const next=contracts[contractsCompleted];
+    if(!next){showToast("ALL CURRENT CONTRACTS COMPLETE — MORE JOBS COMING");return;}
+    activeContract=next;renderContractHUD();saveGame();
+    showToast("CONTRACT ACCEPTED — "+next.name);
+  }
+  let contractPromptAt=0;
+  function showContractPrompt(){
+    if(performance.now()<contractPromptAt)return;
+    contractPromptAt=performance.now()+3500;
+    showToast("OBJECTIVE SITE — PRESS E / INTERACT TO "+activeContract.action);
+  }
+  function completeContract(){
+    if(!activeContract)return;
+    const done=activeContract;
+    credits+=done.reward;playerXP+=done.xp;contractsCompleted++;
+    activeContract=null;renderContractHUD();saveGame();
+    showToast("CONTRACT COMPLETE — +$"+done.reward+" · +"+done.xp+" XP");
+  }
+  function lineOfSight(ax,ay,bx,by){
+    const distance=Math.hypot(bx-ax,by-ay),steps=Math.ceil(distance/12);
+    for(let i=1;i<steps;i++){
+      const t=i/steps,x=ax+(bx-ax)*t,y=ay+(by-ay)*t;
+      if(buildings.some(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h))return false;
+    }
+    return true;
+  }
+  renderContractHUD();
 
   function circleRect(cx, cy, r, b) {
     const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
@@ -360,6 +424,7 @@
     camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
     camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
+    if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
     updateVehicleButton();
   }
@@ -593,6 +658,22 @@
       });
       ctx.shadowBlur=0;
     });
+    // Stage 4 contract marker: pulsing diamond and beacon beam at the active objective.
+    if(activeContract){
+      const p=activeContract,pulse=1+Math.sin(performance.now()/180)*.18;
+      ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#39d353";ctx.fillStyle="#39d353";
+      ctx.shadowColor="#39d353";ctx.shadowBlur=20;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(0,-18*pulse);ctx.lineTo(13*pulse,0);ctx.lineTo(0,18*pulse);ctx.lineTo(-13*pulse,0);ctx.closePath();ctx.stroke();
+      ctx.globalAlpha=.28;ctx.fill();ctx.globalAlpha=1;
+      ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(0,-70);ctx.stroke();ctx.restore();
+    }
+    // Contract contact marker remains visible when a job is ready to accept.
+    if(!activeContract&&contractsCompleted<contracts.length){
+      ctx.save();ctx.translate(contractContact.x,contractContact.y);
+      ctx.strokeStyle="#d56cff";ctx.fillStyle="#d56cff";ctx.shadowColor="#d56cff";ctx.shadowBlur=15;
+      ctx.beginPath();ctx.arc(0,0,15+Math.sin(performance.now()/240)*3,0,Math.PI*2);ctx.stroke();
+      ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("FIXER",0,-23);ctx.restore();
+    }
     // Cars are world objects: render them above road markings and below combat actors.
     vehicles.forEach(drawVehicle);
     vehicleShots.forEach(s=>{
@@ -668,6 +749,8 @@
     for(let y=0;y<=WORLD.h;y+=WORLD.block)mctx.fillRect(0,(y-WORLD.road/2)*sy,w,WORLD.road*sy);
     mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
     if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,4,0,Math.PI*2);mctx.fill();}
+    if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
+    else if(contractsCompleted<contracts.length){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
     mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
     vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,4,4);});
@@ -742,6 +825,8 @@
   }
   function interact() {
     if(activeVehicle){exitVehicle();return;}
+    if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
+    if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
     const nearby=vehicles.filter(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
     if(nearby){enterVehicle(nearby);return;}
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
