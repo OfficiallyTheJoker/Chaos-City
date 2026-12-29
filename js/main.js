@@ -717,7 +717,42 @@
     return true;
   }
   function makePoliceFootRoute(x,y){
-    return [[x+58,y+58],[x+58,y-58],[x-58,y-58],[x-58,y+58]].map(([px,py])=>nearestOpenGround(clamp(px,24,WORLD.w-24),clamp(py,24,WORLD.h-24),13));
+    // Patrol the four sidewalk corners around the current city block.
+    // Keeping every goal on the sidewalk grid prevents diagonal wandering through parcels.
+    const bx=clamp(Math.floor(x/WORLD.block)*WORLD.block,0,WORLD.w-WORLD.block);
+    const by=clamp(Math.floor(y/WORLD.block)*WORLD.block,0,WORLD.h-WORLD.block);
+    return [
+      {x:bx+55,y:by+55},{x:bx+WORLD.block-55,y:by+55},
+      {x:bx+WORLD.block-55,y:by+WORLD.block-55},{x:bx+55,y:by+WORLD.block-55}
+    ].map(p=>nearestOpenGround(p.x,p.y,13));
+  }
+  function smoothPolicePath(cop){
+    const path=cop.navPath||[];
+    if(path.length<3)return path;
+    const clear=(a,b)=>{
+      const d=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(d/12);
+      for(let i=1;i<steps;i++){
+        const t=i/steps;
+        if(!openGround(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,cop.r||13))return false;
+      }
+      return true;
+    };
+    const points=[{x:cop.x,y:cop.y},...path],smoothed=[];
+    let i=0;
+    while(i<points.length-1){
+      let far=i+1;
+      for(let j=points.length-1;j>i+1;j--){
+        if(clear(points[i],points[j])){far=j;break;}
+      }
+      smoothed.push(points[far]);i=far;
+    }
+    cop.navPath=smoothed;cop.navIndex=0;
+    return smoothed;
+  }
+  function setPoliceNavigation(cop,x,y){
+    const ok=setPoliceNavigation(cop,x,y);
+    if(ok)smoothPolicePath(cop);
+    return ok;
   }
   // Police cruisers use a road-only pursuit graph. The city grid has 300-unit blocks
   // and 92-unit roads; cruisers stay inside the central 44-unit road corridors.
@@ -881,7 +916,7 @@
         cop.navTimer=(cop.navTimer||0)-dt;
         const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
-          setEnemyNavigation(cop,target.x,target.y);
+          setPoliceNavigation(cop,target.x,target.y);
         }
         cop.walking=followEnemyNavigation(cop,dt,32);
         return;
@@ -899,7 +934,7 @@
         cop.navTimer=(cop.navTimer||0)-dt;
         const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
-          setEnemyNavigation(cop,target.x,target.y);
+          setPoliceNavigation(cop,target.x,target.y);
         }
         cop.walking=followEnemyNavigation(cop,dt,43);
         return;
@@ -911,7 +946,7 @@
       const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>48;
       if(d>reach){
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
-          setEnemyNavigation(cop,target.x,target.y);
+          setPoliceNavigation(cop,target.x,target.y);
         }
         cop.walking=followEnemyNavigation(cop,dt,activeVehicle?150:105);
       }else{
