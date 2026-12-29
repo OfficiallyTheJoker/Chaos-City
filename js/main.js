@@ -422,64 +422,123 @@
         ctx.fillStyle="#8acb8c55";ctx.beginPath();ctx.arc(p.x-3,p.y-6,3,0,Math.PI*2);ctx.fill();
       }
     });
+    // Premium building pass: layered architecture, material gradients, rooftop detail and neon signage.
     buildings.forEach(b=>{
-      if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
-      // Cast shadow and exposed side walls create a clear top-down building mass.
-      ctx.fillStyle="#020308a8";ctx.fillRect(b.x+13,b.y+16,b.w,b.h);
-      ctx.fillStyle="#080a10";ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+9,b.y+b.h+10);ctx.lineTo(b.x+9,b.y+b.h+10);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#0d1018";ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+9,b.y+9);ctx.lineTo(b.x+b.w+9,b.y+b.h+10);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#090c13";ctx.fillRect(b.x-3,b.y-3,b.w+7,b.h+7);
-      ctx.fillStyle=b.roof;ctx.fillRect(b.x,b.y,b.w,b.h);
-      ctx.fillStyle=b.color;ctx.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);
-      ctx.strokeStyle=b.neon+"aa";ctx.lineWidth=2;ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4);
-      // Roof panel seams and raised HVAC equipment.
-      ctx.strokeStyle="#d8dbe51c";ctx.lineWidth=1;
-      for(let yy=b.y+12;yy<b.y+b.h-8;yy+=26){ctx.beginPath();ctx.moveTo(b.x+8,yy);ctx.lineTo(b.x+b.w-8,yy);ctx.stroke();}
-      const unitW=Math.max(22,Math.min(42,b.w*.24));
-      [[b.x+13,b.y+14],[b.x+b.w-unitW-13,b.y+b.h-36]].forEach(([ux,uy],i)=>{
-        ctx.fillStyle="#111722";ctx.fillRect(ux,uy,unitW,21);
-        ctx.strokeStyle="#7c899b88";ctx.strokeRect(ux,uy,unitW,21);
-        ctx.fillStyle="#394456";ctx.fillRect(ux+4,uy+4,unitW-8,3);
-        for(let k=0;k<3;k++){ctx.strokeStyle="#9ca9b744";ctx.beginPath();ctx.moveTo(ux+5+k*5,uy+10);ctx.lineTo(ux+5+k*5,uy+17);ctx.stroke();}
+      if(b.x+b.w<camera.x-110||b.y+b.h<camera.y-110||b.x>camera.x+width+110||b.y>camera.y+height+110)return;
+      const x=b.x,y=b.y,w=b.w,h=b.h,n=b.id;
+      const compact=w<105||h<105;
+      const inset=Math.max(5,Math.min(10,w*.045,h*.045));
+      // Broad cast shadow, plinth and dimensional side faces.
+      ctx.save();
+      ctx.shadowColor="#000";ctx.shadowBlur=18;ctx.shadowOffsetX=8;ctx.shadowOffsetY=12;
+      ctx.fillStyle="#080a10";ctx.fillRect(x-3,y-3,w+6,h+6);
+      ctx.restore();
+      ctx.fillStyle="#070a11";ctx.beginPath();ctx.moveTo(x,y+h-2);ctx.lineTo(x+w,y+h-2);ctx.lineTo(x+w+11,y+h+10);ctx.lineTo(x+10,y+h+10);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#111521";ctx.beginPath();ctx.moveTo(x+w-2,y);ctx.lineTo(x+w+10,y+10);ctx.lineTo(x+w+10,y+h+10);ctx.lineTo(x+w-2,y+h-2);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#05070c";ctx.fillRect(x-2,y-2,w+4,h+4);
+      // Roof surface uses a directional gradient and a subtle inset coping.
+      const roof=ctx.createLinearGradient(x,y,x+w,y+h);
+      roof.addColorStop(0,b.roof);roof.addColorStop(.52,b.color);roof.addColorStop(1,"#090d15");
+      ctx.fillStyle=roof;ctx.fillRect(x,y,w,h);
+      ctx.fillStyle="#ffffff08";ctx.fillRect(x+inset,y+inset,w-inset*2,h-inset*2);
+      ctx.strokeStyle=b.neon+"bb";ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);
+      ctx.strokeStyle="#dbe4f01c";ctx.lineWidth=1;ctx.strokeRect(x+5,y+5,w-10,h-10);
+      // Rooftop structural grid and drainage channels.
+      ctx.strokeStyle="#d5dce51b";ctx.lineWidth=1;
+      for(let yy=y+15;yy<y+h-9;yy+=compact?20:27){ctx.beginPath();ctx.moveTo(x+8,yy);ctx.lineTo(x+w-8,yy);ctx.stroke();}
+      for(let xx=x+18;xx<x+w-10;xx+=compact?28:38){ctx.beginPath();ctx.moveTo(xx,y+8);ctx.lineTo(xx,y+h-8);ctx.stroke();}
+      ctx.strokeStyle="#05070b99";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x+8,y+h-11);ctx.lineTo(x+w-8,y+h-11);ctx.stroke();
+      // Building-specific rooftop equipment.
+      const unitW=Math.max(19,Math.min(42,w*.25)),unitH=Math.max(13,Math.min(22,h*.12));
+      const units=[[x+12,y+12],[x+w-unitW-12,y+h-unitH-12]];
+      units.forEach(([ux,uy],i)=>{
+        ctx.fillStyle="#070b12";ctx.fillRect(ux+2,uy+3,unitW,unitH);
+        const metal=ctx.createLinearGradient(ux,uy,ux,uy+unitH);
+        metal.addColorStop(0,"#687486");metal.addColorStop(.18,"#293342");metal.addColorStop(1,"#111722");
+        ctx.fillStyle=metal;ctx.fillRect(ux,uy,unitW,unitH);
+        ctx.strokeStyle="#a9b7c866";ctx.lineWidth=1;ctx.strokeRect(ux+.5,uy+.5,unitW-1,unitH-1);
+        ctx.fillStyle="#111824";ctx.fillRect(ux+4,uy+4,unitW-8,3);
+        for(let k=0;k<4;k++){ctx.strokeStyle="#9eabba66";ctx.beginPath();ctx.moveTo(ux+5+k*4,uy+unitH-5);ctx.lineTo(ux+5+k*4,uy+6);ctx.stroke();}
+        ctx.fillStyle=i===0?b.neon:"#8d9aaa";ctx.globalAlpha=.75;ctx.fillRect(ux+unitW-7,uy+4,3,3);ctx.globalAlpha=1;
       });
-      // Roof access hatch with a small warning stripe.
-      const hx=b.x+b.w*.55,hy=b.y+b.h*.18;
-      ctx.fillStyle="#11151e";ctx.fillRect(hx,hy,Math.min(30,b.w*.22),18);
-      ctx.strokeStyle="#aab5c466";ctx.strokeRect(hx,hy,Math.min(30,b.w*.22),18);
-      ctx.fillStyle="#e6b94b";ctx.fillRect(hx+3,hy+3,Math.min(24,b.w*.18),2);
-      // Perimeter windows and lit vertical facade bands.
-      const count=Math.max(2,Math.floor((b.w-24)/22));
-      for(let i=0;i<count;i++){
-        const wx=b.x+13+i*((b.w-28)/count);
-        const lit=seeded(b.id*31+i)>.28;
-        ctx.fillStyle="#080d16";ctx.fillRect(wx,b.y+5,9,4);ctx.fillRect(wx,b.y+b.h-9,9,4);
-        ctx.fillStyle=lit?b.neon:"#637080";ctx.globalAlpha=lit?.72:.24;
-        ctx.fillRect(wx+2,b.y+6,5,2);ctx.fillRect(wx+2,b.y+b.h-8,5,2);ctx.globalAlpha=1;
+      // Solar panels on modern properties; service ducts on industrial properties.
+      if(b.type==="glass"||b.type==="tower"){
+        const px=x+w*.37,py=y+h*.18,pw=Math.max(25,w*.34),ph=Math.max(13,h*.16);
+        ctx.fillStyle="#07121d";ctx.fillRect(px,py,pw,ph);ctx.strokeStyle="#6c9dbb99";ctx.strokeRect(px,py,pw,ph);
+        ctx.strokeStyle="#64b9d755";ctx.lineWidth=1;
+        for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(px+pw*k/4,py);ctx.lineTo(px+pw*k/4,py+ph);ctx.stroke();}
+        ctx.beginPath();ctx.moveTo(px,py+ph/2);ctx.lineTo(px+pw,py+ph/2);ctx.stroke();
+      }else if(b.type==="industrial"){
+        ctx.fillStyle="#151a22";ctx.fillRect(x+w*.36,y+h*.16,w*.28,h*.12);
+        ctx.strokeStyle="#b0a6a055";ctx.strokeRect(x+w*.36,y+h*.16,w*.28,h*.12);
+        for(let k=0;k<5;k++){ctx.strokeStyle="#87909b66";ctx.beginPath();ctx.moveTo(x+w*.38+k*w*.05,y+h*.18);ctx.lineTo(x+w*.38+k*w*.05,y+h*.26);ctx.stroke();}
+      }else{
+        // Small roof garden / service terrace detail for public venues.
+        const gx=x+w*.37,gy=y+h*.17,gw=w*.28,gh=h*.13;
+        ctx.fillStyle="#0b1715";ctx.fillRect(gx,gy,gw,gh);ctx.strokeStyle="#527b5d88";ctx.strokeRect(gx,gy,gw,gh);
+        for(let k=0;k<3;k++){ctx.fillStyle="#315b3d";ctx.beginPath();ctx.arc(gx+7+k*(gw-14)/2,gy+gh/2,3,0,Math.PI*2);ctx.fill();}
       }
-      const sideCount=Math.max(2,Math.floor((b.h-28)/25));
+      // Roof access enclosure and striped hazard marker.
+      const hx=x+w*.53,hy=y+h*.58,hw=Math.max(17,Math.min(30,w*.22));
+      ctx.fillStyle="#080c14";ctx.fillRect(hx+2,hy+2,hw,Math.max(13,unitH));
+      const hatch=ctx.createLinearGradient(hx,hy,hx,hy+unitH);hatch.addColorStop(0,"#505c6c");hatch.addColorStop(1,"#151c28");
+      ctx.fillStyle=hatch;ctx.fillRect(hx,hy,hw,Math.max(13,unitH));
+      ctx.strokeStyle="#aab8c577";ctx.strokeRect(hx,hy,hw,Math.max(13,unitH));
+      ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx+4,hy+4);ctx.lineTo(hx+hw-4,hy+4);ctx.stroke();
+      // Window banks: dark recessed frames, varied warm/cool lit panes and mullions.
+      const windowCount=Math.max(2,Math.floor((w-20)/18));
+      for(let i=0;i<windowCount;i++){
+        const wx=x+10+i*((w-20)/windowCount),lit=seeded(n*31+i)>.24;
+        const pane=lit?(seeded(n*71+i)>.5?"#f4c979":b.neon):"#121b28";
+        for(const wy of [y+5,y+h-10]){
+          ctx.fillStyle="#05080e";ctx.fillRect(wx-1,wy-1,9,6);
+          ctx.fillStyle=pane;ctx.globalAlpha=lit?.82:.42;ctx.fillRect(wx+1,wy+1,5,2);ctx.globalAlpha=1;
+          if(lit){ctx.fillStyle=pane+"33";ctx.fillRect(wx,wy+5,7,2);}
+        }
+      }
+      const sideCount=Math.max(2,Math.floor((h-22)/21));
       for(let i=0;i<sideCount;i++){
-        const wy=b.y+14+i*((b.h-30)/sideCount),lit=seeded(b.id*19+i)>.3;
-        ctx.fillStyle="#080d16";ctx.fillRect(b.x+5,wy,4,9);ctx.fillRect(b.x+b.w-9,wy,4,9);
-        ctx.fillStyle=lit?b.neon:"#637080";ctx.globalAlpha=lit?.7:.22;
-        ctx.fillRect(b.x+6,wy+2,2,5);ctx.fillRect(b.x+b.w-8,wy+2,2,5);ctx.globalAlpha=1;
+        const wy=y+11+i*((h-22)/sideCount),lit=seeded(n*19+i)>.31;
+        for(const wx of [x+5,x+w-10]){
+          ctx.fillStyle="#05080e";ctx.fillRect(wx-1,wy-1,6,9);
+          ctx.fillStyle=lit?(seeded(n*91+i)>.5?"#f4c979":b.neon):"#17202b";
+          ctx.globalAlpha=lit?.8:.38;ctx.fillRect(wx+1,wy+1,2,5);ctx.globalAlpha=1;
+        }
       }
-      // Facade sign, awning and entrance lighting.
-      const signWidth=Math.min(b.w-14,b.type==="stripClub"?Math.max(54,b.w*.84):Math.max(46,b.w*.68));
-      const signX=b.x+(b.w-signWidth)/2,signY=b.y+b.h*.43;
-      ctx.fillStyle="#070910";ctx.fillRect(signX,signY,signWidth,23);
-      ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.strokeRect(signX,signY,signWidth,23);
+      // Deep entrance recess, metallic double doors, steps and illuminated canopy.
+      const doorW=Math.max(22,Math.min(43,w*.34)),doorX=x+(w-doorW)/2,doorY=y+h-25;
+      ctx.fillStyle="#03060b";ctx.fillRect(doorX-4,doorY-4,doorW+8,23);
+      ctx.fillStyle="#202b39";ctx.fillRect(doorX,doorY,doorW,17);
+      ctx.strokeStyle="#9ba8b777";ctx.lineWidth=1;ctx.strokeRect(doorX,doorY,doorW,17);
+      ctx.strokeStyle="#aeb9c777";ctx.beginPath();ctx.moveTo(doorX+doorW/2,doorY+1);ctx.lineTo(doorX+doorW/2,doorY+16);ctx.stroke();
+      ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=12;ctx.fillRect(doorX-5,doorY-5,doorW+10,2);ctx.shadowBlur=0;
+      ctx.fillStyle="#6b7481";ctx.fillRect(doorX-5,doorY+18,doorW+10,2);
+      // Branded sign has a lit border, inner glass and crisp lettering.
+      const signWidth=Math.min(w-12,b.type==="stripClub"?Math.max(54,w*.86):Math.max(43,w*.7));
+      const signX=x+(w-signWidth)/2,signY=y+h*.43,signH=compact?18:23;
+      ctx.fillStyle="#02040a";ctx.fillRect(signX-2,signY-2,signWidth+4,signH+4);
+      ctx.fillStyle="#111927";ctx.fillRect(signX,signY,signWidth,signH);
+      ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.shadowColor=b.neon;ctx.shadowBlur=10;ctx.strokeRect(signX,signY,signWidth,signH);ctx.shadowBlur=0;
       ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=12;
-      ctx.font=b.type==="stripClub"?"900 7px Inter":"900 9px Inter";
-      ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,signY+15);ctx.shadowBlur=0;
-      ctx.fillStyle="#0a0d13";ctx.fillRect(b.x+b.w*.34,b.y+b.h-19,b.w*.32,14);
-      ctx.fillStyle="#e6b94b";ctx.fillRect(b.x+b.w*.34,b.y+b.h-20,b.w*.32,2);
-      ctx.fillStyle="#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText("LOCKED",b.x+b.w/2,b.y+b.h-24);
-      // Entrance lamps and corner beacon housings.
-      [[b.x+7,b.y+7],[b.x+b.w-7,b.y+7],[b.x+7,b.y+b.h-7],[b.x+b.w-7,b.y+b.h-7]].forEach(([px,py])=>{
+      ctx.font=b.type==="stripClub"?"900 7px Inter":compact?"900 7px Inter":"900 9px Inter";
+      ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(b.label,x+w/2,signY+signH/2,signWidth-5);ctx.shadowBlur=0;
+      // Vertical neon blade signs and corner architectural uplights.
+      if(!compact){
+        ctx.fillStyle="#080d15";ctx.fillRect(x+7,y+h*.28,4,h*.23);
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=9;ctx.fillRect(x+8,y+h*.29,2,h*.21);ctx.shadowBlur=0;
+        ctx.fillStyle="#080d15";ctx.fillRect(x+w-11,y+h*.28,4,h*.23);
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=9;ctx.fillRect(x+w-10,y+h*.29,2,h*.21);ctx.shadowBlur=0;
+      }
+      [[x+6,y+6],[x+w-6,y+6],[x+6,y+h-6],[x+w-6,y+h-6]].forEach(([px,py],i)=>{
         ctx.fillStyle="#080b12";ctx.fillRect(px-3,py-3,6,6);
-        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=9;ctx.fillRect(px-1.5,py-1.5,3,3);
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=11;ctx.fillRect(px-1.5,py-1.5,3,3);
       });
-      ctx.shadowBlur=0;
+      // Small rooftop exhaust plume vents and a warm service indicator.
+      ctx.fillStyle="#0b1018";ctx.fillRect(x+w*.12,y+h*.72,Math.max(12,w*.17),5);
+      ctx.strokeStyle="#8793a255";ctx.strokeRect(x+w*.12,y+h*.72,Math.max(12,w*.17),5);
+      ctx.fillStyle="#f4c979";ctx.shadowColor="#f4c979";ctx.shadowBlur=8;ctx.fillRect(x+w*.82,y+h*.76,3,3);ctx.shadowBlur=0;
+      ctx.restore();
     });
     // Enemies and combat effects
     drawCombat(ctx);
