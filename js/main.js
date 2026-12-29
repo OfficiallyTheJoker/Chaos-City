@@ -463,36 +463,66 @@
         ctx.fillStyle=lit?b.neon:"#637080";ctx.globalAlpha=lit?.7:.22;
         ctx.fillRect(b.x+6,wy+2,2,5);ctx.fillRect(b.x+b.w-8,wy+2,2,5);ctx.globalAlpha=1;
       }
-      // Adult nightlife display windows: animated, fully clothed stage performers.
-      // Kept inside the strip-club footprint so the city collision/layout is unchanged.
+      // Premium nightlife frontage: larger glass display bays with detailed, animated stage performers.
+      // Performers are adult, fully clothed dancers; the display remains non-explicit.
       if(b.type==="stripClub"){
-        const now=performance.now()/1000;
-        const paneW=Math.min(25,Math.max(19,(b.w-34)/3));
-        const paneH=31;
-        const count=b.w>118?3:2;
-        const gap=(b.w-count*paneW)/(count+1);
-        for(let i=0;i<count;i++){
-          const wx=b.x+gap*(i+1)+paneW*i;
-          const wy=b.y+b.h*.64;
-          const sway=Math.sin(now*2.7+i*1.8)*2.2;
-          const arm=Math.sin(now*3.1+i)*.22;
+        const t=performance.now()/1000;
+        const bayCount=b.w>150?3:2;
+        const bayGap=8;
+        const bayW=(b.w-20-(bayCount-1)*bayGap)/bayCount;
+        const bayH=Math.min(46,Math.max(36,b.h*.22));
+        const bayY=b.y+b.h*.69;
+        for(let i=0;i<bayCount;i++){
+          const x=b.x+10+i*(bayW+bayGap),y=bayY;
+          const phase=t*2.2+i*2.05;
+          const sway=Math.sin(phase)*2.6;
+          const hip=Math.sin(phase*1.35)*1.4;
+          const cx=x+bayW*.5+sway;
           ctx.save();
-          ctx.fillStyle="#170b18";ctx.fillRect(wx-2,wy-2,paneW+4,paneH+4);
-          ctx.fillStyle="#35152f";ctx.fillRect(wx,wy,paneW,paneH);
-          ctx.strokeStyle="#ff4fa3";ctx.lineWidth=1.4;ctx.shadowColor="#ff4fa3";ctx.shadowBlur=9;ctx.strokeRect(wx,wy,paneW,paneH);ctx.shadowBlur=0;
-          ctx.fillStyle="#ffb6df";ctx.globalAlpha=.45;ctx.fillRect(wx+3,wy+3,paneW-6,2);ctx.globalAlpha=1;
-          const cx=wx+paneW/2+sway;
-          ctx.fillStyle="#ff78c8";ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(cx,wy+17,9,13,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-          ctx.fillStyle="#e8c3bb";ctx.beginPath();ctx.arc(cx,wy+7,3.2,0,Math.PI*2);ctx.fill();
-          ctx.fillStyle=i%2?"#39d353":"#d56cff";
-          ctx.beginPath();ctx.moveTo(cx-4,wy+12);ctx.lineTo(cx+4,wy+12);ctx.lineTo(cx+5,wy+22);ctx.lineTo(cx-5,wy+22);ctx.closePath();ctx.fill();
-          ctx.strokeStyle="#e8c3bb";ctx.lineWidth=2;ctx.lineCap="round";
-          ctx.beginPath();ctx.moveTo(cx-3,wy+14);ctx.lineTo(cx-7,wy+17+arm*8);ctx.moveTo(cx+3,wy+14);ctx.lineTo(cx+7,wy+17-arm*8);ctx.stroke();
-          ctx.strokeStyle="#c9a0c2";ctx.lineWidth=2;
-          ctx.beginPath();ctx.moveTo(cx-2,wy+22);ctx.lineTo(cx-4+sway*.3,wy+28);ctx.moveTo(cx+2,wy+22);ctx.lineTo(cx+4-sway*.3,wy+28);ctx.stroke();
-          ctx.fillStyle="#ffd5ed";ctx.fillRect(wx+3,wy+paneH-3,paneW-6,1);
+          // Recessed glass, velvet curtains, illuminated frame and stage floor.
+          ctx.fillStyle="#080711";ctx.fillRect(x-2,y-2,bayW+4,bayH+4);
+          ctx.fillStyle="#241025";ctx.fillRect(x,y,bayW,bayH);
+          ctx.fillStyle="#5b174c";ctx.globalAlpha=.68;
+          ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+bayW*.17,y);ctx.lineTo(x+bayW*.12,y+bayH);ctx.lineTo(x,y+bayH);ctx.fill();
+          ctx.beginPath();ctx.moveTo(x+bayW,y);ctx.lineTo(x+bayW*.83,y);ctx.lineTo(x+bayW*.88,y+bayH);ctx.lineTo(x+bayW,y+bayH);ctx.fill();
+          ctx.globalAlpha=1;
+          const glow=ctx.createRadialGradient(cx,y+bayH*.43,2,cx,y+bayH*.43,bayW*.65);
+          glow.addColorStop(0,"#ff75d755");glow.addColorStop(1,"#ff3caa00");
+          ctx.fillStyle=glow;ctx.fillRect(x,y,bayW,bayH);
+          ctx.strokeStyle="#ff63c8";ctx.lineWidth=1.7;ctx.shadowColor="#ff42bb";ctx.shadowBlur=13;ctx.strokeRect(x,y,bayW,bayH);ctx.shadowBlur=0;
+          // Rotating overhead spotlight and visible cone.
+          const spotX=cx+Math.sin(phase*.55)*bayW*.22;
+          ctx.globalAlpha=.23;ctx.fillStyle="#ffd5f2";
+          ctx.beginPath();ctx.moveTo(spotX,y+2);ctx.lineTo(spotX-bayW*.28,y+bayH-2);ctx.lineTo(spotX+bayW*.28,y+bayH-2);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+          // Performer: styled hair, face, corset-style stage top, skirt/shorts, arms and legs.
+          const headY=y+bayH*.23,shoulderY=y+bayH*.40,waistY=y+bayH*.66;
+          ctx.fillStyle="#171019";ctx.beginPath();ctx.arc(cx,headY-1,5.3,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=i%2?"#d9a18f":"#f0c2a9";ctx.beginPath();ctx.arc(cx,headY,3.5,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=i%2?"#171018":"#2b1424";
+          ctx.beginPath();ctx.arc(cx-1,headY-2,4.6,Math.PI,Math.PI*2);ctx.lineTo(cx+5,headY+3);ctx.quadraticCurveTo(cx+3,headY+8,cx+1,headY+6);ctx.lineTo(cx-3,headY+2);ctx.fill();
+          const outfit=i%2?"#39d353":"#d95bd4";
+          ctx.fillStyle=outfit;ctx.shadowColor=outfit;ctx.shadowBlur=5;
+          ctx.beginPath();ctx.moveTo(cx-5,shoulderY);ctx.quadraticCurveTo(cx,shoulderY-3,cx+5,shoulderY);ctx.lineTo(cx+3,waistY);ctx.quadraticCurveTo(cx,waistY+2,cx-3,waistY);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+          ctx.strokeStyle="#f0c2a9";ctx.lineWidth=2.4;ctx.lineCap="round";
+          const armSwing=Math.sin(phase*1.4)*5;
+          ctx.beginPath();ctx.moveTo(cx-4,shoulderY+1);ctx.quadraticCurveTo(cx-9,shoulderY+4+armSwing,cx-7,shoulderY+10+armSwing);
+          ctx.moveTo(cx+4,shoulderY+1);ctx.quadraticCurveTo(cx+9,shoulderY+4-armSwing,cx+7,shoulderY+10-armSwing);ctx.stroke();
+          ctx.fillStyle=i%2?"#a72b82":"#70265f";
+          ctx.beginPath();ctx.moveTo(cx-3,waistY);ctx.lineTo(cx+3,waistY);ctx.lineTo(cx+6+hip,waistY+6);ctx.lineTo(cx-6+hip,waistY+6);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#d9a18f";ctx.lineWidth=2.3;
+          ctx.beginPath();ctx.moveTo(cx-2,waistY+5);ctx.lineTo(cx-4+hip, y+bayH-3);ctx.moveTo(cx+2,waistY+5);ctx.lineTo(cx+4+hip,y+bayH-3);ctx.stroke();
+          // Stage pole, footlights and glass reflections add depth at game scale.
+          ctx.strokeStyle="#e7c6e8aa";ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x+bayW*.82,y+5);ctx.lineTo(x+bayW*.82,y+bayH-5);ctx.stroke();
+          ctx.fillStyle="#ff9cdd";ctx.shadowColor="#ff5fc8";ctx.shadowBlur=7;
+          for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(x+4+k*(bayW-8)/3,y+bayH-2,1.2,0,Math.PI*2);ctx.fill();}
+          ctx.shadowBlur=0;ctx.globalAlpha=.28;ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(x+3,y+4);ctx.lineTo(x+bayW*.23,y+4);ctx.lineTo(x+bayW*.08,y+bayH-4);ctx.lineTo(x+3,y+bayH-4);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
           ctx.restore();
         }
+        // Marquee fascia makes the venue read clearly as an adult nightlife destination.
+        ctx.fillStyle="#100713";ctx.fillRect(b.x+7,b.y+b.h*.62,b.w-14,4);
+        ctx.fillStyle="#ff63c8";ctx.shadowColor="#ff42bb";ctx.shadowBlur=8;
+        for(let q=0;q<Math.floor((b.w-18)/9);q++){ctx.beginPath();ctx.arc(b.x+11+q*9,b.y+b.h*.62+2,1.3,0,Math.PI*2);ctx.fill();}
+        ctx.shadowBlur=0;
       }
       // Facade sign, awning and entrance lighting.
       const signWidth=Math.min(b.w-14,b.type==="stripClub"?Math.max(54,b.w*.84):Math.max(46,b.w*.68));
