@@ -365,6 +365,27 @@
       for(let i=-4;i<=4;i++){ctx.fillRect(x+i*8-2,y-47,4,17);ctx.fillRect(x+i*8-2,y+30,4,17);ctx.fillRect(x-47,y+i*8-2,17,4);ctx.fillRect(x+30,y+i*8-2,17,4);}
       ctx.fillStyle="#e0b96a44";ctx.fillRect(x-48,y-48,9,9);ctx.fillRect(x+39,y-48,9,9);ctx.fillRect(x-48,y+39,9,9);ctx.fillRect(x+39,y+39,9,9);
     }
+    // Environmental detail pass: pavement joints, manholes, road arrows and ground decals.
+    for(let gy=0;gy<WORLD.h;gy+=WORLD.block)for(let gx=0;gx<WORLD.w;gx+=WORLD.block){
+      const bx=gx+WORLD.road/2+WORLD.sidewalk+10,by=gy+WORLD.road/2+WORLD.sidewalk+10;
+      const bw=WORLD.block-WORLD.road-2*(WORLD.sidewalk+10),bh=bw;
+      if(bx>camera.x+width+20||by>camera.y+height+20||bx+bw<camera.x-20||by+bh<camera.y-20)continue;
+      const n=seeded(gx*3+gy*7);
+      // Concrete sidewalk slab joints and subtle drainage grates.
+      ctx.strokeStyle="#aeb5c00b";ctx.lineWidth=1;
+      for(let q=0;q<4;q++){const px=gx+q*74+22,py=gy+q*68+19;ctx.beginPath();ctx.moveTo(px,gy-WORLD.road/2+3);ctx.lineTo(px,gy+WORLD.road/2-3);ctx.stroke();ctx.beginPath();ctx.moveTo(gx-WORLD.road/2+3,py);ctx.lineTo(gx+WORLD.road/2-3,py);ctx.stroke();}
+      // Small manhole and storm drain details stay on the asphalt, away from crossings.
+      ctx.fillStyle="#090d12";ctx.beginPath();ctx.ellipse(gx+WORLD.road*.25,gy+WORLD.road*.22,7,4,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#77818d55";ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(gx+WORLD.road*.25,gy+WORLD.road*.22,7,4,0,0,Math.PI*2);ctx.stroke();
+      for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(gx+WORLD.road*.25-4+k*2.5,gy+WORLD.road*.22-2);ctx.lineTo(gx+WORLD.road*.25-4+k*2.5,gy+WORLD.road*.22+2);ctx.stroke();}
+      // Sparse worn asphalt patches, fixed to the world grid (not frame-random).
+      if(n>.48){ctx.fillStyle="#080c12";ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(gx+WORLD.road*.72,gy+WORLD.road*.72,8+n*8,3+n*3,n*2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+    }
+    // Directional arrows on the approach lanes, kept clear of crosswalk bars.
+    for(let gx=0;gx<=WORLD.w;gx+=WORLD.block)for(let gy=0;gy<=WORLD.h;gy+=WORLD.block){
+      ctx.save();ctx.translate(gx+WORLD.road*.25,gy+WORLD.road*.72);ctx.globalAlpha=.22;ctx.strokeStyle="#c7ccd5";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-5,-9);ctx.lineTo(0,-15);ctx.lineTo(5,-9);ctx.moveTo(0,-15);ctx.lineTo(0,4);ctx.stroke();ctx.restore();
+    }
     // Empty lots, planted trees and fully layered building rooftops.
     props.forEach(p=>{
       if(p.x<camera.x-90||p.y<camera.y-90||p.x>camera.x+width+90||p.y>camera.y+height+90)return;
@@ -377,6 +398,14 @@
         ctx.fillStyle="#253a30";ctx.fillRect(p.x+p.w*.43-8,p.y+p.h*.43-8,34,34);
         ctx.strokeStyle="#6c987055";ctx.lineWidth=1;ctx.strokeRect(p.x+8,p.y+8,p.w-16,p.h-16);
         ctx.fillStyle="#203d2c";[[p.x+18,p.y+18],[p.x+p.w-42,p.y+18],[p.x+18,p.y+p.h-38],[p.x+p.w-42,p.y+p.h-38]].forEach(([gx,gy])=>ctx.fillRect(gx,gy,24,20));
+        // Park fixtures: four benches, warm bollard lights and a planted central feature.
+        const benches=[[p.x+p.w*.25,p.y+p.h*.43-7],[p.x+p.w*.75,p.y+p.h*.43+25],[p.x+p.w*.43-7,p.y+p.h*.25],[p.x+p.w*.43+25,p.y+p.h*.75]];
+        benches.forEach(([bx,by],i)=>{ctx.fillStyle="#111820";ctx.fillRect(bx,by,17,5);ctx.fillStyle="#8b6040";ctx.fillRect(bx+1,by+1,15,2);ctx.fillStyle="#58616b";ctx.fillRect(bx+2,by+4,2,3);ctx.fillRect(bx+13,by+4,2,3);});
+        const fx=p.x+p.w*.43+1,fy=p.y+p.h*.43+1;
+        ctx.fillStyle="#0c1c24";ctx.beginPath();ctx.arc(fx,fy,8,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#55dfff";ctx.lineWidth=1.5;ctx.shadowColor="#55dfff";ctx.shadowBlur=8;ctx.beginPath();ctx.arc(fx,fy,6,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
+        ctx.fillStyle="#b5e9e1";ctx.beginPath();ctx.arc(fx,fy,2,0,Math.PI*2);ctx.fill();
+        [[p.x+10,p.y+10],[p.x+p.w-10,p.y+10],[p.x+10,p.y+p.h-10],[p.x+p.w-10,p.y+p.h-10]].forEach(([lx,ly])=>{ctx.fillStyle="#f1d995";ctx.shadowColor="#f1d995";ctx.shadowBlur=7;ctx.beginPath();ctx.arc(lx,ly,2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;});
       }else if(p.type==="lamp"){
         ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(p.x+2,p.y+5,7,4,0,0,Math.PI*2);ctx.fill();
         ctx.strokeStyle="#667182";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y+3);ctx.lineTo(p.x,p.y-15);ctx.lineTo(p.x+5,p.y-18);ctx.stroke();
