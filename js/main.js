@@ -188,6 +188,10 @@
         }
       }
     }
+    // Street lamps sit on the curb corners and break up long, empty road runs.
+    for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
+      props.push({x:x+WORLD.road/2+30,y:y+WORLD.road/2+30,type:"lamp",id:y*WORLD.w+x});
+    }
   }
   function makeBuilding(x, y, w, h, id) {
     const styles = [
@@ -371,6 +375,12 @@
         }
         ctx.fillStyle="#243b32";ctx.fillRect(p.x+p.w*.38,p.y+p.h*.25,p.w*.24,p.h*.18);
         ctx.strokeStyle="#39d35355";ctx.strokeRect(p.x+p.w*.38,p.y+p.h*.25,p.w*.24,p.h*.18);
+      }else if(p.type==="lamp"){
+        ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(p.x+2,p.y+5,7,4,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#667182";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y+3);ctx.lineTo(p.x,p.y-15);ctx.lineTo(p.x+5,p.y-18);ctx.stroke();
+        ctx.fillStyle="#171e2a";ctx.fillRect(p.x+2,p.y-21,9,5);
+        ctx.fillStyle="#f2d995";ctx.shadowColor="#f2d995";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+7,p.y-18,2.5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+        ctx.strokeStyle="#9ba9b855";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-3,p.y+3);ctx.lineTo(p.x+3,p.y+3);ctx.stroke();
       }else{
         ctx.fillStyle="#02050899";ctx.beginPath();ctx.ellipse(p.x+2,p.y+5,14,9,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle="#5a3b27";ctx.fillRect(p.x-2,p.y-2,4,8);
