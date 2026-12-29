@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   const TAU=Math.PI*2;
+  const CAMERA_PITCH=.90;
+  const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
   const enemyLooks=[
     {base:"#222a35",armor:"#354153",trim:"#f04444",visor:"#ff7782",cloth:"#151b25"},
     {base:"#29243d",armor:"#494064",trim:"#a78bfa",visor:"#e0d1ff",cloth:"#1a1728"},
@@ -34,7 +36,7 @@
   function drawPlayer(c,p,now){
     const moving=p.moving?Math.sin(now*.013)*1.8:Math.sin(now*.002)*.35;
     const pulse=.75+.25*Math.sin(now*.009);
-    c.save();c.translate(p.x,p.y);c.rotate(p.direction);
+    c.save();c.translate(p.x,p.y);c.scale(1,1/CAMERA_PITCH);c.rotate(projectCameraAngle(p.direction));
     // Feet remain anchored to the pavement while the body rises subtly through its stride.
     const ground=c.createRadialGradient(-1,5,2,-1,5,19);
     ground.addColorStop(0,"#020308b8");ground.addColorStop(.52,"#02030870");ground.addColorStop(1,"#02030800");
@@ -183,7 +185,7 @@
     const phase=now*.010+(e.phase||e.id*1.7);
     const step=(e.state==="chase"||e.state==="attack"||e.state==="search")?Math.sin(phase)*2.1:Math.sin(phase*.45)*.65;
     const armStep=Math.sin(phase+Math.PI)*1.6;
-    c.save();c.translate(e.x,e.y);c.rotate(e.facing);
+    c.save();c.translate(e.x,e.y);c.scale(1,1/CAMERA_PITCH);c.rotate(projectCameraAngle(e.facing));
     actorDepth(c,look.trim,17,10);
     const ground=c.createRadialGradient(-1,4,1,-1,4,16);
     ground.addColorStop(0,"#020308b0");ground.addColorStop(.55,"#02030868");ground.addColorStop(1,"#02030800");
@@ -309,7 +311,7 @@
     const coat=police?"#17263d":["#17131f","#24202c","#25302d","#34202c","#202b3b"][v];
     const trim=police?"#65b9ff":accent;
     const skin=p.skin||"#e7d7c2";
-    c.save();c.translate(p.x,p.y-bob);c.rotate(p.direction||0);c.rotate(Math.PI/2); // Normalize pedestrian local -Y forward to the same local +X forward used by player and enemies.
+    c.save();c.translate(p.x,p.y-bob);c.scale(1,1/CAMERA_PITCH);c.rotate(projectCameraAngle(p.direction||0));c.rotate(Math.PI/2); // Normalize pedestrian local -Y forward to the same local +X forward used by player and enemies.
     actorDepth(c,trim,police?15:14,9);
     const sh=c.createRadialGradient(0,6,1,0,6,14);sh.addColorStop(0,"#020308d0");sh.addColorStop(1,"#02030800");
     c.fillStyle=sh;c.beginPath();c.ellipse(-1,6,13,7,0,0,TAU);c.fill();
