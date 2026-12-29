@@ -750,7 +750,8 @@
     return smoothed;
   }
   function setPoliceNavigation(cop,x,y){
-    const ok=setPoliceNavigation(cop,x,y);
+    // Delegate once to the shared A* navigator, then smooth its returned path.
+    const ok=setEnemyNavigation(cop,x,y);
     if(ok)smoothPolicePath(cop);
     return ok;
   }
