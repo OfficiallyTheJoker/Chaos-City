@@ -2030,6 +2030,58 @@
         }
         ctx.shadowBlur=0;
       }
+      // Street-facing structural add-ons create stronger 2.5D silhouettes per district.
+      // They remain visual-only and stay inside the existing building footprint.
+      const exteriorVariant=b.architecture%4;
+      if(b.district==="downtown"&&b.w>88&&exteriorVariant===1){
+        // Narrow fire escape: stacked landings, rails and a vertical ladder.
+        const fx=ax+aw*.76,fy=ay+ah*.18,fw=Math.min(22,aw*.18),fh=Math.min(ah*.52,44);
+        ctx.fillStyle="#050910";ctx.fillRect(fx-2,fy+3,fw+4,fh);
+        ctx.fillStyle="#657080";
+        for(let level=0;level<3;level++){
+          const ly=fy+level*(fh/2);
+          ctx.fillRect(fx,ly,fw,3);
+          ctx.strokeStyle="#aab6c577";ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(fx,ly);ctx.lineTo(fx,ly-7);ctx.lineTo(fx+fw,ly-7);ctx.lineTo(fx+fw,ly);ctx.stroke();
+        }
+        ctx.strokeStyle="#bac5d477";ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(fx+fw*.32,fy+fh-2);ctx.lineTo(fx+fw*.32,fy+fh+5);
+        ctx.moveTo(fx+fw*.68,fy+fh-2);ctx.lineTo(fx+fw*.68,fy+fh+5);
+        ctx.moveTo(fx+fw*.32,fy+fh+5);ctx.lineTo(fx+fw*.68,fy+fh+5);ctx.stroke();
+        ctx.strokeStyle="#d4dce655";ctx.lineWidth=1;
+        for(let rung=0;rung<5;rung++){const ry=fy+fh-2-rung*5;ctx.beginPath();ctx.moveTo(fx+fw*.32,ry);ctx.lineTo(fx+fw*.68,ry);ctx.stroke();}
+      }else if(b.district==="carnival"&&b.w>82&&exteriorVariant===1){
+        // Projecting vertical blade sign with a dark mounting bracket and neon edge.
+        const sx=ax+aw*.82,sy=ay+ah*.24,sh=Math.min(ah*.48,40);
+        ctx.fillStyle="#070811";ctx.fillRect(sx-3,sy,aw*.12,sh);
+        ctx.fillStyle="#211126";ctx.fillRect(sx,sy+2,aw*.12-3,sh-4);
+        ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.shadowColor=b.neon;ctx.shadowBlur=7;
+        ctx.strokeRect(sx,sy+2,aw*.12-3,sh-4);ctx.shadowBlur=0;
+        ctx.fillStyle="#f7d9ff";ctx.font="900 6px Inter";ctx.textAlign="center";
+        ctx.fillText("LIVE",sx+(aw*.12-3)/2,sy+sh*.58);
+        ctx.fillStyle="#8b96a5";ctx.fillRect(sx-5,sy+6,5,3);ctx.fillRect(sx-5,sy+sh-9,5,3);
+      }else if(b.district==="industrial"&&b.w>100&&exteriorVariant===2){
+        // Loading canopy with a sloped top plane, heavy fascia and steel braces.
+        const cx=ax+aw*.16,cy=ay+ah*.62,cw=aw*.68,ch=Math.max(8,ah*.1);
+        ctx.fillStyle="#050a11";ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+cw,cy);
+        ctx.lineTo(cx+cw+5,cy+ch*.55);ctx.lineTo(cx+5,cy+ch*.55);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#596574";ctx.fillRect(cx+2,cy+ch*.55,cw+1,3);
+        ctx.fillStyle="#e6b94b88";ctx.fillRect(cx+4,cy+ch*.55+3,cw-4,2);
+        ctx.strokeStyle="#9aa7b477";ctx.lineWidth=1.5;
+        for(let post=0;post<4;post++){const px=cx+post*(cw/3);
+          ctx.beginPath();ctx.moveTo(px+3,cy+ch*.55+3);ctx.lineTo(px+3,cy+ch+5);
+          ctx.moveTo(px+3,cy+ch+5);ctx.lineTo(px+9,cy+ch*.55+3);ctx.stroke();}
+      }else if(b.district==="outskirts"&&b.w>78&&exteriorVariant===2){
+        // Small porch balcony: projecting slab, two posts and a simple handrail.
+        const px=ax+aw*.18,py=ay+ah*.62,pw=aw*.62,ph=Math.max(7,ah*.08);
+        ctx.fillStyle="#080e12";ctx.fillRect(px,py,pw,ph);
+        ctx.fillStyle="#65766f";ctx.fillRect(px-2,py+ph,pw+4,2);
+        ctx.strokeStyle="#9eafa477";ctx.lineWidth=1.2;
+        ctx.beginPath();ctx.moveTo(px+2,py);ctx.lineTo(px+2,py-8);ctx.lineTo(px+pw-2,py-8);ctx.lineTo(px+pw-2,py);
+        ctx.moveTo(px+pw*.34,py-8);ctx.lineTo(px+pw*.34,py);
+        ctx.moveTo(px+pw*.67,py-8);ctx.lineTo(px+pw*.67,py);ctx.stroke();
+        ctx.fillStyle="#3e504a";ctx.fillRect(px+3,py+2,pw-6,2);
+      }
       // Small weathering patches are deterministic, restrained and district-aware.
       if(b.wear>.58){
         ctx.globalAlpha=.22;ctx.fillStyle=b.district==="industrial"?"#b18b55":"#05070c";
