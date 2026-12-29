@@ -402,3 +402,12 @@ html,body{
 @media(max-width:380px){
   #viewport.vehicle-mode .mobile-controls #run-btn{right:68px!important;bottom:16px!important;width:44px!important;height:44px!important}
 }
+
+
+/* Keep the unlocked special ability beside, not on top of, the vehicle brake. */
+@media(max-width:700px){
+  .special-btn{right:130px!important;left:auto!important;bottom:max(14px,env(safe-area-inset-bottom))!important;z-index:9}
+}
+@media(max-width:380px){
+  .special-btn{right:120px!important;bottom:max(16px,env(safe-area-inset-bottom))!important}
+}
