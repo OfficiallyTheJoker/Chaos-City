@@ -312,7 +312,7 @@
       else if(v===3){rr(c,-1,-10,3,10,1,"#b98745","#f4d17a",.5);}
       else if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-8);c.lineTo(5,1);c.stroke();}
     }
-    const pedestrianRear=Math.sin(p.direction)<-.28;
+    const pedestrianRear=Math.cos(p.direction)>.28;
     if(pedestrianRear){
       c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15,6.4,8.3,0,0,TAU);c.fill();
       c.fillStyle=police?"#101c31":"#08090f";c.beginPath();c.ellipse(0,-19,8.8,2.7,0,0,TAU);c.fill();
