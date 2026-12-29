@@ -793,7 +793,7 @@
       if(wantedState==="search"){
         const route=cop.route||makePoliceFootRoute(cop.searchCenterX??lastKnownPlayer.x,cop.searchCenterY??lastKnownPlayer.y),target=route[cop.routeIndex||0],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;
         if(d<9)cop.routeIndex=((cop.routeIndex||0)+1)%route.length;
-        else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*43*dt,ny=cop.y+dy/d*43*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
+        else{cop.facing=Math.atan2(dy,dx);const nx=cop.x+dx/d*43*dt,ny=cop.y+dy/d*43*dt;if(!buildings.some(b=>circleRect(nx,ny,cop.r,b))){cop.x=nx;cop.y=ny;cop.walking=true;}}
         return;
       }
       const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
@@ -1104,7 +1104,7 @@
   // on the far side of their ground plane without changing collision geometry.
   function drawStreetPropOcclusion(){
     const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:13});
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
     else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
     enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
     policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
@@ -1144,7 +1144,7 @@
     policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
     policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
     props.forEach(p=>{
       if(p.type!=="tree")return;
