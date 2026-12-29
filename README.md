@@ -6,6 +6,11 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 
 ## Current features
 
+- Stage 5 progression: credits, XP-based reputation ranks, persistent character upgrades, and vehicle performance tuning
+- Safehouse hub for health, movement-speed and melee-damage upgrades
+- Vehicle garage hub with fleet-wide repair service and performance upgrades
+- Safehouse, garage, upgrade levels, wallet, XP, contracts and vehicle condition persist in the device-local save
+
 - Procedurally composed 2,400 × 1,800 city with Downtown, Industrial Zone, Carnival District and Outskirts
 - Neon-lit buildings, storefronts, clubs, street grid, crosswalks and environmental details
 - Player movement, running, camera follow, building collision and world boundaries
@@ -24,6 +29,10 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 - Pause menu, game-over retry screen, local save, and a device-local wipe-save option
 - Responsive desktop and mobile touch controls
 
+## Stage 5 progression
+
+Visit the green SAFEHOUSE marker to buy character upgrades. Visit the gold GARAGE marker to tune vehicle performance or repair the fleet. Contracts award credits and XP; reputation rank rises as XP accumulates. Upgrades cost credits and have three levels. Saving remains local to the current browser/device.
+
 ## Controls
 
 | Action | Desktop | Mobile |
@@ -35,6 +44,7 @@ A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
 | Interact | E | INTERACT |
 | Chattering Teeth | G (after unlock) | Unlockable on-screen button |
 | Accept / complete contracts | E (near fixer / objective) | INTERACT (near fixer / objective) |
+| Open safehouse / garage | E (near marker) | INTERACT (near marker) |
 | Pause | Escape | Pause button |
 
 ## Save data
