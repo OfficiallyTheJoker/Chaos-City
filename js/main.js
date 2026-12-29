@@ -1242,6 +1242,13 @@
         ctx.fillStyle="#b5e9e1";ctx.beginPath();ctx.arc(fx,fy,2,0,Math.PI*2);ctx.fill();
         [[p.x+10,p.y+10],[p.x+p.w-10,p.y+10],[p.x+10,p.y+p.h-10],[p.x+p.w-10,p.y+p.h-10]].forEach(([lx,ly])=>{ctx.fillStyle="#f1d995";ctx.shadowColor="#f1d995";ctx.shadowBlur=7;ctx.beginPath();ctx.arc(lx,ly,2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;});
       }else if(p.type==="lamp"){
+        // 2.5D streetlamp pool: a soft warm ellipse sits on the pavement beneath
+        // each fixed lamp, giving the pole a readable light source and ground contact.
+        ctx.save();ctx.globalCompositeOperation="screen";
+        const pool=ctx.createRadialGradient(p.x+7,p.y+1,2,p.x+7,p.y+1,48);
+        pool.addColorStop(0,"#f2d99530");pool.addColorStop(.34,"#f2d9951b");pool.addColorStop(.72,"#f2d99508");pool.addColorStop(1,"#f2d99500");
+        ctx.fillStyle=pool;ctx.beginPath();ctx.ellipse(p.x+7,p.y+1,46,25,-.18,0,Math.PI*2);ctx.fill();
+        ctx.restore();
         ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(p.x+2,p.y+5,7,4,0,0,Math.PI*2);ctx.fill();
         ctx.strokeStyle="#667182";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y+3);ctx.lineTo(p.x,p.y-15);ctx.lineTo(p.x+5,p.y-18);ctx.stroke();
         ctx.fillStyle="#171e2a";ctx.fillRect(p.x+2,p.y-21,9,5);
