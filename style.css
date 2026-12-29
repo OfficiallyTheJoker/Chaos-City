@@ -495,3 +495,13 @@ html,body{
 @media(max-width:700px){body{padding:0;padding-bottom:env(safe-area-inset-bottom)}#game-shell{min-height:100svh;min-height:100dvh}.topbar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}.icon-btn{width:42px;height:42px;min-width:42px;min-height:42px}.mobile-controls .touch-action{min-width:48px;min-height:48px}.progression-panel{left:8px;right:8px;top:50%;bottom:auto;transform:translateY(-50%);width:auto;max-height:74%;padding:14px}.progression-options{max-height:52svh;overflow:auto}.vehicle-hud{max-width:calc(100% - 150px)}.toast{max-width:calc(100vw - 32px);white-space:normal;line-height:1.4}}
 @media(max-width:380px){.brand strong{font-size:19px}.brand-mark{width:34px;height:34px}.build-tag{padding:6px 8px}.sound-btn{font-size:18px}.map-frame{width:100px}.map-frame canvas{width:90px;height:90px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Mobile movement input: keep the joystick above the canvas and disable
+   browser gesture arbitration while the player is dragging the control. */
+@media(max-width:700px){
+  #viewport{touch-action:none!important}
+  .mobile-controls{z-index:10;pointer-events:none;touch-action:none}
+  .mobile-controls .stick-zone{z-index:11;pointer-events:auto;touch-action:none!important;-webkit-user-select:none;user-select:none}
+  .mobile-controls .stick{pointer-events:none;touch-action:none}
+}
