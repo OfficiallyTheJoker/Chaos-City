@@ -1642,9 +1642,24 @@
     if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height+70)return;
     const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
     ctx.save();ctx.translate(v.x,v.y);ctx.rotate(angle);
-    ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(2,4,17,9,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#101722";ctx.fillRect(-16,-8,32,16);ctx.fillStyle=v.color;ctx.fillRect(-14,-7,28,14);
-    ctx.fillStyle="#17212c";ctx.fillRect(-5,-6,12,12);ctx.fillStyle="#9ed8e8aa";ctx.fillRect(-3,-5,8,10);
+    const shadow=ctx.createRadialGradient(1,5,3,1,5,22);
+    shadow.addColorStop(0,"#020308bb");shadow.addColorStop(1,"#02030800");
+    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,23,13,0,0,Math.PI*2);ctx.fill();
+    [-10,10].forEach(wx=>[-1,1].forEach(side=>{
+      ctx.fillStyle="#05070b";ctx.strokeStyle="#687482";ctx.lineWidth=.8;
+      ctx.beginPath();ctx.roundRect(wx-5,side<0?-10:4,10,6,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#a5b4c2";ctx.beginPath();ctx.arc(wx,side<0?-7:7,1.5,0,Math.PI*2);ctx.fill();
+    }));
+    const shell=ctx.createLinearGradient(0,-9,0,9);
+    shell.addColorStop(0,"#ffffff55");shell.addColorStop(.24,v.color);shell.addColorStop(.78,v.color);shell.addColorStop(1,"#02050c");
+    ctx.fillStyle=shell;ctx.strokeStyle="#b8c8d755";ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(-16,-8,32,16,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#101a29";ctx.beginPath();ctx.roundRect(-6,-6,14,12,3);ctx.fill();
+    const glass=ctx.createLinearGradient(-5,-6,7,6);
+    glass.addColorStop(0,"#b9f0ffbb");glass.addColorStop(.45,"#335a70");glass.addColorStop(1,"#101b2c");
+    ctx.fillStyle=glass;ctx.fillRect(-4,-5,10,10);
+    ctx.strokeStyle="#ffffff66";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,-4);ctx.lineTo(1,-4);ctx.stroke();
+    ctx.fillStyle="#ffffff33";ctx.fillRect(-12,-6,22,1.2);
     // Lamp housings sit at the nose and tail in local car coordinates;
     // the parent rotation keeps them aligned through every traffic turn.
     ctx.fillStyle="#fff0c8";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=7;
@@ -1997,17 +2012,35 @@
       ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(length*.35,-half*.7);ctx.lineTo(length*2.1,-half*2.2);ctx.lineTo(length*2.1,half*2.2);ctx.lineTo(length*.35,half*.7);ctx.closePath();ctx.fill();
     }
     ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(-2,5,length*.62,half*1.42,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#090d14";
-    ctx.fillRect(-length*.42,-half-4,10,5);ctx.fillRect(length*.18,-half-4,10,5);
-    ctx.fillRect(-length*.42,half-1,10,5);ctx.fillRect(length*.18,half-1,10,5);
+    // Four tires sit outside the chassis with recessed hubs for a layered 2.5D profile.
+    const wheelXs=[-length*.34,length*.29];
+    wheelXs.forEach(wx=>[-1,1].forEach(side=>{
+      ctx.fillStyle="#05070b";ctx.strokeStyle="#53606c";ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect(wx-5,side<0?-half-5:half-1,11,7,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#8995a3";ctx.beginPath();ctx.arc(wx+.5,side<0?-half-1.5:half+2.5,2.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#252d38";ctx.beginPath();ctx.arc(wx+.5,side<0?-half-1.5:half+2.5,.9,0,Math.PI*2);ctx.fill();
+    }));
     const bodyColor=wrecked?"#29282b":v.color;
-    ctx.fillStyle=bodyColor;ctx.strokeStyle=wrecked?"#5a5149":occupied?"#39d353":"#aeb8ca";
+    const bodyShade=ctx.createLinearGradient(0,-half,0,half);
+    bodyShade.addColorStop(0,wrecked?"#555052":"#ffffff38");
+    bodyShade.addColorStop(.24,bodyColor);
+    bodyShade.addColorStop(.78,bodyColor);
+    bodyShade.addColorStop(1,wrecked?"#171719":"#03060c99");
+    ctx.fillStyle=bodyShade;ctx.strokeStyle=wrecked?"#5a5149":occupied?"#39d353":"#aeb8ca";
     ctx.lineWidth=occupied?2:1;ctx.shadowColor=occupied?"#39d353":wrecked?"#f04444":v.color;ctx.shadowBlur=occupied?13:wrecked?7:5;
     ctx.beginPath();ctx.roundRect(-length/2,-half,length,half*2,v.style==="sport"?8:6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-    ctx.fillStyle=wrecked?"#171719":"#111b2a";
-    ctx.beginPath();ctx.roundRect(-roofLength/2,-half+3,roofLength,half*2-6,4);ctx.fill();
-    ctx.fillStyle=wrecked?"#292323":"#7bc4d4";ctx.globalAlpha=.72;
+    ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-length*.39,-half+1.5);ctx.lineTo(length*.37,-half+1.5);ctx.stroke();
+    ctx.strokeStyle="#02050aaa";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-length*.36,half-1.2);ctx.lineTo(length*.36,half-1.2);ctx.stroke();
+    const cabinShade=ctx.createLinearGradient(-roofLength/2,0,roofLength/2,0);
+    cabinShade.addColorStop(0,"#050912");cabinShade.addColorStop(.48,wrecked?"#171719":"#243d50");cabinShade.addColorStop(1,"#080d17");
+    ctx.fillStyle=cabinShade;ctx.strokeStyle="#b9d5e755";ctx.lineWidth=.8;
+    ctx.beginPath();ctx.roundRect(-roofLength/2,-half+3,roofLength,half*2-6,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle=wrecked?"#292323":"#8edcf0";ctx.globalAlpha=.62;
     ctx.fillRect(-roofLength/2+2,-half+4,roofLength-4,5);ctx.fillRect(-roofLength/2+2,2,roofLength-4,5);ctx.globalAlpha=1;
+    ctx.strokeStyle="#e7fbff88";ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.moveTo(-roofLength*.34,-half+4);ctx.lineTo(-roofLength*.12,-half+4);
+    ctx.moveTo(roofLength*.12,half-4);ctx.lineTo(roofLength*.34,half-4);ctx.stroke();
+    ctx.fillStyle="#ffffff22";ctx.fillRect(-roofLength*.22,-1,roofLength*.44,2);
     ctx.fillStyle="#dce8f0";ctx.fillRect(length*.18,-half+3,7,2);ctx.fillRect(length*.18,half-5,7,2);
     if(!wrecked){
       ctx.fillStyle="#f8d88b";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=8;
