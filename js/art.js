@@ -24,8 +24,10 @@
     const moving=p.moving?Math.sin(now*.013)*1.8:Math.sin(now*.002)*.35;
     const pulse=.75+.25*Math.sin(now*.009);
     c.save();c.translate(p.x,p.y);c.rotate(p.direction);
+    // Feet remain anchored to the pavement while the body rises subtly through its stride.
+    c.fillStyle="#020308c9";c.beginPath();c.ellipse(-1,5,16,10,0,0,TAU);c.fill();
+    c.save();c.translate(0,-(p.moving?Math.abs(Math.sin(now*.013))*1.7:0));
     // Contact shadow, rim light and compact silhouette (slightly larger than hostiles).
-    c.fillStyle="#020308b8";c.beginPath();c.ellipse(-1,5,15,10,0,0,TAU);c.fill();
     c.save();glow(c,"#39d353",10);c.strokeStyle="#39d353";c.globalAlpha=.18;c.lineWidth=1;
     c.beginPath();c.ellipse(0,0,12.5,17,0,0,TAU);c.stroke();c.restore();
     c.scale(.84,.84);
@@ -76,12 +78,14 @@
     poly(c,[[-1,-3],[2,0],[-1,3],[-4,0]],"#f6f1ff","#39d353",.8);
     c.globalAlpha=pulse;c.strokeStyle="#fff";c.lineWidth=.7;c.strokeRect(-15,-2,3,4);c.globalAlpha=1;
     c.restore();
+    c.restore();
   }
   function drawEnemy(c,e,now){
     const look=enemyLooks[e.id%enemyLooks.length];
     const step=Math.sin(now*.008+e.id)*.55;
     c.save();c.translate(e.x,e.y);c.rotate(e.facing);
-    c.fillStyle="#020308a8";c.beginPath();c.ellipse(-1,4,12,8,0,0,TAU);c.fill();
+    c.fillStyle="#020308c4";c.beginPath();c.ellipse(-1,4,13,8,0,0,TAU);c.fill();
+    c.save();c.translate(0,-Math.abs(step)*.8);
     c.scale(.84,.84);
     // Boots and leg armor.
     rr(c,-10,-6+step,6,5,1.5,"#10131a","#596273",.5);
@@ -109,6 +113,7 @@
     rr(c,-8,-3,4,6,1,"#161b27",look.trim,.5);
     c.fillStyle=look.trim;c.fillRect(-7,-1,2,2);
     if(e.hitFlash>0){c.globalAlpha=Math.min(.7,e.hitFlash*4);c.fillStyle="#fff";c.beginPath();c.arc(0,0,11,0,TAU);c.fill();}
+    c.restore();
     c.restore();
   }
   window.ChaosArt={drawPlayer,drawEnemy};
