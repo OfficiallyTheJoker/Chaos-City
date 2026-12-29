@@ -238,6 +238,8 @@
         ctx.fillStyle=e.state==="search"?"#e6b94b12":"#f0444410";
         ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,190,-.82,.82);ctx.closePath();ctx.fill();ctx.restore();
       }
+      // Soft contact shadow anchors the sprite to the street plane.
+      ctx.save();ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(e.x+2,e.y+7,(e.r||13)*1.18,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
       if(window.ChaosArt) window.ChaosArt.drawEnemy(ctx,e,performance.now());
       if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
         ctx.fillStyle="#1b1118";ctx.fillRect(e.x-17,e.y-29,34,4);
@@ -1030,6 +1032,31 @@
     });
   }
 
+  // Wet asphalt reflection layer: restrained neon and streetlamp reflections,
+  // generated from the fixed city grid so the pattern stays stable between frames.
+  function drawWetRoadReflections(){
+    const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"];
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=.42;
+    const puddle=(x,y,rx,ry,color,rotation)=>{
+      ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+      const g=ctx.createRadialGradient(0,0,1,0,0,Math.max(rx,ry));
+      g.addColorStop(0,color+"35");g.addColorStop(.48,color+"19");g.addColorStop(1,color+"00");
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=color+"25";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-rx*.55,0);ctx.lineTo(rx*.55,0);ctx.stroke();
+      ctx.restore();
+    };
+    for(let gx=0;gx<=WORLD.w;gx+=WORLD.block){
+      for(let gy=0;gy<=WORLD.h;gy+=WORLD.block){
+        if(gx<camera.x-100||gx>camera.x+width+100||gy<camera.y-100||gy>camera.y+height+100)continue;
+        const seed=seeded(gx*13+gy*29+71),color=palette[Math.floor(seed*palette.length)];
+        if(seed>.16)puddle(gx+(seed-.5)*22,gy+104+seeded(gx+gy+8)*105,3+seed*3,13+seed*15,color,0);
+        const hseed=seeded(gx*31+gy*7+19),hcolor=palette[Math.floor(hseed*palette.length)];
+        if(hseed>.22)puddle(gx+92+hseed*105,gy+(hseed-.5)*18,15+hseed*18,3+hseed*3,hcolor,0);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawWorld() {
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
@@ -1078,7 +1105,7 @@
       // Sparse worn asphalt patches, fixed to the world grid (not frame-random).
       if(n>.48){ctx.fillStyle="#080c12";ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(gx+WORLD.road*.72,gy+WORLD.road*.72,8+n*8,3+n*3,n*2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     }
-    // Directional arrows on the approach lanes, kept clear of crosswalk bars.
+    // Subtle wet-road sheen catches nearby neon without obscuring lane markings.\n    drawWetRoadReflections();\n    // Directional arrows on the approach lanes, kept clear of crosswalk bars.
     for(let gx=0;gx<=WORLD.w;gx+=WORLD.block)for(let gy=0;gy<=WORLD.h;gy+=WORLD.block){
       ctx.save();ctx.translate(gx+WORLD.road*.25,gy+WORLD.road*.72);ctx.globalAlpha=.22;ctx.strokeStyle="#c7ccd5";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(-5,-9);ctx.lineTo(0,-15);ctx.lineTo(5,-9);ctx.moveTo(0,-15);ctx.lineTo(0,4);ctx.stroke();ctx.restore();
@@ -1372,7 +1399,10 @@
       ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
     // Hide the on-foot character while seated; the occupied car is the player sprite.
-    if(!activeVehicle && window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
+    if(!activeVehicle && window.ChaosArt){
+      ctx.save();ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(player.x+2,player.y+8,12,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
+      window.ChaosArt.drawPlayer(ctx,player,performance.now());
+    }
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
     drawAtmosphericLighting();
