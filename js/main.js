@@ -423,9 +423,9 @@
     if(d<9){e.navPath=[];return false;}
     e.facing=Math.atan2(dy,dx);
     const step=Math.min(d,speed*dt),mx=dx/d*step,my=dy/d*step;
-    moveEnemy(e,mx,my);
+    const moved=moveEnemy(e,mx,my);
     if(Math.hypot(p.x-e.x,p.y-e.y)<9)e.navIndex++;
-    return true;
+    return moved;
   }
 
   // Pedestrians use a sidewalk/crosswalk waypoint network. Sidewalk lanes sit
