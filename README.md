@@ -112,3 +112,14 @@ All progression and vehicle ownership remain device-local; no paid service or se
 ### Release validation
 
 The game is published through GitHub Pages from `main`. Static checks cover JavaScript parsing, script references and CSS structure. Actual frame-rate, memory, audio playback and device-specific Safari behavior require real-device testing; these are not claimed as lab-benchmarked here.
+
+
+## Alpha 0.7.3 — scale and diagnostic pass
+
+- Corrected the minimap to preserve the 4:3 city aspect ratio instead of stretching the 2,400 × 1,800 world into a square.
+- Added the hidden BOOM! Flag Gun cache to the minimap.
+- Aligned district HUD names with the four actual 1,200 × 900 territory quadrants.
+- Rescaled player and hostile character artwork to a consistent on-foot scale relative to cars and street geometry.
+- Prevented combat abilities and flag-gun firing while the progression panel or garage interior is active.
+- Added flag-gun firing and impact sound effects and updated the desktop control hint.
+- Static checks cover JavaScript parsing, HTML element references, CSS structure, and asset references. Real-device FPS, touch behavior, and visual QA still require browser testing.
