@@ -99,3 +99,16 @@ All game-world art and mechanics are original to CHAOS CITY: THE LAST LAUGH.
 - Full-city minimap backing resolution and player/vehicle markers are enlarged for improved scale readability.
 
 All progression and vehicle ownership remain device-local; no paid service or server is required.
+
+
+## Stage 7.2 — Polish and launch
+
+- Added an original procedural neon-noir soundtrack composed in-browser with synthesized bass, pads, percussion and a repeating melodic motif. No copyrighted recordings or external audio files are used.
+- Added reactive original sound effects for melee attacks, impacts, dodges, vehicle weapons, police response and completed activities.
+- Added a soundtrack toggle in the top bar. Audio begins after the player’s first touch or key press to comply with browser autoplay rules.
+- Refined mobile safe-area spacing, touch-target minimums, HUD readability, scrollable upgrade panels and reduced-motion preferences.
+- Added canvas containment to limit unnecessary layout/paint work and checked JavaScript syntax and stylesheet structure before release.
+
+### Release validation
+
+The game is published through GitHub Pages from `main`. Static checks cover JavaScript parsing, script references and CSS structure. Actual frame-rate, memory, audio playback and device-specific Safari behavior require real-device testing; these are not claimed as lab-benchmarked here.
