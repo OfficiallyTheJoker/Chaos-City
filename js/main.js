@@ -1436,6 +1436,28 @@
       for(let i=-4;i<=4;i++){ctx.fillRect(x+i*8-2,y-47,4,17);ctx.fillRect(x+i*8-2,y+30,4,17);ctx.fillRect(x-47,y+i*8-2,17,4);ctx.fillRect(x+30,y+i*8-2,17,4);}
       ctx.fillStyle="#e0b96a44";ctx.fillRect(x-48,y-48,9,9);ctx.fillRect(x+39,y-48,9,9);ctx.fillRect(x-48,y+39,9,9);ctx.fillRect(x+39,y+39,9,9);
     }
+    // Raised 2.5D curb-cut ramps at every marked crossing.
+    // Visual-only geometry: pedestrian waypoint positions and road boundaries stay unchanged.
+    for(let x=0;x<=WORLD.w;x+=WORLD.block)for(let y=0;y<=WORLD.h;y+=WORLD.block){
+      ctx.fillStyle="#161d25";
+      // North and south sidewalk ramps.
+      for(const sign of [-1,1]){
+        const cy=y+sign*(WORLD.road/2+8);
+        ctx.beginPath();ctx.moveTo(x-17,cy-sign*8);ctx.lineTo(x+17,cy-sign*8);ctx.lineTo(x+12,cy+sign*10);ctx.lineTo(x-12,cy+sign*10);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#87929e55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-12,cy+sign*8);ctx.lineTo(x+12,cy+sign*8);ctx.stroke();
+        // Fine tactile warning studs just behind the ramp lip.
+        ctx.fillStyle="#c5a66b55";
+        for(let d=-8;d<=8;d+=8)for(let t=0;t<3;t++){ctx.beginPath();ctx.arc(x+d,cy+sign*(11+t*4),1.2,0,Math.PI*2);ctx.fill();}
+      }
+      // West and east sidewalk ramps.
+      for(const sign of [-1,1]){
+        const cx=x+sign*(WORLD.road/2+8);
+        ctx.fillStyle="#161d25";ctx.beginPath();ctx.moveTo(cx-sign*8,y-17);ctx.lineTo(cx-sign*8,y+17);ctx.lineTo(cx+sign*10,y+12);ctx.lineTo(cx+sign*10,y-12);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#87929e55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+sign*8,y-12);ctx.lineTo(cx+sign*8,y+12);ctx.stroke();
+        ctx.fillStyle="#c5a66b55";
+        for(let d=-8;d<=8;d+=8)for(let t=0;t<3;t++){ctx.beginPath();ctx.arc(cx+sign*(11+t*4),y+d,1.2,0,Math.PI*2);ctx.fill();}
+      }
+    }
     // Environmental detail pass: pavement joints, manholes, road arrows and ground decals.
     for(let gy=0;gy<WORLD.h;gy+=WORLD.block)for(let gx=0;gx<WORLD.w;gx+=WORLD.block){
       const bx=gx+WORLD.road/2+WORLD.sidewalk+10,by=gy+WORLD.road/2+WORLD.sidewalk+10;
