@@ -195,6 +195,7 @@
           const angle=rand(0,Math.PI*2),dist=rand(360,520);
           const safe=nearestOpenGround(clamp(player.x+Math.cos(angle)*dist,20,WORLD.w-20),clamp(player.y+Math.sin(angle)*dist,20,WORLD.h-20),e.r);
           e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.attackCooldown=0;e.respawnAt=0;
+          e.route=buildPatrolLoop(safe,e.r);e.index=0;e.navPath=[];e.navIndex=0;e.navTimer=0;e.stuckTime=0;
           showToast("PATROL REINFORCEMENTS ENTERED THE DISTRICT");
         }
         return;
@@ -344,13 +345,18 @@
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
   // Grid-based A*: every waypoint is walkable and diagonal steps cannot cut corners.
-  const ENEMY_NAV_CELL=28;
+  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
   function findGroundPath(from,to,r=15){
     const cell=ENEMY_NAV_CELL,cols=Math.floor((WORLD.w-2*r)/cell)+1,rows=Math.floor((WORLD.h-2*r)/cell)+1,total=cols*rows;
     const px=i=>r+(i%cols)*cell,py=i=>r+Math.floor(i/cols)*cell;
-    const valid=new Uint8Array(total),g=new Float32Array(total),parent=new Int32Array(total),closed=new Uint8Array(total);
+    let valid=enemyNavGridCache.get(r);
+    if(!valid){
+      valid=new Uint8Array(total);
+      for(let i=0;i<total;i++)if(openGround(px(i),py(i),r))valid[i]=1;
+      enemyNavGridCache.set(r,valid);
+    }
+    const g=new Float32Array(total),parent=new Int32Array(total),closed=new Uint8Array(total);
     g.fill(Infinity);parent.fill(-1);
-    for(let i=0;i<total;i++)if(openGround(px(i),py(i),r))valid[i]=1;
     const nearest=(x,y)=>{
       const cx=clamp(Math.round((x-r)/cell),0,cols-1),cy=clamp(Math.round((y-r)/cell),0,rows-1);
       let best=-1,bestD=Infinity;
