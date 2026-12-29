@@ -128,7 +128,7 @@
   function attack(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
     if(activeVehicle){fireVehicleWeapon();return;}
-    if(paused||combat.gameOver||combat.attackCooldown>0)return;
+    if(paused||progressionPanelOpen||interiorGarage||combat.gameOver||combat.attackCooldown>0)return;
     combat.attackCooldown=.42;combat.attackFlash=.18;
     const reach=74,arc=.82;
     let hits=0;
@@ -155,7 +155,7 @@
   }
   function dodge(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("dodge");
-    if(paused||combat.gameOver||combat.dodgeCooldown>0)return;
+    if(paused||progressionPanelOpen||interiorGarage||combat.gameOver||combat.dodgeCooldown>0)return;
     combat.dodgeTime=.28;combat.dodgeCooldown=1.15;combat.invulnerable=Math.max(combat.invulnerable,.34);
     showToast("DODGE!");
   }
@@ -744,7 +744,7 @@
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
-    districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
+    districtEl.textContent = player.x >= WORLD.w/2 ? (player.y >= WORLD.h/2 ? "CARNIVAL DISTRICT" : "INDUSTRIAL ZONE") : (player.y >= WORLD.h/2 ? "THE OUTSKIRTS" : "DOWNTOWN");
     updateVehicleButton();
   }
 
@@ -1095,17 +1095,19 @@
   }
   function drawMiniMap() {
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
+    // Keep the 4:3 world map at a true, undistorted scale.
     const sx=w/WORLD.w,sy=h/WORLD.h;
     mctx.fillStyle="#252630";
     for(let x=0;x<=WORLD.w;x+=WORLD.block)mctx.fillRect((x-WORLD.road/2)*sx,0,WORLD.road*sx,h);
     for(let y=0;y<=WORLD.h;y+=WORLD.block)mctx.fillRect(0,(y-WORLD.road/2)*sy,w,WORLD.road*sy);
     mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
-    if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,4,0,Math.PI*2);mctx.fill();}
+    if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,3.2,0,Math.PI*2);mctx.fill();}
+    if(!flagGunFound){mctx.fillStyle="#ff4fa3";mctx.beginPath();mctx.arc(flagGunDrop.x*sx,flagGunDrop.y*sy,3.2,0,Math.PI*2);mctx.fill();}
     mctx.fillStyle="#39d353";mctx.fillRect(safehouse.x*sx-4,safehouse.y*sy-4,8,8);mctx.fillStyle="#e6b94b";mctx.fillRect(garage.x*sx-4,garage.y*sy-4,8,8);mctx.fillStyle="#b45aff";mctx.fillRect(homeGarage.x*sx-4,homeGarage.y*sy-4,8,8);
     if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
     else if(!activeContract){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
-    mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
+    mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,Math.min(width,WORLD.w)*sx,Math.min(height,WORLD.h)*sy);
     vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.owned?"#b45aff":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,5,5);});
     policeUnits.forEach(cop=>{mctx.fillStyle="#4da6ff";mctx.fillRect(cop.x*sx-2,cop.y*sy-2,4,4);});
     if(encounter){mctx.fillStyle="#55e8ff";mctx.fillRect(encounter.x*sx-2,encounter.y*sy-2,4,4);}
@@ -1129,7 +1131,7 @@
     btn.title=left>0?"Chattering Teeth cooldown":"Deploy chattering teeth";
   }
   function useSpecialAbility(){
-    if(paused||combat.gameOver)return;
+    if(paused||progressionPanelOpen||interiorGarage||combat.gameOver)return;
     if(!specialUnlocked){showToast("RECOVER THE INDUSTRIAL PACKAGE TO UNLOCK THIS ABILITY");return;}
     if(Date.now()<specialReadyAt){updateSpecialButton();showToast("CHATTERING TEETH RECHARGING");return;}
     const targets=enemies.filter(e=>e.health>0&&(e.state==="chase"||e.state==="attack"||Math.hypot(e.x-player.x,e.y-player.y)<245));
@@ -1325,13 +1327,14 @@
   }
   function updateFlagGunButton(){const b=document.getElementById("flag-fire-btn");if(!b)return;b.style.display=flagGunFound&&!activeVehicle?"":"none";b.disabled=!flagGunFound||flagGunAmmo<=0||flagGunCooldown>0;b.textContent=flagGunAmmo>0?"BOOM! "+flagGunAmmo:"EMPTY";}
   function fireFlagGun(){
-    if(!flagGunFound||activeVehicle||paused||combat.gameOver||flagGunCooldown>0||flagGunAmmo<=0)return;
+    if(!flagGunFound||activeVehicle||paused||progressionPanelOpen||interiorGarage||combat.gameOver||flagGunCooldown>0||flagGunAmmo<=0)return;
+    if(window.ChaosAudio)window.ChaosAudio.sfx("shot");
     flagGunCooldown=.62;flagGunAmmo--;const a=player.direction;
     flagGunShots.push({x:player.x+Math.cos(a)*18,y:player.y+Math.sin(a)*18,angle:a,speed:430,life:1.45,phase:Math.random()*6});
     updateFlagGunButton();saveGame();
   }
   function explodeFlag(x,y){
-    const now=performance.now();flagGunBlasts.push({x,y,at:now});
+    const now=performance.now();flagGunBlasts.push({x,y,at:now});if(window.ChaosAudio)window.ChaosAudio.sfx("hit");
     enemies.forEach(e=>{if(e.health>0&&Math.hypot(e.x-x,e.y-y)<=78){damageEnemy(e,28);if(e.health>0){e.state="chase";e.alert=4;}}});
     policeUnits.forEach(c=>{if(c.health>0&&Math.hypot(c.x-x,c.y-y)<=78)damageCop(c,28);});
     showToast("BOOM! FLAG DETONATED — BLAST DAMAGE");
