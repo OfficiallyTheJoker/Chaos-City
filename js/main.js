@@ -1626,8 +1626,8 @@
         for(let i=0;i<bayCount;i++){
           const x=b.x+10+i*(bayW+bayGap),y=bayY;
           const phase=t*2.2+i*2.05;
-          const sway=Math.sin(phase)*2.6;
-          const hip=Math.sin(phase*1.35)*1.4;
+          const sway=Math.sin(phase)*3.1;
+          const hip=Math.sin(phase*1.35)*1.8;
           const cx=x+bayW*.5+sway;
           ctx.save();
           // Recessed glass, velvet curtains, illuminated frame and stage floor.
@@ -1648,9 +1648,11 @@
           // Original adult carnival-show performer, inspired by copper-red hair and gold styling.
           // Fictional character design: fully covered stage costume, no direct portrait or identifying marks.
           const headY=y+bayH*.23,shoulderY=y+bayH*.40,waistY=y+bayH*.66;
-          const skin=i%2?"#d9a18f":"#f0c2a9";
-          const hair="#b96f63",hairLight="#e6a08c";
-          const outfit=i%2?"#21152d":"#17131f";
+          const skins=["#f0c2a9","#d9a18f","#9b6654","#e8b99c","#c98f75"];
+          const hairs=[["#b96f63","#e6a08c"],["#17131f","#8061a5"],["#d9b45d","#fff0a8"],["#29202a","#c27a9d"],["#4b251d","#d17a42"]];
+          const skin=skins[i%skins.length],hair=hairs[i%hairs.length][0],hairLight=hairs[i%hairs.length][1];
+          const outfits=["#21152d","#16131e","#38152c","#10202b","#2b1915"];
+          const outfit=outfits[i%outfits.length];
           const gold="#e8c75c",purple="#8529cf";
           // Soft contact shadow and raised stage-footing create a little 2.5D volume.
           ctx.fillStyle="#05030b99";ctx.beginPath();ctx.ellipse(cx,y+bayH-4,9,2.4,0,0,Math.PI*2);ctx.fill();
@@ -1675,22 +1677,25 @@
           ctx.moveTo(cx+1,headY-.6);ctx.lineTo(cx+2.1,headY-.4);ctx.stroke();
           ctx.fillStyle="#f8d5d0";ctx.fillRect(cx-.8,headY+1.8,1.6,.55);
           ctx.fillStyle="#ffd4ef";ctx.beginPath();ctx.arc(cx-3.5,headY+1,0.8,0,Math.PI*2);ctx.fill();
-          // High-neck fitted bodice, opaque sleeves, gold piping and purple waist sash.
+          // Adult cabaret corset: sweetheart neckline, fitted opaque panels and a cinched waist.
           ctx.fillStyle="#090811";ctx.beginPath();
-          ctx.moveTo(cx-5.5,shoulderY-1);ctx.lineTo(cx-3.3,shoulderY-3);
-          ctx.lineTo(cx+3.3,shoulderY-3);ctx.lineTo(cx+5.5,shoulderY-1);
-          ctx.lineTo(cx+3.2,waistY);ctx.lineTo(cx-3.2,waistY);ctx.closePath();ctx.fill();
+          ctx.moveTo(cx-5.8,shoulderY);ctx.lineTo(cx-4.4,shoulderY-2);
+          ctx.lineTo(cx-1.8,shoulderY-1);ctx.lineTo(cx,shoulderY+1);
+          ctx.lineTo(cx+1.8,shoulderY-1);ctx.lineTo(cx+4.4,shoulderY-2);
+          ctx.lineTo(cx+5.8,shoulderY);ctx.lineTo(cx+3.2,waistY);ctx.lineTo(cx-3.2,waistY);ctx.closePath();ctx.fill();
           ctx.fillStyle=outfit;ctx.beginPath();
-          ctx.moveTo(cx-4.7,shoulderY);ctx.lineTo(cx-2.8,shoulderY-2);
-          ctx.lineTo(cx+2.8,shoulderY-2);ctx.lineTo(cx+4.7,shoulderY);
-          ctx.lineTo(cx+2.7,waistY);ctx.lineTo(cx-2.7,waistY);ctx.closePath();ctx.fill();
+          ctx.moveTo(cx-4.9,shoulderY);ctx.lineTo(cx-3.8,shoulderY-1);
+          ctx.lineTo(cx-1.5,shoulderY);ctx.lineTo(cx,shoulderY+2);
+          ctx.lineTo(cx+1.5,shoulderY);ctx.lineTo(cx+3.8,shoulderY-1);
+          ctx.lineTo(cx+4.9,shoulderY);ctx.lineTo(cx+2.7,waistY);ctx.lineTo(cx-2.7,waistY);ctx.closePath();ctx.fill();
+          ctx.fillStyle="#090811";ctx.fillRect(cx-1.1,shoulderY+1,2.2,waistY-shoulderY-1);
           ctx.strokeStyle=gold;ctx.lineWidth=.85;ctx.beginPath();
           ctx.moveTo(cx-4.5,shoulderY);ctx.lineTo(cx-2.5,waistY);
           ctx.moveTo(cx+4.5,shoulderY);ctx.lineTo(cx+2.5,waistY);
           ctx.moveTo(cx-2.7,shoulderY-2);ctx.lineTo(cx+2.7,shoulderY-2);ctx.stroke();
           ctx.fillStyle=purple;ctx.fillRect(cx-3.2,waistY-1.5,6.4,2.2);
           ctx.fillStyle=gold;ctx.fillRect(cx-.8,waistY-1.2,1.6,1.6);
-          const armSwing=Math.sin(phase*1.4)*3.2;
+          const armSwing=Math.sin(phase*1.4)*4.4;
           ctx.strokeStyle=outfit;ctx.lineWidth=3.2;ctx.lineCap="round";
           ctx.beginPath();
           ctx.moveTo(cx-4.2,shoulderY);ctx.quadraticCurveTo(cx-7.5,shoulderY+4+armSwing,cx-6.5,waistY-1+armSwing);
@@ -1701,19 +1706,17 @@
           ctx.fillStyle=skin;ctx.beginPath();
           ctx.arc(cx-6.5,waistY-1+armSwing,1.1,0,Math.PI*2);
           ctx.arc(cx+6.5,waistY-1-armSwing,1.1,0,Math.PI*2);ctx.fill();
-          // Fully covered fitted stage trousers with gold outer seams and heeled boots.
-          ctx.fillStyle="#17131f";ctx.beginPath();
-          ctx.moveTo(cx-3,waistY);ctx.lineTo(cx+3,waistY);
-          ctx.lineTo(cx+4.4,y+bayH-6);ctx.lineTo(cx+.5,y+bayH-6);
-          ctx.lineTo(cx,y+bayH-12);ctx.lineTo(cx-.5,y+bayH-6);
-          ctx.lineTo(cx-4.4,y+bayH-6);ctx.closePath();ctx.fill();
-          ctx.strokeStyle=gold;ctx.lineWidth=.7;ctx.beginPath();
-          ctx.moveTo(cx-2.8,waistY+1);ctx.lineTo(cx-3.8,y+bayH-7);
-          ctx.moveTo(cx+2.8,waistY+1);ctx.lineTo(cx+3.8,y+bayH-7);ctx.stroke();
-          ctx.fillStyle="#08070d";ctx.fillRect(cx-5,y+bayH-6,4,2.4);ctx.fillRect(cx+1,y+bayH-6,4,2.4);
-          ctx.strokeStyle=gold;ctx.lineWidth=.8;ctx.beginPath();
-          ctx.moveTo(cx-4,y+bayH-4);ctx.lineTo(cx-5.5,y+bayH-2.5);
-          ctx.moveTo(cx+4,y+bayH-4);ctx.lineTo(cx+5.5,y+bayH-2.5);ctx.stroke();
+          // High-cut cabaret stage brief, opaque panels, fishnet tights and thigh-high heeled boots.
+          const hem=waistY+4,bootTop=waistY+7,footY=y+bayH-5;
+          ctx.fillStyle=outfit;ctx.beginPath();ctx.moveTo(cx-3.2,waistY);ctx.lineTo(cx+3.2,waistY);
+          ctx.lineTo(cx+4.1,hem);ctx.lineTo(cx,hem+1.4);ctx.lineTo(cx-4.1,hem);ctx.closePath();ctx.fill();
+          ctx.strokeStyle=gold;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(cx-3.5,waistY+1);ctx.lineTo(cx+3.5,waistY+1);ctx.stroke();
+          ctx.fillStyle="#211321";ctx.fillRect(cx-3.8,bootTop,2.6,footY-bootTop-1);ctx.fillRect(cx+1.2,bootTop,2.6,footY-bootTop-1);
+          ctx.strokeStyle="#d7a6c9";ctx.lineWidth=.42;
+          for(let fy=bootTop+1;fy<footY-1;fy+=2.4){ctx.beginPath();ctx.moveTo(cx-4,fy);ctx.lineTo(cx-1,fy+2);ctx.moveTo(cx+1,fy);ctx.lineTo(cx+4,fy+2);ctx.stroke();}
+          ctx.strokeStyle=gold;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(cx-3.8,bootTop);ctx.lineTo(cx-1.2,bootTop);ctx.moveTo(cx+1.2,bootTop);ctx.lineTo(cx+3.8,bootTop);ctx.stroke();
+          ctx.fillStyle="#08070d";ctx.fillRect(cx-4.2,footY,3.6,2.2);ctx.fillRect(cx+.6,footY,3.6,2.2);
+          ctx.fillStyle=gold;ctx.fillRect(cx-3.5,footY-1.5,2.2,1);ctx.fillRect(cx+1.3,footY-1.5,2.2,1);
           // Stage pole, footlights and glass reflections add depth at game scale.
           ctx.strokeStyle="#e7c6e8aa";ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x+bayW*.82,y+5);ctx.lineTo(x+bayW*.82,y+bayH-5);ctx.stroke();
           ctx.fillStyle="#ff9cdd";ctx.shadowColor="#ff5fc8";ctx.shadowBlur=7;
