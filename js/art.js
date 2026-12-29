@@ -312,13 +312,45 @@
       else if(v===3){rr(c,-1,-10,3,10,1,"#b98745","#f4d17a",.5);}
       else if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-8);c.lineTo(5,1);c.stroke();}
     }
-    const pedestrianRear=Math.sin(p.direction)<-.28; // All character renderers now receive world-facing angles with local +X as forward.
-    if(pedestrianRear){
+    const facingAngle=Number.isFinite(p.direction)?p.direction:0;
+    const facingX=Math.cos(facingAngle),facingY=Math.sin(facingAngle);
+    // Pick the view from world-space travel: north = back, south = front,
+    // east/west = a real side profile. This avoids rotating a front face sideways.
+    const sideProfile=Math.abs(facingX)>Math.abs(facingY);
+    const rearProfile=!sideProfile&&facingY<-.28;
+    if(rearProfile){
+      // Rear view: no eyes or facial features; show the back of the head and hat.
       c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15,6.4,8.3,0,0,TAU);c.fill();
       c.fillStyle=police?"#101c31":"#08090f";c.beginPath();c.ellipse(0,-19,8.8,2.7,0,0,TAU);c.fill();
       if(police){poly(c,[[-6,-19],[-5,-24],[-2,-27],[3,-27],[6,-23],[6,-19]],"#172d4a","#9fc8ef",.8);}
       else{poly(c,[[-5,-20],[-5,-26],[-2,-30],[3,-30],[5,-26],[5,-20]],"#09090f",trim,.8);}
       c.globalAlpha=.35;c.fillStyle="#fff";c.beginPath();c.ellipse(-1.5,-20.5,3,1.5,-.12,0,TAU);c.fill();c.globalAlpha=1;
+    }else if(sideProfile){
+      // Side profile: one visible eye, projecting nose, cheek and jaw.
+      // The local -Y axis is always the direction of travel after the facing transform.
+      c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-15.5,6.3,8.1,0,0,TAU);c.fill();
+      const profileFace=c.createLinearGradient(-5,-20,5,-10);
+      profileFace.addColorStop(0,"#fff0dd");profileFace.addColorStop(.48,skin);profileFace.addColorStop(1,"#80675f");
+      c.fillStyle=profileFace;
+      c.beginPath();c.moveTo(-4.7,-20.2);c.quadraticCurveTo(1,-23,4.5,-18.5);
+      c.quadraticCurveTo(5.7,-15.8,3.8,-12.4);c.quadraticCurveTo(2,-9.7,-1.8,-10.2);
+      c.quadraticCurveTo(-5.4,-12.2,-4.7,-20.2);c.fill();
+      // Brow and a single near-side eye keep the profile readable at game scale.
+      c.strokeStyle="#33232a";c.lineWidth=1.2;c.beginPath();c.moveTo(-1.5,-18.5);c.quadraticCurveTo(1,-19.7,3.2,-18.2);c.stroke();
+      c.fillStyle="#17131b";c.fillRect(1.1,-18.2,1.8,1.35);
+      c.fillStyle="#c7ffd0";c.fillRect(2.1,-18.05,.55,.65);
+      // Nose and chin project toward the leading edge, not behind the moving body.
+      poly(c,[[-.8,-16.1],[2.4,-14.8],[1.1,-12.2],[-1.5,-13.1]],"#b99c88","#e8d5c3",.35);
+      c.strokeStyle="#421824";c.lineWidth=1.1;c.beginPath();c.moveTo(-1.8,-11.7);c.quadraticCurveTo(.8,-10.5,2.4,-11.7);c.stroke();
+      c.fillStyle=police?"#101c31":"#07070d";c.strokeStyle=trim;c.lineWidth=1;
+      c.beginPath();c.ellipse(0,-20,8.8,2.7,0,0,TAU);c.fill();c.stroke();
+      if(police){
+        poly(c,[[-5,-20],[-4,-25],[-1,-27],[4,-25],[5,-20]],"#172d4a","#9fc8ef",.8);
+        c.fillStyle="#e8c66b";c.fillRect(1,-23,2,2);
+      }else{
+        poly(c,[[-4,-21],[-4,-27],[-1,-30],[4,-27],[4,-21]],"#09090f",trim,.9);
+        c.strokeStyle="#d9b76b";c.lineWidth=.8;c.beginPath();c.moveTo(-3,-23);c.lineTo(4,-23);c.stroke();
+      }
     }else{
     // Shaded head edge separates the face from the coat in depth.
     c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-13,5.8,6.4,0,0,TAU);c.fill();
