@@ -20,6 +20,17 @@
     if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}
   }
   function glow(c,color,blur){c.shadowColor=color;c.shadowBlur=blur;}
+  // Shared 2.5D grounding: directional cast shadow, contact occlusion and faction bounce.
+  function actorDepth(c,accent,rx=15,ry=9){
+    c.save();
+    c.globalAlpha=.42;c.fillStyle="#02040a";c.beginPath();c.ellipse(3,9,rx*1.12,ry*1.08,-.12,0,TAU);c.fill();
+    c.globalAlpha=.62;c.fillStyle="#010208";c.beginPath();c.ellipse(0,5,rx*.72,ry*.62,0,0,TAU);c.fill();
+    const bounce=c.createRadialGradient(0,5,1,0,5,rx*1.35);
+    bounce.addColorStop(0,accent+"22");bounce.addColorStop(.55,accent+"0b");bounce.addColorStop(1,accent+"00");
+    c.globalAlpha=.9;c.fillStyle=bounce;c.beginPath();c.ellipse(0,5,rx*1.35,ry*1.3,0,0,TAU);c.fill();
+    c.globalAlpha=.5;c.strokeStyle=accent;c.lineWidth=.7;c.beginPath();c.ellipse(0,4,rx*.78,ry*.65,0,0,TAU);c.stroke();
+    c.restore();
+  }
   function drawPlayer(c,p,now){
     const moving=p.moving?Math.sin(now*.013)*1.8:Math.sin(now*.002)*.35;
     const pulse=.75+.25*Math.sin(now*.009);
@@ -138,6 +149,7 @@
     const step=(e.state==="chase"||e.state==="attack"||e.state==="search")?Math.sin(phase)*2.1:Math.sin(phase*.45)*.65;
     const armStep=Math.sin(phase+Math.PI)*1.6;
     c.save();c.translate(e.x,e.y);c.rotate(e.facing);
+    actorDepth(c,look.trim,17,10);
     const ground=c.createRadialGradient(-1,4,1,-1,4,16);
     ground.addColorStop(0,"#020308b0");ground.addColorStop(.55,"#02030868");ground.addColorStop(1,"#02030800");
     c.fillStyle=ground;c.beginPath();c.ellipse(-1,4,16,10,0,0,TAU);c.fill();
@@ -154,6 +166,8 @@
     c.beginPath();c.moveTo(-4,-7);c.lineTo(0,-11+armStep*.3);c.lineTo(4,-14+armStep);
     c.moveTo(-4,7);c.lineTo(0,11-armStep*.3);c.lineTo(4,14-armStep);c.stroke();
     c.strokeStyle=look.trim;c.lineWidth=1.4;c.beginPath();c.moveTo(0,-11+armStep*.3);c.lineTo(4,-14+armStep);c.moveTo(0,11-armStep*.3);c.lineTo(4,14-armStep);c.stroke();
+    // Lower offset silhouette adds a solid extruded edge beneath the armor.
+    poly(c,[[-8,-6],[-5,-9],[5,-9],[9,-5],[9,5],[5,9],[-5,9],[-8,5]].map(q=>[q[0],q[1]+2]),"#070a11","#02040a",.7);
     // Tactical torso with segmented plates.
     poly(c,[[-8,-6],[-5,-9],[5,-9],[9,-5],[9,5],[5,9],[-5,9],[-8,5]],look.cloth,look.trim,.8);
     poly(c,[[-6,-6],[0,-7],[2,0],[0,7],[-6,6],[-8,3],[-8,-3]],look.armor,"#8992a5",.45);
@@ -231,6 +245,7 @@
     const trim=police?"#65b9ff":accent;
     const skin=p.skin||"#e7d7c2";
     c.save();c.translate(p.x,p.y-bob);c.rotate(p.direction||0);
+    actorDepth(c,trim,police?15:14,9);
     const sh=c.createRadialGradient(0,6,1,0,6,14);sh.addColorStop(0,"#020308d0");sh.addColorStop(1,"#02030800");
     c.fillStyle=sh;c.beginPath();c.ellipse(-1,6,13,7,0,0,TAU);c.fill();
     c.save();c.scale(police?1:.9,police?1:.9);
@@ -248,6 +263,8 @@
     c.beginPath();c.moveTo(-5,-7);c.lineTo(-8-armStride(stride)*.35,-3);c.lineTo(-9-armStride(stride),1);
     c.moveTo(5,-7);c.lineTo(8+armStride(stride)*.35,-3);c.lineTo(9+armStride(stride),1);c.stroke();
     c.fillStyle=skin;c.beginPath();c.arc(-9-armStride(stride),1.5,1.7,0,TAU);c.arc(9+armStride(stride),1.5,1.7,0,TAU);c.fill();
+    // Lower offset silhouette gives the tailored coat visible physical thickness.
+    poly(c,[[-6,-10],[-4,-12],[4,-12],[7,-9],[7,2],[4,5],[-5,5],[-7,2]].map(q=>[q[0],q[1]+2]),"#080b13","#02040a",.8);
     // Tailored torso, collar, layered lapels and belt.
     poly(c,[[-6,-10],[-4,-12],[4,-12],[7,-9],[7,2],[4,5],[-5,5],[-7,2]],coat,trim,1);
     poly(c,[[-5,-9],[-2,-12],[0,-8],[-2,0],[-5,1]],police?"#314b6d":["#4a2367","#315a3e","#4c2b5b","#60412a","#304c61"][v],police?"#b9d8f5":trim,.7);
@@ -268,6 +285,8 @@
       else if(v===3){rr(c,-1,-10,3,10,1,"#b98745","#f4d17a",.5);}
       else if(v===4){c.strokeStyle="#d9b76b";c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-8);c.lineTo(5,1);c.stroke();}
     }
+    // Shaded head edge separates the face from the coat in depth.
+    c.fillStyle="#090c14";c.beginPath();c.ellipse(0,-13,5.8,6.4,0,0,TAU);c.fill();
     // Face is a readable focal point: cheek planes, brow, asymmetric glowing eyes and toothy grin.
     c.fillStyle=skin;c.beginPath();c.ellipse(0,-15,5.5,6.2,0,0,TAU);c.fill();
     c.fillStyle="#aa8d7b";c.globalAlpha=.35;c.beginPath();c.arc(-3,-14,1.4,0,TAU);c.arc(3,-14,1.4,0,TAU);c.fill();c.globalAlpha=1;
