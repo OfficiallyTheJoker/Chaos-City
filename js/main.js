@@ -977,10 +977,25 @@
         lamp.addColorStop(0,headColor+"66");lamp.addColorStop(1,headColor+"00");
         ctx.fillStyle=lamp;ctx.beginPath();ctx.arc(sx,sy,15,0,Math.PI*2);ctx.fill();
       }
-      // Rear lamps glow behind the vehicle, never on its side or front.
+      // Broad low-intensity road spill blends the twin beams into one readable
+      // pool of light. It is drawn in vehicle-local coordinates, so it follows
+      // the exact same heading as the headlights on every vehicle type.
+      const spillStart=bodyLength*.42,spillEnd=bodyLength*.5+beamLength*.82;
+      const spill=ctx.createLinearGradient(spillStart,0,spillEnd,0);
+      spill.addColorStop(0,headColor+"16");spill.addColorStop(.42,headColor+"0d");spill.addColorStop(1,headColor+"00");
+      ctx.fillStyle=spill;ctx.beginPath();
+      ctx.moveTo(spillStart,-beamSpread*.42);ctx.lineTo(spillEnd,-beamSpread*1.2);
+      ctx.lineTo(spillEnd,beamSpread*1.2);ctx.lineTo(spillStart,beamSpread*.42);ctx.closePath();ctx.fill();
+      // Rear lamps glow and cast a short reflected red trail behind the vehicle,
+      // never sideways; both the glow and trail rotate with the car body.
       const rearX=-bodyLength*.48;
+      const tailTrail=ctx.createLinearGradient(rearX,0,rearX-44,0);
+      tailTrail.addColorStop(0,tailColor+"20");tailTrail.addColorStop(1,tailColor+"00");
+      ctx.fillStyle=tailTrail;ctx.beginPath();
+      ctx.moveTo(rearX, -bodyHalf*.52);ctx.lineTo(rearX-44,-bodyHalf*1.05);
+      ctx.lineTo(rearX-44,bodyHalf*1.05);ctx.lineTo(rearX,bodyHalf*.52);ctx.closePath();ctx.fill();
       const rear=ctx.createRadialGradient(rearX,0,1,rearX,0,20);
-      rear.addColorStop(0,tailColor+"55");rear.addColorStop(1,tailColor+"00");
+      rear.addColorStop(0,tailColor+"66");rear.addColorStop(1,tailColor+"00");
       ctx.fillStyle=rear;ctx.beginPath();ctx.ellipse(rearX,0,20,bodyHalf*1.25,0,0,Math.PI*2);ctx.fill();
       ctx.restore();
     };
