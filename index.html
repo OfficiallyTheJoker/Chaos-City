@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09090d">
   <meta name="description" content="CHAOS CITY: THE LAST LAUGH — a neon-noir open-city action game by OfficiallyTheJoker.">
   <title>CHAOS CITY: THE LAST LAUGH</title>
-  <link rel="stylesheet" href="style.css?v=20261228-stage4a">
+  <link rel="stylesheet" href="style.css?v=20261228-stage5a">
 </head>
 <body>
   <main id="game-shell">
@@ -37,6 +37,11 @@
         </div>
       </div>
       <div class="toast" id="toast" role="status">WELCOME TO CHAOS CITY</div>
+      <section id="progression-panel" class="progression-panel hidden" aria-label="Safehouse and garage">
+        <div class="progression-head"><div><span class="eyebrow">YOUR EMPIRE / STAGE 5</span><h2 id="progression-title">SAFEHOUSE</h2><p id="progression-subtitle">WALLET $0 · UNKNOWN</p></div><button id="progression-close" type="button" aria-label="Close">×</button></div>
+        <div id="progression-options" class="progression-options"></div>
+        <p class="progression-foot">Progress saves automatically on this device. Upgrades persist between sessions.</p>
+      </section>
       <div id="vehicle-hud" class="vehicle-hud hidden" aria-live="polite">
         <div class="vehicle-hud-top"><span>VEHICLE HULL</span><strong id="vehicle-hull-value">100 / 100</strong></div>
         <div class="vehicle-hull-track"><i id="vehicle-hull-fill"></i></div>
@@ -79,6 +84,6 @@
     </footer>
   </main>
   <script src="js/art.js?v=20261228-stage3tuned3"></script>
-  <script src="js/main.js?v=20261228-stage4a"></script>
+  <script src="js/main.js?v=20261228-stage5a"></script>
 </body>
 </html>
