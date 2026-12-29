@@ -336,9 +336,15 @@
     cityTraffic.push({x:vertical?roadIndex*WORLD.block+lane:((i*149+73)%WORLD.w),y:vertical?((i*113+41)%WORLD.h):roadIndex*WORLD.block+lane,vertical,dir,speed:48+(i%4)*13,color:["#7a8797","#9c4253","#326e80","#b18a4b","#51418d"][i%5],style:["sedan","hatch","sport"][i%3],phase:i*.8});
   }
   safehouse=nearestOpenGround(260,260,player.r);
-  garage=nearestOpenGround(2100,500,player.r);
+  // Public dealerships are real buildings, deliberately distributed across all four districts.
+  // Promote the nearest existing building at each district anchor so garage access is guaranteed.
+  const garageAnchors=[{x:600,y:300},{x:1800,y:300},{x:600,y:1500},{x:1800,y:1500}];
+  garageAnchors.forEach((p,i)=>{
+    const b=buildings.slice().sort((a,b)=>Math.hypot(a.x+a.w/2-p.x,a.y+a.h/2-p.y)-Math.hypot(b.x+b.w/2-p.x,b.y+b.h/2-p.y))[0];
+    if(b){b.label="GARAGE";b.type="industrial";b.neon=i%2?"#39d353":"#e6b94b";b.roof="#40304b";b.color="#251b30";b.publicDealership=true;}
+  });
   const homeGarage=nearestOpenGround(390,260,player.r);
-  const publicGarages=buildings.filter(b=>b.label==="GARAGE");
+  const publicGarages=buildings.filter(b=>b.publicDealership);
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
   const contractSpots = [
@@ -940,7 +946,7 @@
       ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,signY+15);ctx.shadowBlur=0;
       ctx.fillStyle=b.label==="GARAGE"?"#090e16":"#0a0d13";ctx.fillRect(b.x+b.w*.30,b.y+b.h-21,b.w*.40,16);
       ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#e6b94b";ctx.fillRect(b.x+b.w*.30,b.y+b.h-22,b.w*.40,2);
-      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText(b.label==="GARAGE"?"OPEN · ENTER":"LOCKED",b.x+b.w/2,b.y+b.h-26);
+      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText(b.label==="GARAGE"?"PRESS E · OPEN":"LOCKED",b.x+b.w/2,b.y+b.h-26);
       // Entrance lamps and corner beacon housings.
       [[b.x+7,b.y+7],[b.x+b.w-7,b.y+7],[b.x+7,b.y+b.h-7],[b.x+b.w-7,b.y+b.h-7]].forEach(([px,py])=>{
         ctx.fillStyle="#080b12";ctx.fillRect(px-3,py-3,6,6);
@@ -949,7 +955,7 @@
       ctx.shadowBlur=0;
     });
     // Stage 5 safehouse and garage waypoints.
-    [[safehouse,"SAFEHOUSE","#39d353"],[garage,"GARAGE","#e6b94b"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
+    [[safehouse,"SAFEHOUSE","#39d353"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
     // Stage 4 contract marker: pulsing diamond and beacon beam at the active objective.
     if(activeContract){
       const p=activeContract,pulse=1+Math.sin(performance.now()/180)*.18;
@@ -1151,11 +1157,15 @@
   function interact() {
     if(progressionPanelOpen){closeProgressionPanel();return;}
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
-    const nearbyGarage=publicGarages.map(b=>({b,d:Math.hypot(player.x-clamp(player.x,b.x,b.x+b.w),player.y-clamp(player.y,b.y,b.y+b.h))})).filter(v=>v.d<58).sort((a,b)=>a.d-b.d)[0];
-    if(nearbyGarage){interiorGarage=nearbyGarage.b;activeVehicle=null;player.moving=false;showToast("ENTERED GARAGE BUILDING");openProgressionPanel("garage");return;}
+    const nearbyGarage=publicGarages.map(b=>({b,d:Math.hypot(player.x-clamp(player.x,b.x,b.x+b.w),player.y-clamp(player.y,b.y,b.y+b.h))})).filter(v=>v.d<108).sort((a,b)=>a.d-b.d)[0];
+    if(nearbyGarage){
+      if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}
+      interiorGarage=nearbyGarage.b;player.moving=false;
+      showToast("ENTERED "+nearbyGarage.b.label+" · DEALERSHIP OPEN");
+      openProgressionPanel("garage");return;
+    }
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
     if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
-    if(Math.hypot(player.x-garage.x,player.y-garage.y)<92){openProgressionPanel("garage");return;}
     if(Math.hypot(player.x-homeGarage.x,player.y-homeGarage.y)<82){openProgressionPanel("homegarage");return;}
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
     if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
