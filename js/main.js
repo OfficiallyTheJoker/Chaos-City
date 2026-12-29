@@ -826,8 +826,7 @@
       Math.hypot(roadTarget.x-car.roadRouteTargetX,roadTarget.y-car.roadRouteTargetY)>72;
     const routeFinished=!car.roadRoute||car.roadRouteIndex>=car.roadRoute.length;
     car.roadRouteTimer=Math.max(0,(car.roadRouteTimer||0)-dt);
-    // Do not rebuild the route every frame while the player moves. Replan only
-    // after a meaningful target shift, a completed route, or a detected blockage.
+    // Replan only after a meaningful target shift, a completed route, or blockage.
     if(!car.roadRoute||!car.roadRoute.length||
        ((targetShift||routeFinished||car.roadStuckTime>.35)&&car.roadRouteTimer<=0)){
       car.roadRoute=buildPoliceRoadRoute(car,roadTarget);
@@ -836,14 +835,34 @@
       car.roadRouteTimer=.55;car.roadStuckTime=0;
     }
     let waypoint=car.roadRoute?.[car.roadRouteIndex];
-    while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<11){
+    while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<13){
       car.roadRouteIndex++;waypoint=car.roadRoute[car.roadRouteIndex];
     }
-    if(!waypoint)return false;
+    if(!waypoint){
+      // Once the cruiser reaches its closest road-side intercept, face the suspect.
+      const dx=target.x-car.x,dy=target.y-car.y,d=Math.hypot(dx,dy);
+      if(d<112&&lineOfSight(car.x,car.y,target.x,target.y)){
+        const desired=Math.atan2(dy,dx);
+        if(!Number.isFinite(car.roadHeading))car.roadHeading=car.angle||desired;
+        const delta=Math.atan2(Math.sin(desired-car.roadHeading),Math.cos(desired-car.roadHeading));
+        car.roadHeading+=clamp(delta,-4.2*dt,4.2*dt);
+        car.angle=car.roadHeading;
+      }
+      return false;
+    }
     const dx=waypoint.x-car.x,dy=waypoint.y-car.y,d=Math.hypot(dx,dy)||1;
-    car.angle=Math.atan2(dy,dx);
-    const step=Math.min(d,speed*dt),nx=car.x+dx/d*step,ny=car.y+dy/d*step;
-    // Hard guard: never let a cruiser leave the road corridor or enter a building.
+    const desired=Math.atan2(dy,dx);
+    if(!Number.isFinite(car.roadHeading))car.roadHeading=Number.isFinite(car.angle)?car.angle:desired;
+    const delta=Math.atan2(Math.sin(desired-car.roadHeading),Math.cos(desired-car.roadHeading));
+    // Steering is rate-limited; speed falls through tighter turns to prevent
+    // snapping and corner-cutting while keeping the cruiser inside road bounds.
+    car.roadHeading+=clamp(delta,-4.2*dt,4.2*dt);
+    car.angle=car.roadHeading;
+    const turn=Math.abs(delta);
+    const pace=turn>1.15?.34:turn>.68?.56:turn>.3?.8:1;
+    const step=Math.min(d,speed*pace*dt);
+    const nx=car.x+Math.cos(car.roadHeading)*step;
+    const ny=car.y+Math.sin(car.roadHeading)*step;
     const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=23||
       Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=23;
     if(onRoad&&!buildings.some(b=>circleRect(nx,ny,24,b))){
