@@ -139,7 +139,9 @@
       const dist=Math.hypot(player.x-e.x,player.y-e.y);
       const angleToPlayer=Math.atan2(player.y-e.y,player.x-e.x);
       const angleDiff=Math.atan2(Math.sin(angleToPlayer-e.facing),Math.cos(angleToPlayer-e.facing));
-      const seesPlayer=dist<190&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y);
+      const runningVisible=(keys.has("shift")||runTouch);
+      const detectionRange=runningVisible?230:165;
+      const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y);
       if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
       else if(e.state==="chase"||e.state==="attack"){
         e.alert-=dt;
@@ -350,9 +352,17 @@
   const contractStatus=document.getElementById("contract-status");
   function renderContractHUD(){
     if(!contractStatus)return;
-    contractStatus.textContent=activeContract
-      ? "CONTRACT: "+activeContract.name+" · "+activeContract.action+" · $"+activeContract.reward
-      : "CONTRACTS "+contractsCompleted+"/"+contracts.length+" · VISIT THE FIXER";
+    if(activeContract){
+      missionTitle.textContent=activeContract.name;
+      missionDetail.textContent=activeContract.brief+" Reach the green marker and interact to complete.";
+      progressEl.style.width="50%";
+      contractStatus.textContent=activeContract.action+" · REWARD $"+activeContract.reward+" / "+activeContract.xp+" XP · WALLET $"+credits;
+    }else{
+      missionTitle.textContent=specialUnlocked?"CITY IS YOURS":"OPEN CITY";
+      missionDetail.textContent=specialUnlocked?"Visit the purple FIXER marker to accept contracts, explore districts, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth. Visit the FIXER for contracts.";
+      progressEl.style.width=contractsCompleted/contracts.length*100+"%";
+      contractStatus.textContent="CONTRACTS "+contractsCompleted+"/"+contracts.length+" · $"+credits+" · "+playerXP+" XP · VISIT FIXER";
+    }
   }
   function acceptNextContract(){
     if(activeContract){showToast("FINISH YOUR ACTIVE CONTRACT FIRST");return;}
