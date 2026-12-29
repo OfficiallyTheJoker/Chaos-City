@@ -102,6 +102,16 @@
     if(combat.health<=0){combat.gameOver=true;gameOverOverlay.classList.remove("hidden");}
     updateHealthUI();
   }
+  function damageCop(cop,amount){
+    if(!cop||cop.health<=0)return;
+    cop.health=Math.max(0,cop.health-amount);cop.hitFlash=.16;
+    cop.responding=true;
+    if(wantedLevel===0){wantedLevel=1;showToast("OFFICER ASSAULT — POLICE RESPONSE");}
+    policeHeat=0;lastCrimeReportAt=Date.now();
+    policeUnits.forEach(officer=>{if(officer.health>0)officer.responding=true;});
+    worldEventMessage="POLICE ASSAULT · OFFICERS RESPONDING";
+    if(cop.health<=0){showToast("ARMORED OFFICER DOWN");}
+  }
   function damageEnemy(e,amount){
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
@@ -124,6 +134,13 @@
         const push=18/(dist||1);e.x+=dx*push;e.y+=dy*push;hits++;
         if(e.health<=0)showToast("HOSTILE NEUTRALIZED");
       }
+    });
+    policeUnits.forEach(cop=>{
+      if(cop.health<=0)return;
+      const dx=cop.x-player.x,dy=cop.y-player.y,dist=Math.hypot(dx,dy);
+      const angle=Math.atan2(dy,dx);
+      const diff=Math.atan2(Math.sin(angle-player.direction),Math.cos(angle-player.direction));
+      if(dist<reach+(cop.r||13)&&Math.abs(diff)<arc){damageCop(cop,combatDamage);hits++;}
     });
     if(!hits)showToast("SWING — NO TARGET IN RANGE");
     updateHealthUI();
@@ -508,7 +525,7 @@
     // Patrol officers are present in the city, but remain neutral until they witness a crime.
     if(!policeUnits.length){
       [[300,145],[900,445],[1500,745],[2100,1045],[600,1450]].forEach(([x,y])=>{
-        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,attack:0,responding:false});
+        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:false});
       });
     }
     if(wantedLevel>0){
@@ -519,7 +536,7 @@
       }
       if(policeUnits.filter(cop=>cop.responding).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
         const p=nearestOpenGround(clamp(player.x+rand(-360,360),30,WORLD.w-30),clamp(player.y+rand(-360,360),30,WORLD.h-30),18);
-        policeUnits.push({x:p.x,y:p.y,attack:0,responding:true});
+        policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:true});
       }
     }
     policeUnits=policeUnits.filter(cop=>!cop.responding||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12);
@@ -553,7 +570,23 @@
     if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
   }
   function drawPolice(){
-    policeUnits.forEach(cop=>{ctx.save();ctx.translate(cop.x,cop.y);ctx.fillStyle="#06101b";ctx.beginPath();ctx.ellipse(0,5,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#243a58";ctx.fillRect(-7,-10,14,18);ctx.fillStyle="#b8c7d9";ctx.beginPath();ctx.arc(0,-13,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=12;ctx.shadowColor="#4da6ff";ctx.fillStyle="#4da6ff";ctx.fillRect(-7,-12,5,3);ctx.shadowColor="#f04444";ctx.fillStyle="#f04444";ctx.fillRect(2,-12,5,3);ctx.restore();});
+    policeUnits.forEach(cop=>{
+      if(cop.health<=0)return;
+      ctx.save();ctx.translate(cop.x,cop.y);
+      ctx.fillStyle="#06101b";ctx.beginPath();ctx.ellipse(0,5,15,7,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=cop.hitFlash>0?"#f5f7ff":"#243a58";ctx.strokeStyle="#91a8c5";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.roundRect(-9,-12,18,21,4);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#526b8b";ctx.fillRect(-8,-9,16,8);
+      ctx.fillStyle="#b8c7d9";ctx.beginPath();ctx.arc(0,-15,6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#17263c";ctx.fillRect(-7,-21,14,4);
+      ctx.shadowBlur=12;ctx.shadowColor="#4da6ff";ctx.fillStyle="#4da6ff";ctx.fillRect(-8,-14,5,3);
+      ctx.shadowColor="#f04444";ctx.fillStyle="#f04444";ctx.fillRect(3,-14,5,3);ctx.shadowBlur=0;
+      if(cop.health<cop.maxHealth){
+        ctx.fillStyle="#151b27";ctx.fillRect(-17,-29,34,5);
+        ctx.fillStyle="#4da6ff";ctx.fillRect(-17,-29,34*(cop.health/cop.maxHealth),5);
+      }
+      ctx.restore();
+    });
   }
   function updateCityLife(dt){
     cityClock+=dt;
@@ -1160,6 +1193,11 @@
       let hit=false;
       for(const e of enemies){
         if(e.health>0&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){damageEnemy(e,18);e.state="chase";e.alert=4;hit=true;break;}
+      }
+      if(!hit){
+        for(const cop of policeUnits){
+          if(cop.health>0&&Math.hypot(cop.x-s.x,cop.y-s.y)<(cop.r||13)+5){damageCop(cop,18);hit=true;break;}
+        }
       }
       if(hit||s.life<=0||s.x<0||s.y<0||s.x>WORLD.w||s.y>WORLD.h||buildings.some(b=>circleRect(s.x,s.y,3,b)))vehicleShots.splice(i,1);
     }
