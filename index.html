@@ -30,13 +30,13 @@
         <div class="hud-card combat-card"><span class="eyebrow">THREAT LEVEL</span><strong id="threat-level">CLEAR</strong><span id="enemy-count">NO HOSTILES NEARBY</span></div>
         <div class="hud-card objective-card">
           <span class="eyebrow">ACTIVE OBJECTIVE</span>
-          <strong>MAKE YOUR MARK</strong>
-          <span>Reach the glowing contact marker.</span>
+          <strong>OPEN CITY</strong>
+          <span>Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth.</span>
           <div class="objective-progress"><i id="objective-progress"></i></div>
         </div>
       </div>
       <div class="toast" id="toast" role="status">WELCOME TO CHAOS CITY</div>
-      <button id="special-btn" class="special-btn" type="button" disabled>TEETH LOCKED</button>
+      <button id="special-btn" class="special-btn" type="button" style="display:none" aria-label="Deploy Chattering Teeth">DROP TEETH [G]</button>
       <div id="pause-overlay" class="pause-overlay hidden">
         <div class="pause-panel">
           <span class="eyebrow">THE CITY CAN WAIT</span>
@@ -59,11 +59,11 @@
 
     <footer class="bottom-bar">
       <div class="player-stats"><span class="stat-label">HEALTH</span><div class="health-track"><i id="health-fill"></i></div><span class="stat-value" id="health-value">100</span></div>
-      <div class="controls-hint"><kbd>WASD</kbd> MOVE <kbd>SHIFT</kbd> RUN <kbd>SPACE</kbd> ATTACK <kbd>F</kbd> DODGE <kbd>G</kbd> SPECIAL <kbd>E</kbd> INTERACT <kbd>ESC</kbd> PAUSE</div>
+      <div class="controls-hint"><kbd>WASD</kbd> MOVE <kbd>SHIFT</kbd> RUN <kbd>SPACE</kbd> ATTACK <kbd>F</kbd> DODGE <kbd>G</kbd> SPECIAL (UNLOCK) <kbd>E</kbd> INTERACT <kbd>ESC</kbd> PAUSE</div>
       <div class="save-state" id="save-state"><i></i> LOCAL SAVE READY</div>
     </footer>
   </main>
   <script src="js/art.js?v=20261227-3"></script>
-  <script src="js/main.js?v=20261227-14"></script>
+  <script src="js/main.js?v=20261228-sandbox1"></script>
 </body>
 </html>
