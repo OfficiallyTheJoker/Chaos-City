@@ -937,6 +937,56 @@
     ctx.restore();
   }
 
+  // Cinematic 2.5D lighting: layered street pools, directional headlight beams,
+  // neon bounce and soft atmospheric depth. Decorative only; no gameplay geometry changes.
+  function drawCinematicDepthPass(){
+    const now=performance.now()/1000;
+    ctx.save();ctx.globalCompositeOperation="screen";
+    const pool=(x,y,r,color,alpha)=>{
+      const g=ctx.createRadialGradient(x,y,2,x,y,r);
+      g.addColorStop(0,color+Math.round(alpha*255).toString(16).padStart(2,"0"));
+      g.addColorStop(.42,color+Math.round(alpha*92).toString(16).padStart(2,"0"));
+      g.addColorStop(1,color+"00");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    };
+    props.forEach(p=>{
+      if(p.type!=="lamp"||p.x<camera.x-120||p.y<camera.y-120||p.x>camera.x+width+120||p.y>camera.y+height+120)return;
+      const flicker=.94+.06*Math.sin(now*2.7+(p.id%71));
+      pool(p.x+7,p.y-14,62,"#f4d69a",.12*flicker);
+      const beam=ctx.createLinearGradient(p.x+7,p.y-15,p.x+7,p.y+112);
+      beam.addColorStop(0,"#f4d69a18");beam.addColorStop(1,"#f4d69a00");
+      ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(p.x+2,p.y-15);ctx.lineTo(p.x-24,p.y+108);ctx.lineTo(p.x+39,p.y+108);ctx.closePath();ctx.fill();
+    });
+    const headlights=(v,length,spread,color)=>{
+      const x=v.x,y=v.y,a=v.angle||0;
+      if(x<camera.x-length||y<camera.y-length||x>camera.x+width+length||y>camera.y+height+length)return;
+      ctx.save();ctx.translate(x,y);ctx.rotate(a);
+      const g=ctx.createLinearGradient(length*.25,0,length,0);
+      g.addColorStop(0,color+"28");g.addColorStop(.55,color+"10");g.addColorStop(1,color+"00");
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(length*.22,-spread*.22);ctx.lineTo(length,-spread);ctx.lineTo(length,spread);ctx.lineTo(length*.22,spread*.22);ctx.closePath();ctx.fill();
+      pool(length*.22,0,18,color,.08);ctx.restore();
+    };
+    vehicles.forEach(v=>{if(v.health>0)headlights(v,112,34,"#ffe7b2");});
+    policeVehicles.forEach(v=>{headlights(v,96,30,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444");});
+    cityTraffic.forEach(v=>headlights(v,72,22,"#f7e2b5"));
+    buildings.forEach(b=>{
+      if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height+100)return;
+      const pulse=.88+.12*Math.sin(now*1.35+b.id*.7);
+      pool(b.x+b.w*.5,b.y+b.h+18,Math.min(76,b.w*.48),b.neon,.075*pulse);
+    });
+    ctx.restore();
+  }
+
+  function drawCinematicScreenGrade(){
+    const focus=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.18,width*.5,height*.48,Math.max(width,height)*.78);
+    focus.addColorStop(0,"#07101b00");focus.addColorStop(.68,"#07101b08");focus.addColorStop(1,"#07101b36");
+    ctx.fillStyle=focus;ctx.fillRect(0,0,width,height);
+    const haze=ctx.createLinearGradient(0,0,0,height);
+    haze.addColorStop(0,"#111b2a16");haze.addColorStop(.22,"#111b2a00");
+    haze.addColorStop(.78,"#111b2a00");haze.addColorStop(1,"#080d181b");
+    ctx.fillStyle=haze;ctx.fillRect(0,0,width,height);
+  }
+
   // 2.5D depth pass: foreground building faces are redrawn over actors
   // that occupy the far side of a building's ground plane.
   function drawBuildingOcclusion(){
@@ -1310,7 +1360,9 @@
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
     drawAtmosphericLighting();
+    drawCinematicDepthPass();
     ctx.restore();
+    drawCinematicScreenGrade();
     // Screen-space vignette and restrained neon atmosphere frame the play area.
     const vignette=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.22,width*.5,height*.48,Math.max(width,height)*.72);
     vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#03040a88");
