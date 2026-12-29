@@ -808,6 +808,49 @@
     ctx.restore();
   }
 
+  // 2.5D depth pass: foreground building faces are redrawn over actors
+  // that occupy the far side of a building's ground plane.
+  function drawBuildingOcclusion(){
+    const actors=[];
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:18});
+    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:28});
+    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||14});});
+    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:25}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:25});});
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
+    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
+    buildings.forEach(b=>{
+      const height=b.type==="tower"?30:b.type==="glass"?24:b.type==="industrial"?18:b.type==="club"||b.type==="stripClub"?22:16;
+      const dx=Math.round(height*.62),dy=Math.round(height*.42);
+      const frontY=b.y+b.h+dy;
+      const occluded=actors.some(a=>
+        a.y+a.r<frontY+1 && a.y+a.r>b.y-10 &&
+        a.x+a.r>b.x-2 && a.x-a.r<b.x+b.w+dx+2
+      );
+      if(!occluded)return;
+      // Rebuild only the two visible mass faces; the roof and signage remain
+      // in the original pass, while these planes now correctly sit in front.
+      ctx.fillStyle="#080b13";
+      ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);
+      ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+dx,b.y+b.h+dy);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#0c111c";
+      ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+dx,b.y+dy);
+      ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=b.neon+"66";ctx.lineWidth=1;
+      for(let f=1;f<=3;f++){
+        const fy=b.y+b.h+dy*f/4;
+        ctx.beginPath();ctx.moveTo(b.x+dx*f/4,fy);ctx.lineTo(b.x+b.w+dx*f/4,fy);ctx.stroke();
+      }
+      const rows=Math.max(2,Math.floor(height/8));
+      for(let f=0;f<rows;f++){
+        const fy=b.y+dy+(b.h/rows)*f+4;
+        ctx.fillStyle=seeded(b.id*47+f)>.35?b.neon+"aa":"#344052";
+        ctx.fillRect(b.x+b.w+dx*.28,fy,Math.max(3,dx*.48),3);
+      }
+    });
+  }
+
   function drawWorld() {
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
@@ -1138,6 +1181,8 @@
     });
     // Hide the on-foot character while seated; the occupied car is the player sprite.
     if(!activeVehicle && window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
+    // Final foreground pass lets building mass correctly cover actors behind it.
+    drawBuildingOcclusion();
     drawAtmosphericLighting();
     ctx.restore();
     // Screen-space vignette and restrained neon atmosphere frame the play area.
