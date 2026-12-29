@@ -480,3 +480,10 @@ html,body{
   .map-frame{top:8px !important;right:8px;bottom:auto !important;width:108px;transform:none}
   .map-frame canvas{width:98px;height:98px}
 }
+
+
+/* Stage 7 — larger, legible full-city map with touch-safe sizing. */
+.map-frame{width:190px;padding:8px}
+.map-frame canvas{width:174px;height:174px}
+@media(max-width:700px){.map-frame{width:124px;padding:6px}.map-frame canvas{width:112px;height:112px}}
+@media(max-width:380px){.map-frame{width:110px;padding:5px}.map-frame canvas{width:100px;height:100px}}
