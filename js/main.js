@@ -932,9 +932,9 @@
       ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=12;
       ctx.font=b.type==="stripClub"?"900 7px Inter":"900 9px Inter";
       ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,signY+15);ctx.shadowBlur=0;
-      ctx.fillStyle="#0a0d13";ctx.fillRect(b.x+b.w*.34,b.y+b.h-19,b.w*.32,14);
-      ctx.fillStyle="#e6b94b";ctx.fillRect(b.x+b.w*.34,b.y+b.h-20,b.w*.32,2);
-      ctx.fillStyle="#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText("LOCKED",b.x+b.w/2,b.y+b.h-24);
+      ctx.fillStyle=b.label==="GARAGE"?"#090e16":"#0a0d13";ctx.fillRect(b.x+b.w*.30,b.y+b.h-21,b.w*.40,16);
+      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#e6b94b";ctx.fillRect(b.x+b.w*.30,b.y+b.h-22,b.w*.40,2);
+      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText(b.label==="GARAGE"?"OPEN · ENTER":"LOCKED",b.x+b.w/2,b.y+b.h-26);
       // Entrance lamps and corner beacon housings.
       [[b.x+7,b.y+7],[b.x+b.w-7,b.y+7],[b.x+7,b.y+b.h-7],[b.x+b.w-7,b.y+b.h-7]].forEach(([px,py])=>{
         ctx.fillStyle="#080b12";ctx.fillRect(px-3,py-3,6,6);
@@ -1144,9 +1144,9 @@
   }
   function interact() {
     if(progressionPanelOpen){closeProgressionPanel();return;}
-    if(interiorGarage){openProgressionPanel("garage");return;}
+    if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
     const nearbyGarage=publicGarages.map(b=>({b,d:Math.hypot(player.x-clamp(player.x,b.x,b.x+b.w),player.y-clamp(player.y,b.y,b.y+b.h))})).filter(v=>v.d<58).sort((a,b)=>a.d-b.d)[0];
-    if(nearbyGarage){interiorGarage=nearbyGarage.b;activeVehicle=null;player.moving=false;showToast("ENTERED "+nearbyGarage.b.label+" · DEALERSHIP INTERIOR");return;}
+    if(nearbyGarage){interiorGarage=nearbyGarage.b;activeVehicle=null;player.moving=false;showToast("ENTERED GARAGE BUILDING");openProgressionPanel("garage");return;}
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
     if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
     if(Math.hypot(player.x-garage.x,player.y-garage.y)<92){openProgressionPanel("garage");return;}
