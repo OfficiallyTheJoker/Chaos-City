@@ -1110,13 +1110,24 @@
         ctx.fillStyle="#f2d995";ctx.shadowColor="#f2d995";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+7,p.y-18,2.5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
         ctx.strokeStyle="#9ba9b855";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-3,p.y+3);ctx.lineTo(p.x+3,p.y+3);ctx.stroke();
       }else{
-        ctx.fillStyle="#02050899";ctx.beginPath();ctx.ellipse(p.x+2,p.y+5,11,7,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle="#5a3b27";ctx.fillRect(p.x-1.5,p.y-2,3,7);
-        const g=ctx.createRadialGradient(p.x-3,p.y-5,1,p.x,p.y,12);
-        g.addColorStop(0,"#477b56");g.addColorStop(.68,"#1d4b37");g.addColorStop(1,"#102b24");
-        ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y-3,10.5,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="#6eaa7b88";ctx.lineWidth=1;ctx.stroke();
-        ctx.fillStyle="#8acb8c55";ctx.beginPath();ctx.arc(p.x-3,p.y-6,3,0,Math.PI*2);ctx.fill();
+        // Multi-layer canopy tree: broad ground shadow, raised trunk and overlapping foliage tiers.
+        ctx.fillStyle="#020508a8";ctx.beginPath();ctx.ellipse(p.x+5,p.y+8,17,9,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#07110e";ctx.beginPath();ctx.ellipse(p.x+2,p.y+5,14,7,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#65442d";ctx.fillRect(p.x-2,p.y-5,5,13);
+        ctx.fillStyle="#9b7048";ctx.fillRect(p.x-1,p.y-4,1.5,10);
+        ctx.strokeStyle="#4c382b";ctx.lineWidth=2.2;ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(p.x,p.y-2);ctx.lineTo(p.x-7,p.y-10);ctx.moveTo(p.x+1,p.y-1);ctx.lineTo(p.x+8,p.y-9);ctx.stroke();
+        const canopy=ctx.createRadialGradient(p.x-5,p.y-15,2,p.x,p.y-8,20);
+        canopy.addColorStop(0,"#67966a");canopy.addColorStop(.42,"#2f694b");canopy.addColorStop(.78,"#1c4937");canopy.addColorStop(1,"#10291f");
+        ctx.fillStyle=canopy;ctx.beginPath();ctx.ellipse(p.x,p.y-11,15,13,0,0,Math.PI*2);ctx.fill();
+        // Three overlapping crown lobes create a sculpted, diorama-like silhouette.
+        [[-8,-13,8,9],[7,-15,9,10],[0,-21,8,9]].forEach(([ox,oy,rx,ry],i)=>{
+          ctx.fillStyle=i===2?"#477b55":i===1?"#285f43":"#356f4b";
+          ctx.beginPath();ctx.ellipse(p.x+ox,p.y+oy,rx,ry,-.18,0,Math.PI*2);ctx.fill();
+        });
+        ctx.strokeStyle="#91c48b88";ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(p.x-2,p.y-16,8,3.45,5.25);ctx.stroke();
+        ctx.fillStyle="#b4d69a55";ctx.beginPath();ctx.ellipse(p.x-5,p.y-17,4,2.2,-.55,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#0e3025aa";ctx.beginPath();ctx.ellipse(p.x+5,p.y-5,7,3,0,0,Math.PI*2);ctx.fill();
       }
     });
     buildings.forEach(b=>{
@@ -1140,6 +1151,11 @@
       ctx.fillStyle="#090c13";ctx.fillRect(b.x-3,b.y-3,b.w+7,b.h+7);
       ctx.fillStyle=b.roof;ctx.fillRect(b.x,b.y,b.w,b.h);
       ctx.fillStyle=b.color;ctx.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);
+      // Raised roof coping and inset bevel catch the scene lighting like a miniature set.
+      ctx.fillStyle="#ffffff0b";ctx.fillRect(b.x+6,b.y+6,b.w-12,3);
+      ctx.fillStyle="#02040a55";ctx.fillRect(b.x+6,b.y+b.h-9,b.w-12,3);
+      ctx.strokeStyle="#b9c7d522";ctx.lineWidth=1;ctx.strokeRect(b.x+6.5,b.y+6.5,b.w-13,b.h-13);
+      ctx.fillStyle=b.neon+"22";ctx.fillRect(b.x+8,b.y+8,b.w-16,2);
       ctx.strokeStyle=b.neon+"aa";ctx.lineWidth=2;ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4);
       // Roof panel seams and raised HVAC equipment.
       ctx.strokeStyle="#d8dbe51c";ctx.lineWidth=1;
