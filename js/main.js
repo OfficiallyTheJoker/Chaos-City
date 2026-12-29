@@ -41,6 +41,12 @@
   let activeVehicle=null;
   let vehicleFireCooldown=0;
   let resettingSave = false;
+  let progressionPanelOpen=false;
+  let progressionPanelMode="safehouse";
+  let equipment={health:0,speed:0,damage:0,vehicle:0};
+  let combatDamage=35;
+  const safehouse=nearestOpenGround(260,260,player.r);
+  const garage=nearestOpenGround(2100,500,player.r);
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
   // Alpha 0.2 — combat and enemy AI
@@ -101,7 +107,7 @@
       const angle=Math.atan2(dy,dx);
       let diff=Math.atan2(Math.sin(angle-player.direction),Math.cos(angle-player.direction));
       if(dist<reach+e.r&&Math.abs(diff)<arc){
-        damageEnemy(e,35);e.state="chase";e.alert=5;
+        damageEnemy(e,combatDamage);e.state="chase";e.alert=5;
         const push=18/(dist||1);e.x+=dx*push;e.y+=dy*push;hits++;
         if(e.health<=0)showToast("HOSTILE NEUTRALIZED");
       }
@@ -303,7 +309,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:6,x:player.x,y:player.y,specialUnlocked,specialReadyAt,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
+      const snapshot = {version:7,x:player.x,y:player.y,specialUnlocked,specialReadyAt,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,vehicles:vehicles.map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -320,6 +326,9 @@
       credits=Number.isFinite(data.credits)?Math.max(0,data.credits):0;
       playerXP=Number.isFinite(data.playerXP)?Math.max(0,data.playerXP):0;
       contractsCompleted=Number.isFinite(data.contractsCompleted)?clamp(data.contractsCompleted,0,contracts.length):0;
+      if(data.equipment&&typeof data.equipment==="object")equipment={health:clamp(data.equipment.health||0,0,3),speed:clamp(data.equipment.speed||0,0,3),damage:clamp(data.equipment.damage||0,0,3),vehicle:clamp(data.equipment.vehicle||0,0,3)};
+      combat.maxHealth=100+equipment.health*20;combat.health=combat.maxHealth;
+      player.speed=190*(1+equipment.speed*.12);combatDamage=35+equipment.damage*8;
       activeContract=contracts.find(c=>c.id===data.activeContractId)||null;
       if(Array.isArray(data.vehicles)){
         data.vehicles.forEach(saved=>{
@@ -356,14 +365,15 @@
       missionTitle.textContent=activeContract.name;
       missionDetail.textContent=activeContract.brief+" Reach the green marker and interact to complete.";
       progressEl.style.width="50%";
-      contractStatus.textContent=activeContract.action+" · REWARD $"+activeContract.reward+" / "+activeContract.xp+" XP · WALLET $"+credits;
+      contractStatus.textContent=activeContract.action+" · REWARD $"+activeContract.reward+" / "+activeContract.xp+" XP · WALLET $"+credits+" · REP "+reputationRank();
     }else{
       missionTitle.textContent=specialUnlocked?"CITY IS YOURS":"OPEN CITY";
       missionDetail.textContent=specialUnlocked?"Visit the purple FIXER marker to accept contracts, explore districts, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth. Visit the FIXER for contracts.";
       progressEl.style.width=contractsCompleted/contracts.length*100+"%";
-      contractStatus.textContent="CONTRACTS "+contractsCompleted+"/"+contracts.length+" · $"+credits+" · "+playerXP+" XP · VISIT FIXER";
+      contractStatus.textContent="CONTRACTS "+contractsCompleted+"/"+contracts.length+" · $"+credits+" · "+playerXP+" XP · "+reputationRank()+" · VISIT FIXER";
     }
   }
+  function reputationRank(){return playerXP>=450?"UNDERWORLD LEGEND":playerXP>=300?"ENFORCER":playerXP>=150?"KNOWN NAME":"UNKNOWN";}
   function acceptNextContract(){
     if(activeContract){showToast("FINISH YOUR ACTIVE CONTRACT FIRST");return;}
     const next=contracts[contractsCompleted];
@@ -408,7 +418,7 @@
     player.x=safe.x;player.y=safe.y;
   }
   function update(dt) {
-    if (paused) return;
+    if (paused||progressionPanelOpen) return;
     updateCombat(dt);
     if (combat.gameOver) return;
     updateChatteringTeeth(dt);
@@ -668,6 +678,8 @@
       });
       ctx.shadowBlur=0;
     });
+    // Stage 5 safehouse and garage waypoints.
+    [[safehouse,"SAFEHOUSE","#39d353"],[garage,"GARAGE","#e6b94b"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
     // Stage 4 contract marker: pulsing diamond and beacon beam at the active objective.
     if(activeContract){
       const p=activeContract,pulse=1+Math.sin(performance.now()/180)*.18;
@@ -759,6 +771,7 @@
     for(let y=0;y<=WORLD.h;y+=WORLD.block)mctx.fillRect(0,(y-WORLD.road/2)*sy,w,WORLD.road*sy);
     mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
     if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,4,0,Math.PI*2);mctx.fill();}
+    mctx.fillStyle="#39d353";mctx.fillRect(safehouse.x*sx-3,safehouse.y*sy-3,6,6);mctx.fillStyle="#e6b94b";mctx.fillRect(garage.x*sx-3,garage.y*sy-3,6,6);
     if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
     else if(contractsCompleted<contracts.length){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
@@ -834,13 +847,44 @@
     }
   }
   function interact() {
+    if(progressionPanelOpen){closeProgressionPanel();return;}
     if(activeVehicle){exitVehicle();return;}
+    if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
+    if(Math.hypot(player.x-garage.x,player.y-garage.y)<82){openProgressionPanel("garage");return;}
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
     if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
     const nearby=vehicles.filter(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
     if(nearby){enterVehicle(nearby);return;}
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
     showToast(specialUnlocked?"NO INTERACTION HERE — FIND A PARKED VEHICLE OR KEEP EXPLORING":"EXPLORE THE INDUSTRIAL ZONE — THE GOLD PACKAGE IS MARKED ON YOUR MAP");
+  }
+  function openProgressionPanel(mode){
+    progressionPanelMode=mode;progressionPanelOpen=true;const panel=document.getElementById("progression-panel");if(!panel)return;
+    panel.classList.remove("hidden");renderProgressionPanel();
+  }
+  function closeProgressionPanel(){progressionPanelOpen=false;document.getElementById("progression-panel").classList.add("hidden");}
+  function buyUpgrade(kind){
+    const costs={health:[300,650,1100],speed:[350,700,1200],damage:[400,800,1300],vehicle:[500,950,1500]};
+    const level=equipment[kind],cost=costs[kind][level];if(level>=3){showToast("UPGRADE MAXED OUT");return;}
+    if(credits<cost){showToast("NOT ENOUGH CREDITS — NEED $"+cost);return;}
+    credits-=cost;equipment[kind]++;
+    if(kind==="health"){combat.maxHealth=100+equipment.health*20;combat.health=Math.min(combat.maxHealth,combat.health+20);}
+    if(kind==="speed")player.speed=190*(1+equipment.speed*.12);
+    if(kind==="damage")combatDamage=35+equipment.damage*8;
+    saveGame();renderProgressionPanel();renderContractHUD();showToast("UPGRADE INSTALLED — "+kind.toUpperCase()+" LEVEL "+equipment[kind]);
+  }
+  function renderProgressionPanel(){
+    const panel=document.getElementById("progression-panel");if(!panel)return;
+    const rank=reputationRank();document.getElementById("progression-title").textContent=progressionPanelMode==="safehouse"?"SAFEHOUSE":"VEHICLE GARAGE";
+    document.getElementById("progression-subtitle").textContent="WALLET $"+credits+"  ·  "+playerXP+" XP  ·  REP: "+rank;
+    const rows=progressionPanelMode==="safehouse"?[
+      ["health","Reinforced armor","Increase maximum health by 20.",[300,650,1100]],
+      ["speed","Runner implants","Increase movement speed by 12%.",[350,700,1200]],
+      ["damage","Combat training","Increase melee damage by 8.",[400,800,1300]]
+    ]:[["vehicle","Performance tuning","Improve acceleration and top speed for every car.",[500,950,1500]]];
+    const list=document.getElementById("progression-options");list.replaceChildren();
+    rows.forEach(([kind,name,desc,costs])=>{const level=equipment[kind],row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=name+" · LV "+level+"/3";detail.textContent=desc;button.textContent=level>=3?"MAXED":"UPGRADE · $"+costs[level];button.disabled=level>=3||credits<costs[level];button.addEventListener("click",()=>buyUpgrade(kind));info.append(title,detail);row.append(info,button);list.append(row);});
+    if(progressionPanelMode==="garage"){const repair=document.createElement("button");repair.className="garage-repair";repair.textContent="REPAIR ALL VEHICLES · $"+(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2|0);repair.disabled=credits<vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2||vehicles.every(v=>v.health>=v.maxHealth);repair.addEventListener("click",()=>{const cost=Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);if(credits<cost)return;credits-=cost;vehicles.forEach(v=>v.health=v.maxHealth);saveGame();renderProgressionPanel();showToast("GARAGE SERVICE COMPLETE — FLEET RESTORED");});list.append(repair);}
   }
   function enterVehicle(v){
     if(!v||v.health<=0||activeVehicle)return;
@@ -887,7 +931,7 @@
     const turn=steer||mobileSteer;
     const braking=keys.has("shift")||runTouch;
     if(braking)v.speed=Math.abs(v.speed)<520*dt?0:v.speed-Math.sign(v.speed)*520*dt;
-    else if(throttle>0)v.speed=Math.min(265,v.speed+300*dt);
+    else if(throttle>0)v.speed=Math.min(265*(1+equipment.vehicle*.08),300*(1+equipment.vehicle*.1)*dt+v.speed);
     else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
     else v.speed*=Math.pow(.965,dt*60);
     if(Math.abs(v.speed)<2)v.speed=0;
@@ -1000,6 +1044,7 @@
     updateVehicleHUD();
   }
   function togglePause(force) {
+    if(progressionPanelOpen)closeProgressionPanel();
     paused = typeof force === "boolean" ? force : !paused;
     pauseOverlay.classList.toggle("hidden", !paused);
     document.getElementById("pause-btn").textContent = paused ? "▶" : "Ⅱ";
@@ -1016,6 +1061,7 @@
     window.location.reload();
   });
   document.getElementById("interact-btn").addEventListener("click", interact);
+  document.getElementById("progression-close").addEventListener("click",closeProgressionPanel);
   document.getElementById("attack-btn").addEventListener("pointerdown", e=>{e.preventDefault();attack();});
   document.getElementById("vehicle-fire-btn").addEventListener("pointerdown", e=>{e.preventDefault();fireVehicleWeapon();});
   document.getElementById("dodge-btn").addEventListener("pointerdown", e=>{e.preventDefault();dodge();});
@@ -1052,7 +1098,7 @@
   updateHealthUI();
   updateSpecialButton();
   updateVehicleButton();
-  showToast("WELCOME TO CHAOS CITY — FIND A CAR AND TAKE THE FIGHT TO THE STREETS");
+  showToast("WELCOME — VISIT YOUR SAFEHOUSE AND GARAGE TO BUILD YOUR REP");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   setInterval(updateSpecialButton,1000);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
