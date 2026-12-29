@@ -20,33 +20,12 @@
   const buildings = [];
   const props = [];
   let width = 800, height = 600, dpr = 1, last = 0, paused = false, toastTimer = 0;
-  let objectiveDone = false;
-  let missionIndex = 0;
-  let missionKills = 0;
-  let waveNumber = 0;
-  let waveRespawnAt = 0;
-  let resumeWaveRegroup = false;
   let specialUnlocked = false;
   let specialReadyAt = 0;
   const chatteringTeeth = [];
   const toothBursts = [];
   const healthDrops = [];
   let nextHealthSpawnAt = 0;
-  const missionTitle = document.querySelector(".objective-card strong");
-  const missionDetail = document.querySelector(".objective-card>span:last-of-type");
-  const missionList = [
-    {title:"MAKE YOUR MARK",detail:"Meet the contact in the Carnival District.",kind:"reach",x:2040,y:1430},
-    {title:"WAREHOUSE SWEEP",detail:"Clear the warehouse patrol. Neutralize 5 hostiles.",kind:"kills",goal:5,x:1200,y:780},
-    {title:"RECOVER THE DROP",detail:"Recover the marked package at the Industrial Zone drop point. It unlocks Chattering Teeth.",kind:"reach",x:1500,y:900},
-    {title:"HOLD THE BLOCK",detail:"Survive and clear 3 enemy waves. Each wave regroups before reinforcements arrive.",kind:"waves",goal:3,x:1140,y:780},
-    {title:"DISABLE THE RELAY",detail:"Reach the relay site in Downtown.",kind:"reach",x:660,y:540},
-    {title:"NIGHT SHIFT",detail:"Break the nearby patrol network. Neutralize 6 hostiles.",kind:"kills",goal:6,x:1740,y:1160},
-    {title:"SAFEHOUSE RUN",detail:"Reach the marked safehouse in the Outskirts.",kind:"reach",x:360,y:1440},
-    {title:"BACK ALLEY AMBUSH",detail:"Clear 2 controlled enemy waves without letting the district overwhelm you.",kind:"waves",goal:2,x:480,y:1080},
-    {title:"CLEAN THE ROUTE",detail:"Neutralize 5 remaining hostiles along the extraction route.",kind:"kills",goal:5,x:1500,y:360},
-    {title:"FINAL EXTRACTION",detail:"Reach the extraction point in the Outskirts to finish the operation.",kind:"reach",x:300,y:1500}
-  ];
-  const missionMarkers = [];
   let resettingSave = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
@@ -93,7 +72,7 @@
   function damageEnemy(e,amount){
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
-    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;missionKill();}
+    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;}
   }
   function attack(){
     if(paused||combat.gameOver||combat.attackCooldown>0)return;
@@ -128,8 +107,7 @@
     combat.attackFlash=Math.max(0,combat.attackFlash-dt);
     enemies.forEach(e=>{
       if(e.health<=0){
-        const controlledWave=missionList[missionIndex] && missionList[missionIndex].kind==="waves";
-        if(!controlledWave && e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<5){
+        if(e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<5){
           const angle=rand(0,Math.PI*2),dist=rand(360,520);
           const safe=nearestOpenGround(clamp(player.x+Math.cos(angle)*dist,20,WORLD.w-20),clamp(player.y+Math.sin(angle)*dist,20,WORLD.h-20),e.r);
           e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.attackCooldown=0;e.respawnAt=0;
@@ -247,14 +225,7 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
-  const industrialDrop = nearestOpenGround(1500, 900, player.r);
-  missionList[2].x = industrialDrop.x;
-  missionList[2].y = industrialDrop.y;
-  missionList.forEach(m=>{
-    if(Number.isFinite(m.x)&&Number.isFinite(m.y)){
-      const safe=nearestOpenGround(m.x,m.y,player.r);m.x=safe.x;m.y=safe.y;
-    }
-  });
+  const packageDrop = nearestOpenGround(1500, 900, player.r);
   patrolPoints.forEach(route=>route.forEach((p,i)=>{
     const safe=nearestOpenGround(p.x,p.y,15);
     route[i]={x:safe.x,y:safe.y};
@@ -284,7 +255,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = { version:3, x:player.x, y:player.y, objectiveDone, missionIndex, missionKills, waveNumber, waveRespawnPending:waveRespawnAt>0, specialUnlocked, specialReadyAt };
+      const snapshot = { version:4, x:player.x, y:player.y, specialUnlocked, specialReadyAt };
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -295,51 +266,25 @@
       if (!data || typeof data !== "object") return;
       if (Number.isFinite(data.x)) player.x = clamp(data.x, 20, WORLD.w - 20);
       if (Number.isFinite(data.y)) player.y = clamp(data.y, 20, WORLD.h - 20);
-      objectiveDone = !!data.objectiveDone;
-      // Older saves only stored objectiveDone. Preserve players who had already
-      // completed the opening contact objective before missionIndex was added.
-      missionIndex = Number.isInteger(data.missionIndex)
-        ? clamp(data.missionIndex, 0, missionList.length)
-        : (objectiveDone ? 1 : 0);
-      missionKills = Number.isFinite(data.missionKills) ? Math.max(0, data.missionKills) : 0;
-      waveNumber = Number.isFinite(data.waveNumber) ? Math.max(0, data.waveNumber) : 0;
-      resumeWaveRegroup = !!data.waveRespawnPending;
-      specialUnlocked = !!data.specialUnlocked;
+      // Preserve the unlock for players who completed the old Industrial drop contract.
+      specialUnlocked = !!data.specialUnlocked || (Number.isInteger(data.missionIndex) && data.missionIndex >= 3);
       specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
     } catch (_) {}
   }
   loadGame();
-  if (resumeWaveRegroup) waveRespawnAt = performance.now() + 25000;
-  function renderMission(){
-    const m=missionList[missionIndex];
-    if(!m){missionTitle.textContent="OPERATION COMPLETE";missionDetail.textContent="The city is quiet. More contracts coming soon.";objectiveCard.classList.remove("objective-complete-hidden");progressEl.style.width="100%";return;}
-    objectiveCard.classList.remove("objective-complete-hidden");
-    missionTitle.textContent=m.title;
-    missionDetail.textContent=m.kind==="kills" ? m.detail+" ("+missionKills+"/"+m.goal+")" : m.kind==="waves" ? m.detail+" ("+waveNumber+"/"+m.goal+")" : m.detail;
-    progressEl.style.width=(m.kind==="kills"?missionKills/m.goal:m.kind==="waves"?waveNumber/m.goal:0)*100+"%";
-    updateSpecialButton();
+  const missionTitle = document.querySelector(".objective-card strong");
+  const missionDetail = document.querySelector(".objective-card>span:last-of-type");
+  function renderObjective(){
+    missionTitle.textContent=specialUnlocked?"CITY IS YOURS":"OPEN CITY";
+    missionDetail.textContent=specialUnlocked?"Explore the districts, take on nearby hostiles, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth.";
+    progressEl.style.width=specialUnlocked?"100%":"0%";updateSpecialButton();
   }
-  function completeMission(){
-    const finished=missionList[missionIndex];
-    if(!finished)return;
-    showToast(finished.title+" — CONTRACT COMPLETE");
-    if(missionIndex===2 && !specialUnlocked){specialUnlocked=true;specialReadyAt=0;updateSpecialButton();showToast("PACKAGE RECOVERED — CHATTERING TEETH UNLOCKED");}
-    missionIndex++;missionKills=0;waveNumber=0;waveRespawnAt=0;objectiveDone=missionIndex>0;
-    renderMission();saveGame();
+  function unlockPackage(){
+    if(specialUnlocked)return;
+    specialUnlocked=true;specialReadyAt=0;renderObjective();saveGame();
+    showToast("PACKAGE RECOVERED — CHATTERING TEETH UNLOCKED");
   }
-  function missionKill(){
-    const m=missionList[missionIndex];if(!m)return;
-    if(m.kind==="kills"){missionKills++;renderMission();if(missionKills>=m.goal)completeMission();else saveGame();}
-    if(m.kind==="waves"){
-      missionKills++;
-      if(enemies.every(e=>e.health<=0)){
-        waveNumber++;
-        if(waveNumber>=m.goal)completeMission();
-        else{waveRespawnAt=performance.now()+25000;showToast("WAVE "+waveNumber+" CLEARED — REGROUP 25 SECONDS");renderMission();saveGame();}
-      }
-    }
-  }
-  renderMission();
+  renderObjective();
 
   function circleRect(cx, cy, r, b) {
     const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
@@ -378,16 +323,7 @@
     }
     camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
     camera.y = clamp(player.y - height / 2, 0, WORLD.h - height);
-    const activeMission=missionList[missionIndex];
-    if(activeMission && activeMission.kind==="reach" && Math.hypot(player.x-activeMission.x,player.y-activeMission.y)<68){
-      if(missionIndex===0)showToast("CONTACT FOUND — CONTRACT ACCEPTED");
-      completeMission();
-    }
-    if(activeMission && activeMission.kind==="waves" && waveRespawnAt>0 && performance.now()>=waveRespawnAt){
-      const dead=enemies.filter(e=>e.health<=0);
-      dead.slice(0,3).forEach((e,i)=>{const safe=nearestOpenGround(clamp(player.x+360+i*65,20,WORLD.w-20),clamp(player.y+220,20,WORLD.h-20),e.r);e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.respawnAt=0;});
-      waveRespawnAt=0;showToast("WAVE "+(waveNumber+1)+" — HOSTILES INBOUND");saveGame();
-    }
+    if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     districtEl.textContent = player.x > 1500 && player.y > 1100 ? "CARNIVAL DISTRICT" : player.x > 1200 ? "INDUSTRIAL ZONE" : player.y < 650 ? "DOWNTOWN" : "THE OUTSKIRTS";
   }
 
@@ -459,23 +395,13 @@
     });
     // Enemies and combat effects
     drawCombat(ctx);
-    // The Industrial Zone package is a visible pickup inside its objective marker.
-    if(missionIndex===2){
-      const p=missionList[2];ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor="#ffcf5a";ctx.shadowBlur=18;
-      ctx.fillStyle="#4b3215";ctx.strokeStyle="#ffcf5a";ctx.lineWidth=2;ctx.fillRect(-11,-9,22,18);ctx.strokeRect(-11,-9,22,18);
-      ctx.fillStyle="#ffcf5a";ctx.fillRect(-2,-9,4,18);ctx.fillRect(-11,-2,22,4);ctx.restore();
-    }
-    // Active mission destination marker for both travel and combat contracts.
-    const activeMission=missionList[missionIndex];
-    if(activeMission && Number.isFinite(activeMission.x)){
-      const pulse=1+Math.sin(performance.now()/250)*.16;
-      ctx.save();ctx.translate(activeMission.x,activeMission.y);
-      ctx.strokeStyle="#39d353";ctx.shadowColor="#39d353";ctx.shadowBlur=20;ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(0,0,22*pulse,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(34,0);ctx.moveTo(0,-34);ctx.lineTo(0,34);ctx.stroke();
-      ctx.fillStyle="#39d353";ctx.font="bold 10px Inter";ctx.textAlign="center";
-      ctx.fillText(missionIndex===0?"CONTACT":missionIndex===2?"DROP":activeMission.kind==="reach"?"OBJECTIVE":"MISSION AREA",0,-43);
-      ctx.restore();
+    // The Industrial package is a one-time world discovery, not a campaign mission.
+    if(!specialUnlocked){
+      const p=packageDrop,pulse=1+Math.sin(performance.now()/220)*.12;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);ctx.shadowColor="#ffcf5a";ctx.shadowBlur=20;
+      ctx.fillStyle="#4b3215";ctx.strokeStyle="#ffcf5a";ctx.lineWidth=2;ctx.fillRect(-12,-10,24,20);ctx.strokeRect(-12,-10,24,20);
+      ctx.fillStyle="#ffcf5a";ctx.fillRect(-2,-10,4,20);ctx.fillRect(-12,-2,24,4);
+      ctx.fillStyle="#ffcf5a";ctx.font="bold 9px Inter";ctx.textAlign="center";ctx.fillText("SUPPLY DROP",0,-19);ctx.restore();
     }
     healthDrops.forEach(p=>{
       ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor="#39dfff";ctx.shadowBlur=15;
@@ -505,14 +431,7 @@
     for(let x=0;x<=WORLD.w;x+=WORLD.block)mctx.fillRect((x-WORLD.road/2)*sx,0,WORLD.road*sx,h);
     for(let y=0;y<=WORLD.h;y+=WORLD.block)mctx.fillRect(0,(y-WORLD.road/2)*sy,w,WORLD.road*sy);
     mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
-    const m=missionList[missionIndex];
-    if(m&&Number.isFinite(m.x)){
-      const mx=m.x*sx,my=m.y*sy;
-      mctx.save();mctx.strokeStyle="#39d353";mctx.fillStyle="#39d353";mctx.lineWidth=2;
-      mctx.beginPath();mctx.arc(mx,my,5,0,Math.PI*2);mctx.fill();
-      mctx.beginPath();mctx.moveTo(mx,my-9);mctx.lineTo(mx-5,my-3);mctx.lineTo(mx+5,my-3);mctx.closePath();mctx.fill();
-      mctx.restore();
-    }
+    if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,4,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
     mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,3,0,Math.PI*2);mctx.fill();
@@ -584,10 +503,8 @@
     }
   }
   function interact() {
-    const m=missionList[missionIndex];
-    if(m && m.kind==="reach" && Math.hypot(player.x-m.x,player.y-m.y)<105){completeMission();}
-    else if(m)showToast(m.kind==="kills"?"CONTRACT: NEUTRALIZE "+m.goal+" HOSTILES":m.kind==="waves"?"CONTRACT: CLEAR "+m.goal+" ENEMY WAVES":"NO OBJECTIVE IN RANGE — FOLLOW THE GREEN MARKER");
-    else showToast("OPERATION COMPLETE — MORE CONTRACTS COMING SOON");
+    if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
+    showToast(specialUnlocked?"NO INTERACTION HERE — KEEP EXPLORING":"EXPLORE THE INDUSTRIAL ZONE — THE GOLD PACKAGE IS MARKED ON YOUR MAP");
   }
   function togglePause(force) {
     paused = typeof force === "boolean" ? force : !paused;
@@ -636,10 +553,10 @@
   function releaseStick() { joystick.active = false; joystick.pointer = null; joystick.x = 0; joystick.y = 0; stick.style.transform = "translate(0,0)"; }
   zone.addEventListener("pointerup", releaseStick); zone.addEventListener("pointercancel", releaseStick);
 
-  renderMission();
+  renderObjective();
   updateHealthUI();
   updateSpecialButton();
-  showToast("WELCOME TO CHAOS CITY — YOUR FIRST CONTRACT IS LIVE");
+  showToast("WELCOME TO CHAOS CITY — EXPLORE FREELY");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   setInterval(updateSpecialButton,1000);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
