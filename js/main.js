@@ -1586,6 +1586,50 @@
         ctx.fillStyle=b.neon+"88";ctx.fillRect(roofX+4,roofY+4,capW-8,2);
         ctx.strokeStyle="#aab8c566";ctx.strokeRect(roofX+.5,roofY+.5,capW-1,roofH-1);
       }
+      // Seeded roofline variants give neighboring blocks distinct silhouettes.
+      // These raised details are visual-only; building footprints and collision stay unchanged.
+      if(b.w>96){
+        const variant=b.architecture%4;
+        if((b.type==="tower"||b.type==="glass")&&variant===1){
+          const mx=b.x+b.w*.72,my=b.y+b.h*.22;
+          ctx.fillStyle="#070c15";ctx.fillRect(mx-7,my-5,14,10);
+          ctx.fillStyle="#566477";ctx.fillRect(mx-5,my-3,10,3);
+          ctx.strokeStyle="#b9c8d8aa";ctx.lineWidth=1.4;
+          ctx.beginPath();ctx.moveTo(mx,my-5);ctx.lineTo(mx,my-31);
+          ctx.moveTo(mx-7,my-22);ctx.lineTo(mx+7,my-22);
+          ctx.moveTo(mx-4,my-14);ctx.lineTo(mx+4,my-14);ctx.stroke();
+          ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;
+          ctx.fillRect(mx-1.5,my-32,3,3);ctx.shadowBlur=0;
+        }else if((b.type==="tower"||b.type==="glass")&&variant===2){
+          const tx=b.x+b.w*.22,ty=b.y+b.h*.23;
+          ctx.fillStyle="#080d16";ctx.fillRect(tx,ty+5,27,15);
+          ctx.fillStyle="#687789";ctx.fillRect(tx-2,ty+3,31,4);
+          ctx.fillStyle="#303c4b";ctx.beginPath();ctx.ellipse(tx+13.5,ty+5,14,4,0,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#aab8c777";ctx.lineWidth=1;ctx.strokeRect(tx+2,ty+8,23,11);
+          ctx.strokeStyle="#d2deeb66";ctx.beginPath();
+          ctx.moveTo(tx+5,ty+20);ctx.lineTo(tx+5,ty+24);
+          ctx.moveTo(tx+22,ty+20);ctx.lineTo(tx+22,ty+24);ctx.stroke();
+        }else if(b.type==="industrial"&&variant===1){
+          const sx=b.x+b.w*.18,sy=b.y+b.h*.2,sw=Math.min(66,b.w*.58);
+          ctx.fillStyle="#080d15";ctx.fillRect(sx,sy,sw,25);
+          ctx.fillStyle="#536171";ctx.fillRect(sx+3,sy+3,sw-6,19);
+          ctx.strokeStyle="#d4dce655";ctx.lineWidth=1;
+          for(let panel=0;panel<4;panel++){
+            const px=sx+5+panel*(sw-10)/4;
+            ctx.beginPath();ctx.moveTo(px,sy+4);ctx.lineTo(px+7,sy+20);ctx.stroke();
+          }
+          ctx.fillStyle=b.neon+"88";ctx.fillRect(sx+4,sy+22,sw-8,2);
+        }else if(b.type!=="industrial"&&variant===3){
+          const sx=b.x+b.w*.18,sy=b.y+b.h*.72,sw=Math.min(58,b.w*.58);
+          ctx.fillStyle="#080d15";ctx.fillRect(sx,sy,sw,13);
+          ctx.fillStyle="#26384a";ctx.fillRect(sx+3,sy+3,sw-6,7);
+          ctx.strokeStyle="#8bbbd477";ctx.lineWidth=1;
+          for(let panel=0;panel<3;panel++){
+            const px=sx+5+panel*(sw-10)/3;
+            ctx.strokeRect(px,sy+3,Math.max(4,(sw-16)/3),7);
+          }
+        }
+      }
       // Continuous raised coping breaks the flat roof outline into a dimensional parapet.
       ctx.fillStyle="#9baabd55";ctx.fillRect(b.x+4,b.y+3,b.w-8,2);
       ctx.fillStyle="#050910";ctx.fillRect(b.x+4,b.y+b.h-5,b.w-8,2);
