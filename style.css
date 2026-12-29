@@ -508,3 +508,21 @@ html,body{
 
 /* BOOM! flag gun touch control */
 @media(max-width:700px){.touch-action.flag-fire{right:142px;bottom:8px;width:54px;height:54px;border-color:#ff4fa3;background:#32152be8;color:#fff;font-size:8px;box-shadow:0 0 14px #ff4fa355}.touch-action.flag-fire[style*="display: none"]{display:none!important}}
+
+
+/* Official Spotify soundtrack overlay */
+.top-actions{display:flex;align-items:center;gap:8px}
+.spotify-btn{width:auto;min-width:72px;padding:0 10px;border-color:#39d35388;color:#9df2aa;font-size:9px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#102216,#17131e);box-shadow:0 0 14px #39d35318}
+.spotify-btn:hover{border-color:#39d353;box-shadow:0 0 18px #39d35344}
+.spotify-overlay{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(3,5,9,.88);backdrop-filter:blur(12px) saturate(1.2)}
+.spotify-overlay.hidden{display:none!important}
+.spotify-card{width:min(440px,100%);max-height:calc(100% - 12px);overflow:auto;padding:16px;border:1px solid #39d35388;border-radius:12px;background:linear-gradient(145deg,#151522,#090d12);box-shadow:0 20px 70px #000d,0 0 35px #39d35320,0 0 30px #8529cf18}
+.spotify-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.spotify-heading h2{margin:2px 0 3px;color:#fff;font:900 25px/1 'Barlow Condensed',sans-serif;letter-spacing:1.5px}
+.spotify-heading p{margin:0;color:#a9a5b3;font-size:10px}
+.spotify-close{flex:0 0 36px;width:36px;height:36px;border:1px solid #624a70;border-radius:7px;background:#21172b;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.spotify-card iframe{display:block;width:100%;height:352px;border:0;border-radius:8px;background:#121212}
+.spotify-external{display:block;margin-top:12px;padding:11px 12px;border:1px solid #39d35377;border-radius:6px;color:#b8ffc2;text-align:center;text-decoration:none;font-size:9px;font-weight:900;letter-spacing:1px}
+.spotify-note{margin:9px 2px 0;color:#9298a7;font-size:9px;line-height:1.4;text-align:center}
+@media(max-width:700px){.spotify-overlay{padding:10px}.spotify-card{padding:12px;width:min(430px,100%);max-height:calc(100% - 12px)}.spotify-card iframe{height:352px}.spotify-btn{min-width:42px;width:42px;padding:0;font-size:0}.spotify-btn:after{content:"♫";font-size:19px;color:#39d353}}
+@media(max-width:380px){.top-actions{gap:5px}.spotify-btn,.icon-btn{width:38px;min-width:38px;height:38px}.spotify-card iframe{height:352px}}
