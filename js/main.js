@@ -252,8 +252,8 @@
     if(!blockedByBuilding(e.x,ny)){e.y=ny;return true;}
     return false;
   }
-  function drawCombat(ctx,onlyEnemy=null){
-    (onlyEnemy?[onlyEnemy]:enemies).forEach(e=>{
+  function drawCombat(ctx){
+    enemies.forEach(e=>{
       if(e.health<=0)return;
       if(e.state==="patrol"||e.state==="search"){
         ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);
@@ -269,7 +269,7 @@
         ctx.fillStyle="#f04444";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-36);
       }
     });
-    if(!onlyEnemy&&combat.attackFlash>0){
+    if(combat.attackFlash>0){
       ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.direction);
       ctx.strokeStyle="#39d353";ctx.shadowColor="#39d353";ctx.shadowBlur=15;ctx.lineWidth=4;
       ctx.beginPath();ctx.arc(0,0,57,-.72,.72);ctx.stroke();ctx.restore();
@@ -774,8 +774,8 @@
     if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(!flagGunFound){const p=flagGunDrop,pulse=1+Math.sin(cityClock*4)*.1;ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);ctx.shadowColor="#ff4fa3";ctx.shadowBlur=22;ctx.strokeStyle="#ff4fa3";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#241329";ctx.fillRect(-13,-9,26,18);ctx.fillStyle="#d9dce5";ctx.fillRect(-9,-3,18,6);ctx.fillStyle="#f04444";ctx.fillRect(2,-16,3,12);ctx.beginPath();ctx.moveTo(5,-16);ctx.lineTo(18,-12);ctx.lineTo(5,-8);ctx.closePath();ctx.fill();ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("BOOM!",0,31);ctx.restore();}
   }
-  function drawPolice(onlyVehicle=null,onlyUnit=null){
-    (onlyVehicle?[onlyVehicle]:onlyUnit?[]:policeVehicles).forEach(car=>{
+  function drawPolice(){
+    policeVehicles.forEach(car=>{
       ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);
       ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(0,5,25,13,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle="#101a2b";ctx.strokeStyle="#9eb5d2";ctx.lineWidth=1.5;
@@ -804,7 +804,7 @@
       if(car.responding){ctx.fillStyle="#4da6ff";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("POLICE",0,3);}
       ctx.restore();
     });
-    (onlyUnit?[onlyUnit]:onlyVehicle?[]:policeUnits).forEach(cop=>{
+    policeUnits.forEach(cop=>{
       if(cop.health<=0)return;
       ctx.save();ctx.translate(cop.x,cop.y);
       ctx.fillStyle="#06101b";ctx.beginPath();ctx.ellipse(0,5,15,7,0,0,Math.PI*2);ctx.fill();
@@ -1214,7 +1214,7 @@
     drawHomeGarageMarker();
     drawWorldEventMarkers();
     // Phase 2.5D: ambient actors share one ground-anchor depth queue.
-    drawActorDepthSorted();
+    drawAmbientDepthSorted();
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -1222,7 +1222,9 @@
     });
     flagGunShots.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle="#f4e8d2";ctx.shadowColor="#ff4fa3";ctx.shadowBlur=8;ctx.fillRect(-8,-2,15,4);ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(2,-2);ctx.lineTo(12,-8+Math.sin(cityClock*15+p.phase)*2);ctx.lineTo(12,2);ctx.lineTo(2,2);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 5px Inter";ctx.fillText("BOOM",3,0);ctx.restore();});
     flagGunBlasts.forEach(b=>{const age=Math.min(1,(performance.now()-b.at)/520),r=10+age*78;ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle="#ff4fa3";ctx.shadowColor="#ff4a32";ctx.shadowBlur=26;ctx.lineWidth=7;ctx.beginPath();ctx.arc(b.x,b.y,r,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#ffd36a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,r*.58,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#ff7b2828";ctx.beginPath();ctx.arc(b.x,b.y,r*.7,0,Math.PI*2);ctx.fill();ctx.restore();});
-    // Dynamic actors are depth-sorted together in drawActorDepthSorted().
+    drawPolice();
+    // Enemies and combat effects
+    drawCombat(ctx);
     // The Industrial package is a one-time world discovery, not a campaign mission.
     if(!specialUnlocked){
       const p=packageDrop,pulse=1+Math.sin(performance.now()/220)*.08;
@@ -1271,6 +1273,8 @@
       ctx.beginPath();ctx.arc(b.x,b.y,radius,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
+    // Hide the on-foot character while seated; the occupied car is the player sprite.
+    if(!activeVehicle && window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
     drawAtmosphericLighting();
@@ -1303,24 +1307,13 @@
       ctx.restore();
     });
   }
-  function drawActorDepthSorted(){
+  function drawAmbientDepthSorted(){
     const queue=[];
-    const add=(depth,draw)=>queue.push({depth,draw});
-    cityTraffic.forEach(v=>add(v.y+5,()=>drawTrafficCar(v)));
-    vehicles.forEach(v=>{if(v!==activeVehicle)add(v.y+14,()=>drawVehicle(v));});
-    if(activeVehicle)add(activeVehicle.y+14,()=>drawVehicle(activeVehicle));
-    pedestrians.forEach(p=>add(p.y+5,()=>drawPedestrian(p)));
-    policeVehicles.forEach(v=>add(v.y+14,()=>drawPolice(v,null)));
-    policeUnits.forEach(c=>{if(c.health>0)add(c.y+5,()=>drawPolice(null,c));});
-    enemies.forEach(e=>{if(e.health>0)add(e.y+5,()=>drawCombat(ctx,e));});
-    if(!activeVehicle&&window.ChaosArt)add(player.y+5,()=>window.ChaosArt.drawPlayer(ctx,player,performance.now()));
+    cityTraffic.forEach(v=>queue.push({depth:v.y,draw:()=>drawTrafficCar(v)}));
+    vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
+    pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
     queue.sort((a,b)=>a.depth-b.depth);
     queue.forEach(item=>item.draw());
-    if(combat.attackFlash>0&&!activeVehicle){
-      ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.direction);
-      ctx.strokeStyle="#39d353";ctx.shadowColor="#39d353";ctx.shadowBlur=15;ctx.lineWidth=4;
-      ctx.beginPath();ctx.arc(0,0,57,-.72,.72);ctx.stroke();ctx.restore();
-    }
   }
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height+30)return;
