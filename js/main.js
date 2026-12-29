@@ -1273,6 +1273,13 @@
       // 2.5D massing: long cast shadow, elevated side planes and diagonal corner seams.
       const towerHeight=b.type==="tower"?30:b.type==="glass"?24:b.type==="industrial"?18:b.type==="club"||b.type==="stripClub"?22:16;
       const depthX=Math.round(towerHeight*.62),depthY=Math.round(towerHeight*.42);
+      // 2.5D foundation contact shadow: softens the building-to-ground transition
+      // and follows the same southeast extrusion as the existing facade depth.
+      const shadowX=b.x+b.w*.5+depthX*.48,shadowY=b.y+b.h+depthY*.72;
+      const shadowRx=Math.min(190,b.w*.72+depthX),shadowRy=Math.min(82,18+depthY+b.h*.08);
+      const foundation=ctx.createRadialGradient(shadowX,shadowY,Math.max(5,shadowRx*.12),shadowX,shadowY,shadowRx);
+      foundation.addColorStop(0,"#02040a66");foundation.addColorStop(.52,"#02040a38");foundation.addColorStop(1,"#02040a00");
+      ctx.fillStyle=foundation;ctx.beginPath();ctx.ellipse(shadowX,shadowY,shadowRx,shadowRy,.12,0,Math.PI*2);ctx.fill();
       ctx.fillStyle="#020308b8";ctx.beginPath();ctx.moveTo(b.x+10,b.y+12);ctx.lineTo(b.x+b.w+depthX+8,b.y+depthY+12);ctx.lineTo(b.x+b.w+depthX+8,b.y+b.h+depthY+12);ctx.lineTo(b.x+depthX+8,b.y+b.h+depthY+12);ctx.closePath();ctx.fill();
       ctx.fillStyle="#080b13";ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY);ctx.lineTo(b.x+depthX,b.y+b.h+depthY);ctx.closePath();ctx.fill();
       ctx.fillStyle="#202431";ctx.beginPath();ctx.moveTo(b.x+depthX,b.y+b.h+depthY-3);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY-3);ctx.lineTo(b.x+b.w+depthX,b.y+b.h+depthY);ctx.lineTo(b.x+depthX,b.y+b.h+depthY);ctx.closePath();ctx.fill();
