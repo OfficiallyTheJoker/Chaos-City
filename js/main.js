@@ -726,7 +726,7 @@
         policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(player.y-p.y,player.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y});
       }
     }
-    policeUnits=policeUnits.filter(cop=>cop.health>0&&(!cop.responding||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
+    policeUnits=policeUnits.filter(cop=>cop.health>0&&(!cop.responding||wantedState==="search"||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
     policeVehicles.forEach(car=>{
       if(wantedLevel>0&&car.responding){
         if(wantedState==="pursuit"){
