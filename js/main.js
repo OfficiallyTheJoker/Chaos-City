@@ -336,14 +336,16 @@
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
   const contractSpots = [
-    nearestOpenGround(900, 600, 18),
-    nearestOpenGround(1800, 900, 18),
-    nearestOpenGround(600, 1500, 18)
+    nearestOpenGround(900, 600, 18),nearestOpenGround(1800, 900, 18),nearestOpenGround(600, 1500, 18),
+    nearestOpenGround(300, 1200, 18),nearestOpenGround(2100, 600, 18),nearestOpenGround(1500, 1500, 18)
   ];
   const contracts = [
     {id:"ghost-data",name:"GHOST IN THE GRID",brief:"Recover the encrypted data cache.",action:"RECOVER DATA",x:contractSpots[0].x,y:contractSpots[0].y,reward:250,xp:100},
     {id:"blackout",name:"LIGHTS OUT",brief:"Disable the district relay.",action:"DISABLE RELAY",x:contractSpots[1].x,y:contractSpots[1].y,reward:400,xp:150},
-    {id:"clean-sweep",name:"CLEAN SWEEP",brief:"Secure the marked drop site.",action:"SECURE SITE",x:contractSpots[2].x,y:contractSpots[2].y,reward:550,xp:200}
+    {id:"clean-sweep",name:"CLEAN SWEEP",brief:"Secure the marked drop site.",action:"SECURE SITE",x:contractSpots[2].x,y:contractSpots[2].y,reward:550,xp:200},
+    {id:"dead-drop",name:"DEAD DROP",brief:"Retrieve the courier package before the crew finds it.",action:"RETRIEVE PACKAGE",x:contractSpots[3].x,y:contractSpots[3].y,reward:325,xp:125},
+    {id:"pressure-point",name:"PRESSURE POINT",brief:"Disrupt the rival crew's district operation.",action:"DISRUPT OPERATION",x:contractSpots[4].x,y:contractSpots[4].y,reward:475,xp:175},
+    {id:"last-witness",name:"LAST WITNESS",brief:"Secure the witness at the marked location.",action:"SECURE WITNESS",x:contractSpots[5].x,y:contractSpots[5].y,reward:600,xp:225}
   ];
   let activeContract=null,contractsCompleted=0,credits=0,playerXP=0;
   const contractContact=nearestOpenGround(contact.x,contact.y,player.r);
@@ -597,6 +599,12 @@
   }
   function drawTerritories(){
     territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
+  }
+  function drawHomeGarageMarker(){
+    ctx.save();ctx.translate(homeGarage.x,homeGarage.y);
+    ctx.strokeStyle="#b45aff";ctx.fillStyle="#b45aff";ctx.shadowColor="#b45aff";ctx.shadowBlur=14;ctx.lineWidth=2;
+    ctx.strokeRect(-15,-12,30,24);ctx.beginPath();ctx.moveTo(-19,-12);ctx.lineTo(0,-25);ctx.lineTo(19,-12);ctx.stroke();
+    ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillText("HOME GARAGE",0,-32);ctx.restore();
   }
   function drawWorldEventMarkers(){
     if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
@@ -925,13 +933,14 @@
       ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(0,-70);ctx.stroke();ctx.restore();
     }
     // Contract contact marker remains visible when a job is ready to accept.
-    if(!activeContract&&contractsCompleted<contracts.length){
+    if(!activeContract){
       ctx.save();ctx.translate(contractContact.x,contractContact.y);
       ctx.strokeStyle="#d56cff";ctx.fillStyle="#d56cff";ctx.shadowColor="#d56cff";ctx.shadowBlur=15;
       ctx.beginPath();ctx.arc(0,0,15+Math.sin(performance.now()/240)*3,0,Math.PI*2);ctx.stroke();
       ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("FIXER",0,-23);ctx.restore();
     }
     drawTerritories();
+    drawHomeGarageMarker();
     drawWorldEventMarkers();
     // Stage 6: moving background traffic uses road lanes and never blocks player vehicles.
     cityTraffic.forEach(v=>drawTrafficCar(v));
@@ -1036,7 +1045,7 @@
     if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,4,0,Math.PI*2);mctx.fill();}
     mctx.fillStyle="#39d353";mctx.fillRect(safehouse.x*sx-4,safehouse.y*sy-4,8,8);mctx.fillStyle="#e6b94b";mctx.fillRect(garage.x*sx-4,garage.y*sy-4,8,8);mctx.fillStyle="#b45aff";mctx.fillRect(homeGarage.x*sx-4,homeGarage.y*sy-4,8,8);
     if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
-    else if(contractsCompleted<contracts.length){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
+    else if(!activeContract){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
     mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
     vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.owned?"#b45aff":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,5,5);});
