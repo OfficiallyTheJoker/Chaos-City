@@ -453,27 +453,52 @@
     drawCombat(ctx);
     // The Industrial package is a one-time world discovery, not a campaign mission.
     if(!specialUnlocked){
-      const p=packageDrop,pulse=1+Math.sin(performance.now()/220)*.12;
-      ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);ctx.shadowColor="#ffcf5a";ctx.shadowBlur=20;
-      ctx.fillStyle="#4b3215";ctx.strokeStyle="#ffcf5a";ctx.lineWidth=2;ctx.fillRect(-12,-10,24,20);ctx.strokeRect(-12,-10,24,20);
-      ctx.fillStyle="#ffcf5a";ctx.fillRect(-2,-10,4,20);ctx.fillRect(-12,-2,24,4);
-      ctx.fillStyle="#ffcf5a";ctx.font="bold 9px Inter";ctx.textAlign="center";ctx.fillText("SUPPLY DROP",0,-19);ctx.restore();
+      const p=packageDrop,pulse=1+Math.sin(performance.now()/220)*.08;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);
+      ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(2,13,19,8,0,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor="#ffcf5a";ctx.shadowBlur=24;
+      ctx.fillStyle="#382712";ctx.strokeStyle="#ffcf5a";ctx.lineWidth=2;
+      ctx.fillRect(-15,-11,30,23);ctx.strokeRect(-15,-11,30,23);
+      ctx.fillStyle="#61431d";ctx.fillRect(-12,-8,24,17);
+      ctx.strokeStyle="#d79b3e";ctx.lineWidth=1;ctx.strokeRect(-10,-6,20,13);
+      ctx.fillStyle="#e8b85a";ctx.fillRect(-3,-11,6,23);ctx.fillRect(-15,-2,30,5);
+      ctx.fillStyle="#120e0a";ctx.fillRect(-5,-5,10,7);
+      ctx.fillStyle="#ffcf5a";ctx.fillRect(-2,-4,4,5);
+      ctx.fillStyle="#ffcf5a";ctx.shadowBlur=9;ctx.beginPath();ctx.arc(-12,-8,1.5,0,Math.PI*2);ctx.arc(12,9,1.5,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle="#ffcf5a";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("OTJ",0,24);
+      ctx.font="bold 8px Inter";ctx.fillText("SUPPLY DROP",0,-22);ctx.restore();
     }
     healthDrops.forEach(p=>{
-      ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor="#39dfff";ctx.shadowBlur=15;
-      ctx.fillStyle="#123a48";ctx.strokeStyle="#55e8ff";ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(0,0,10+Math.sin(performance.now()/180)*1.5,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#d8fbff";ctx.font="bold 12px Inter";ctx.textAlign="center";ctx.fillText("+",0,4);ctx.restore();
+      const pulse=1+Math.sin(performance.now()/180)*.1;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);
+      ctx.fillStyle="#0008";ctx.beginPath();ctx.ellipse(0,9,13,5,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#55e8ff55";ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.stroke();
+      ctx.shadowColor="#39dfff";ctx.shadowBlur=18;ctx.fillStyle="#123a48";ctx.strokeStyle="#8bf2ff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#d8fbff";ctx.fillRect(-2,-6,4,12);ctx.fillRect(-6,-2,12,4);
+      ctx.restore();
     });
     chatteringTeeth.forEach(t=>{
-      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(performance.now()/90);
-      ctx.shadowColor="#ff4fa3";ctx.shadowBlur=14;ctx.fillStyle="#f5e8d8";ctx.strokeStyle="#ff4fa3";ctx.lineWidth=2;
-      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*13,Math.sin(a)*13);ctx.lineTo(Math.cos(a+.22)*5,Math.sin(a+.22)*5);ctx.lineTo(Math.cos(a+.44)*13,Math.sin(a+.44)*13);ctx.closePath();ctx.fill();ctx.stroke();}
+      const chomp=Math.sin(performance.now()*.025)*2;
+      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(performance.now()/150);
+      ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(0,3,16,12,0,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor="#ff4fa3";ctx.shadowBlur=16;ctx.strokeStyle="#ff4fa3";ctx.lineWidth=2;
+      ctx.fillStyle="#302034";ctx.beginPath();ctx.ellipse(0,0,14,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#f6e9d8";ctx.strokeStyle="#fff4e6";ctx.lineWidth=.7;
+      for(let i=0;i<6;i++){
+        const x=-10+i*4;
+        ctx.beginPath();ctx.moveTo(x,-8);ctx.lineTo(x+2,-8+chomp+6);ctx.lineTo(x+4,-8);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(x,-7);ctx.lineTo(x+2,7-chomp);ctx.lineTo(x+4,-7);ctx.closePath();ctx.fill();ctx.stroke();
+      }
+      ctx.fillStyle="#ff4fa3";ctx.beginPath();ctx.arc(-5,0,1.8,0,Math.PI*2);ctx.arc(5,0,1.8,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
     toothBursts.forEach(b=>{
-      const age=(performance.now()-b.at)/350;ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle="#ff7b28";ctx.shadowColor="#ff3b18";ctx.shadowBlur=25;ctx.lineWidth=5;
-      ctx.beginPath();ctx.arc(b.x,b.y,18+age*75,0,Math.PI*2);ctx.stroke();ctx.restore();
+      const age=Math.min(1,(performance.now()-b.at)/350),radius=18+age*82;
+      ctx.save();ctx.globalAlpha=1-age;ctx.fillStyle="#ff7b2820";ctx.beginPath();ctx.arc(b.x,b.y,radius*.55,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#ff7b28";ctx.shadowColor="#ff3b18";ctx.shadowBlur=28;ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(b.x,b.y,radius,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
     // Animated original player sprite, isolated from game logic.
     if(window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
