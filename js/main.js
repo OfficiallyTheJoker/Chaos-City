@@ -185,7 +185,7 @@
     player.caneSwing=Math.max(0,(player.caneSwing||0)-dt);
     enemies.forEach(e=>{
       if(e.health<=0){
-        if(e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<13){
+        if(e.respawnAt && performance.now()>=e.respawnAt && enemies.filter(v=>v.health>0).length<20){
           const angle=rand(0,Math.PI*2),dist=rand(360,520);
           const safe=nearestOpenGround(clamp(player.x+Math.cos(angle)*dist,20,WORLD.w-20),clamp(player.y+Math.sin(angle)*dist,20,WORLD.h-20),e.r);
           e.x=safe.x;e.y=safe.y;e.health=e.maxHealth;e.state="patrol";e.alert=0;e.attackCooldown=0;e.respawnAt=0;
@@ -215,8 +215,14 @@
         const p=e.route[e.index]||e.route[0];
         if(Math.hypot(p.x-e.x,p.y-e.y)<10)e.index=(e.index+1)%e.route.length;
         else{
-          if(!e.navPath||!e.navPath.length){e.navPath=findGroundPath({x:e.x,y:e.y},p,e.r);e.navIndex=0;}
-          if(!followEnemyNavigation(e,dt,e.speed)){e.index=(e.index+1)%e.route.length;e.navPath=[];}
+          if(!e.navPath||!e.navPath.length||e.navTimer<=0){
+            const path=findGroundPath({x:e.x,y:e.y},p,e.r);
+            e.navPath=path;e.navIndex=0;e.navTimer=.8;
+          }
+          if(!followEnemyNavigation(e,dt,e.speed)){
+            e.navTimer=0;
+            if(e.stuckTime>.55){setEnemyNavigation(e,p.x,p.y);e.stuckTime=0;}
+          }else e.navTimer=Math.max(0,(e.navTimer||0)-dt);
         }
       }else if(e.state==="chase"||e.state==="attack"){
         if(dist>(player.r||ACTOR_RADIUS)+(e.r||ACTOR_RADIUS)+8){
@@ -224,15 +230,16 @@
           const goalMoved=Math.hypot((e.navGoalX??-9999)-player.x,(e.navGoalY??-9999)-player.y)>54;
           if(e.navTimer<=0||goalMoved||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,player.x,player.y);
           if(!followEnemyNavigation(e,dt,e.chaseSpeed||112)){
-            e.stuckTime=(e.stuckTime||0)+dt;
-            if(e.stuckTime>.7){const safe=nearestOpenGround(e.homeX,e.homeY,e.r);setEnemyNavigation(e,safe.x,safe.y);e.stuckTime=0;}
-          }else e.stuckTime=0;
+            if(e.stuckTime>.45){setEnemyNavigation(e,player.x,player.y);e.stuckTime=0;}
+          }
         }else{e.state="attack";e.navPath=[];e.facing=angleToPlayer;if(e.attackCooldown<=0){e.attackCooldown=1.05;damagePlayer(9);}}
       }else if(e.state==="search"){
         const sx=e.searchX??e.x,sy=e.searchY??e.y;
         e.navTimer=(e.navTimer||0)-dt;
         if(e.navTimer<=0||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,sx,sy);
-        if(!followEnemyNavigation(e,dt,e.speed*.8)){e.alert=Math.min(e.alert,0);}
+        if(!followEnemyNavigation(e,dt,e.speed*.8)){
+          if(e.stuckTime>.45){setEnemyNavigation(e,sx,sy);e.stuckTime=0;}
+        }
         e.alert-=dt;if(e.alert<=0){e.state="patrol";e.navPath=[];}
       }
     });
@@ -240,11 +247,18 @@
   }
   function moveEnemy(e,dx,dy){
     const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b));
-    const nx=e.x+dx,ny=e.y+dy;
-    if(!blockedByBuilding(nx,ny)){e.x=nx;e.y=ny;return true;}
-    if(!blockedByBuilding(nx,e.y)){e.x=nx;return true;}
-    if(!blockedByBuilding(e.x,ny)){e.y=ny;return true;}
-    return false;
+    const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/6));
+    const sx=dx/steps,sy=dy/steps;let moved=false;
+    for(let i=0;i<steps;i++){
+      const nx=e.x+sx,ny=e.y+sy;
+      if(!blockedByBuilding(nx,ny)){e.x=nx;e.y=ny;moved=true;continue;}
+      // Slide along a wall only when the alternate axis is independently clear.
+      if(Math.abs(sx)>Math.abs(sy)&&!blockedByBuilding(nx,e.y)){e.x=nx;moved=true;continue;}
+      if(!blockedByBuilding(e.x,ny)){e.y=ny;moved=true;continue;}
+      if(!blockedByBuilding(nx,e.y)){e.x=nx;moved=true;continue;}
+      return false;
+    }
+    return moved;
   }
   function drawEnemyFootActor(e){
     if(e.health<=0)return;
@@ -282,7 +296,8 @@
   ];
   const hostileAnchors=[
     {x:850,y:500},{x:1500,y:700},{x:2100,y:500},{x:800,y:1300},
-    {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600}
+    {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600},
+    {x:550,y:500},{x:1150,y:350},{x:1850,y:850},{x:350,y:1500}
   ];
   const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
   hostileAnchors.forEach((anchor,i)=>{
@@ -457,13 +472,19 @@
   function followEnemyNavigation(e,dt,speed){
     if(!e.navPath||e.navIndex>=e.navPath.length)return false;
     let p=e.navPath[e.navIndex],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
-    while(d<9&&e.navIndex<e.navPath.length-1){p=e.navPath[++e.navIndex];dx=p.x-e.x;dy=p.y-e.y;d=Math.hypot(dx,dy);}
-    if(d<9){e.navPath=[];return false;}
+    while(d<11&&e.navIndex<e.navPath.length-1){p=e.navPath[++e.navIndex];dx=p.x-e.x;dy=p.y-e.y;d=Math.hypot(dx,dy);}
+    if(d<11){e.navPath=[];return false;}
     e.facing=Math.atan2(dy,dx);
     const step=Math.min(d,speed*dt),mx=dx/d*step,my=dy/d*step;
-    const moved=moveEnemy(e,mx,my);
-    if(Math.hypot(p.x-e.x,p.y-e.y)<9)e.navIndex++;
-    return moved;
+    const beforeX=e.x,beforeY=e.y,moved=moveEnemy(e,mx,my);
+    const progress=Math.hypot(e.x-beforeX,e.y-beforeY);
+    if(!moved||progress<Math.min(step*.35,2)){
+      e.navPath=[];e.navTimer=0;e.stuckTime=(e.stuckTime||0)+dt;
+      return false;
+    }
+    e.stuckTime=0;
+    if(Math.hypot(p.x-e.x,p.y-e.y)<11)e.navIndex++;
+    return true;
   }
   function followPoliceNavigation(cop,dt,speed){
     if(!cop.navPath||cop.navIndex>=cop.navPath.length)return false;
