@@ -1168,6 +1168,32 @@
       ctx.beginPath();ctx.moveTo(0,top+13);ctx.lineTo(WORLD.w,top+13);ctx.moveTo(0,top+WORLD.road-13);ctx.lineTo(WORLD.w,top+WORLD.road-13);ctx.stroke();ctx.setLineDash([]);
       for(let x=0;x<WORLD.w;x+=52){ctx.fillStyle="#d6d8df12";ctx.fillRect(x,top+6,20,3);ctx.fillRect(x,top+WORLD.road-9,20,3);}
     }
+    // 2.5D curb bevels: layered gutter shadow, vertical curb face and lit sidewalk lip.
+    // These are purely visual and follow the existing road grid exactly.
+    for(let x=0;x<=WORLD.w;x+=WORLD.block){
+      const left=x-WORLD.road/2,right=left+WORLD.road;
+      const edgeA=ctx.createLinearGradient(left-18,0,left,0);
+      edgeA.addColorStop(0,"#111820");edgeA.addColorStop(.58,"#343a43");edgeA.addColorStop(1,"#59616a");
+      ctx.fillStyle=edgeA;ctx.fillRect(left-18,0,18,WORLD.h);
+      const edgeB=ctx.createLinearGradient(right,0,right+18,0);
+      edgeB.addColorStop(0,"#59616a");edgeB.addColorStop(.42,"#343a43");edgeB.addColorStop(1,"#111820");
+      ctx.fillStyle=edgeB;ctx.fillRect(right,0,18,WORLD.h);
+      ctx.fillStyle="#090d13";ctx.fillRect(left-1,0,2,WORLD.h);ctx.fillRect(right-1,0,2,WORLD.h);
+      ctx.strokeStyle="#b9c3ce24";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(left-16,0);ctx.lineTo(left-16,WORLD.h);ctx.moveTo(right+15,0);ctx.lineTo(right+15,WORLD.h);ctx.stroke();
+    }
+    for(let y=0;y<=WORLD.h;y+=WORLD.block){
+      const top=y-WORLD.road/2,bottom=top+WORLD.road;
+      const edgeA=ctx.createLinearGradient(0,top-18,0,top);
+      edgeA.addColorStop(0,"#111820");edgeA.addColorStop(.58,"#343a43");edgeA.addColorStop(1,"#59616a");
+      ctx.fillStyle=edgeA;ctx.fillRect(0,top-18,WORLD.w,18);
+      const edgeB=ctx.createLinearGradient(0,bottom,0,bottom+18);
+      edgeB.addColorStop(0,"#59616a");edgeB.addColorStop(.42,"#343a43");edgeB.addColorStop(1,"#111820");
+      ctx.fillStyle=edgeB;ctx.fillRect(0,bottom,WORLD.w,18);
+      ctx.fillStyle="#090d13";ctx.fillRect(0,top-1,WORLD.w,2);ctx.fillRect(0,bottom-1,WORLD.w,2);
+      ctx.strokeStyle="#b9c3ce24";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(0,top-16);ctx.lineTo(WORLD.w,top-16);ctx.moveTo(0,bottom+15);ctx.lineTo(WORLD.w,bottom+15);ctx.stroke();
+    }
     // Crosswalk bars and corner tactile paving.
     for(let x=0;x<=WORLD.w;x+=WORLD.block)for(let y=0;y<=WORLD.h;y+=WORLD.block){
       ctx.fillStyle="#d7d9e02b";
