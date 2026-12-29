@@ -736,6 +736,7 @@
   function exitVehicle(){
     if(!activeVehicle)return;
     const v=activeVehicle;
+    if(Math.abs(v.speed)>8){showToast("SLOW DOWN BEFORE EXITING");return;}
     const spots=[[-30,0],[30,0],[0,-34],[0,34],[-38,-28],[38,28]];
     let safe=null;
     for(const [ox,oy] of spots){
@@ -743,10 +744,9 @@
       if(!blocked(x,y)&&!vehicles.some(other=>other!==v&&Math.hypot(other.x-x,other.y-y)<34)){safe={x,y};break;}
     }
     if(!safe){showToast("NO ROOM TO EXIT — MOVE THE VEHICLE FIRST");return;}
-    if(Math.abs(v.speed)>8){showToast("SLOW DOWN BEFORE EXITING");return;}
     player.x=safe.x;player.y=safe.y;player.direction=v.angle;player.moving=false;
     v.occupied=false;v.speed=0;activeVehicle=null;
-    showToast("EXITED VEHICLE");updateVehicleButton();
+    showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
   function vehicleBlocked(x,y,v){
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,25,b))||
@@ -760,7 +760,7 @@
       v.speed=0;v.occupied=false;
       if(activeVehicle===v){activeVehicle=null;const safe=nearestOpenGround(v.x+30,v.y+30,player.r);player.x=safe.x;player.y=safe.y;showToast("VEHICLE WRECKED — EJECTED TO SAFETY");}
       else showToast("VEHICLE WRECKED");
-      updateVehicleButton();
+      saveGame();updateVehicleButton();
     }
   }
   function updateVehicle(dt){
@@ -769,9 +769,11 @@
     const steer=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
     const mobileSteer=Math.abs(joystick.x)>.12?joystick.x:0;
     const turn=steer||mobileSteer;
-    if(throttle>0)v.speed=Math.min(265,v.speed+300*dt);
+    const braking=keys.has("shift")||runTouch;
+    if(braking)v.speed=Math.abs(v.speed)<520*dt?0:v.speed-Math.sign(v.speed)*520*dt;
+    else if(throttle>0)v.speed=Math.min(265,v.speed+300*dt);
     else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
-    else v.speed*=Math.pow(.91,dt*60);
+    else v.speed*=Math.pow(.965,dt*60);
     if(Math.abs(v.speed)<2)v.speed=0;
     const grip=.25+Math.min(1,Math.abs(v.speed)/170)*.75;
     const steeringAuthority=Math.min(1,Math.abs(v.speed)/55);
@@ -800,7 +802,7 @@
   }
   function fireVehicleWeapon(){
     if(!activeVehicle||paused||combat.gameOver||vehicleFireCooldown>0)return;
-    vehicleFireCooldown=.17;
+    vehicleFireCooldown=.28;
     const v=activeVehicle;
     vehicleShots.push({x:v.x+Math.cos(v.angle)*23,y:v.y+Math.sin(v.angle)*23,angle:v.angle,speed:560,life:.85});
   }
@@ -809,7 +811,7 @@
       const s=vehicleShots[i];s.x+=Math.cos(s.angle)*s.speed*dt;s.y+=Math.sin(s.angle)*s.speed*dt;s.life-=dt;
       let hit=false;
       for(const e of enemies){
-        if(e.health>0&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){damageEnemy(e,22);e.state="chase";e.alert=4;hit=true;break;}
+        if(e.health>0&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){damageEnemy(e,18);e.state="chase";e.alert=4;hit=true;break;}
       }
       if(hit||s.life<=0||s.x<0||s.y<0||s.x>WORLD.w||s.y>WORLD.h||buildings.some(b=>circleRect(s.x,s.y,3,b)))vehicleShots.splice(i,1);
     }
@@ -844,6 +846,7 @@
   function updateVehicleButton(){
     const b=document.getElementById("interact-btn");if(b){const nearby=!activeVehicle&&vehicles.some(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58);b.textContent=activeVehicle?"EXIT":nearby?"ENTER":"INTERACT";}
     const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
+    const brake=document.getElementById("run-btn");if(brake)brake.textContent=activeVehicle?"BRAKE":"RUN";
     const view=document.getElementById("viewport");if(view)view.classList.toggle("vehicle-mode",!!activeVehicle);
     updateVehicleHUD();
   }
