@@ -497,8 +497,9 @@
     if(now>=nextHealthSpawnAt){spawnHealthDrop();nextHealthSpawnAt=now+45000;}
     for(let i=healthDrops.length-1;i>=0;i--){
       const p=healthDrops[i];
-      if(Math.hypot(player.x-p.x,player.y-p.y)<24){
-        if(combat.health<combat.maxHealth){combat.health=Math.min(combat.maxHealth,combat.health+combat.maxHealth*.10);showToast("HEALTH PICKUP +10%");updateHealthUI();healthDrops.splice(i,1);}
+      if(Math.hypot(player.x-p.x,player.y-p.y)<24 && combat.health<combat.maxHealth){
+        combat.health=Math.min(combat.maxHealth,combat.health+combat.maxHealth*.10);
+        showToast("HEALTH PICKUP +10%");updateHealthUI();healthDrops.splice(i,1);
       }else if(now>=p.expiresAt)healthDrops.splice(i,1);
     }
   }
