@@ -278,12 +278,33 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
-  // Ambient citizens follow sidewalk routes; they are scenery, not combat targets.
+  // Pedestrians use a sidewalk/crosswalk waypoint network. Sidewalk lanes sit
+  // 55 units from each road centre (46 road half-width + 9 sidewalk inset).
+  function makePedestrianRoute(vertical,laneIndex,side){
+    const lane=laneIndex*WORLD.block+side*55,points=[];
+    const max=vertical?WORLD.h:WORLD.w;
+    for(let center=WORLD.block;center<max;center+=WORLD.block){
+      if(vertical){
+        const x=lane,y=center;
+        points.push({x,y:center-55},{x:laneIndex*WORLD.block,y:center-55},{x:laneIndex*WORLD.block,y:center+55},{x,y:center+55});
+      }else{
+        const x=center,y=lane;
+        points.push({x:center-55,y},{x:center-55,y:laneIndex*WORLD.block},{x:center+55,y:laneIndex*WORLD.block},{x:center+55,y});
+      }
+    }
+    return points;
+  }
   for(let i=0;i<30;i++){
-    const vertical=i%2===0,roadIndex=(i*7)%8,offset=vertical?((i%4<2)?-27:27):((i%4<2)?-27:27);
-    const pos=vertical?{x:clamp(roadIndex*WORLD.block+offset,22,WORLD.w-22),y:((i*173+91)%WORLD.h)}:{x:((i*197+137)%WORLD.w),y:clamp(roadIndex*WORLD.block+offset,22,WORLD.h-22)};
-    const safe=nearestOpenGround(pos.x,pos.y,8);
-    pedestrians.push({x:safe.x,y:safe.y,axis:vertical?"y":"x",dir:i%3===0?-1:1,speed:15+(i%5)*3,phase:i*1.7,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
+    const vertical=i%2===0, laneIndex=1+((i*3)%Math.max(1,(vertical?WORLD.w:WORLD.h)/WORLD.block-1));
+    const side=i%4<2?-1:1,dir=i%3===0?-1:1;
+    const lane=laneIndex*WORLD.block+side*55;
+    const route=makePedestrianRoute(vertical,laneIndex,side);
+    if(dir<0)route.reverse();
+    const along=rand(70,(vertical?WORLD.h:WORLD.w)-70);
+    const start={x:vertical?lane:along,y:vertical?along:lane};
+    let targetIndex=route.findIndex(p=>dir>0?(vertical?p.y>along:p.x>along):(vertical?p.y<along:p.x<along));
+    if(targetIndex<0)targetIndex=0;
+    pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
   }
   for(let i=0;i<16;i++){
     const vertical=i%2===0,roadIndex=(i*3)%8,lane=(i%4<2?-17:17),dir=i%3===0?-1:1;
@@ -512,10 +533,10 @@
   function updateCityLife(dt){
     cityClock+=dt;
     pedestrians.forEach(p=>{
-      p[p.axis]+=p.dir*p.speed*dt;
-      const limit=p.axis==="x"?WORLD.w:WORLD.h;
-      if(p[p.axis]<18||p[p.axis]>limit-18){p.dir*=-1;p[p.axis]=clamp(p[p.axis],18,limit-18);}
-      if(buildings.some(b=>circleRect(p.x,p.y,7,b))){p.dir*=-1;p[p.axis]=clamp(p[p.axis]+p.dir*12,18,limit-18);}
+      if(!p.route||!p.route.length)return;
+      let target=p.route[p.targetIndex],dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
+      if(d<4){p.x=target.x;p.y=target.y;p.targetIndex=(p.targetIndex+1)%p.route.length;target=p.route[p.targetIndex];dx=target.x-p.x;dy=target.y-p.y;d=Math.hypot(dx,dy);}
+      if(d>0){const step=Math.min(d,p.speed*dt);p.x+=dx/d*step;p.y+=dy/d*step;}
     });
     cityTraffic.forEach(v=>{
       const limit=v.vertical?WORLD.h:WORLD.w;v[v.vertical?"y":"x"]+=v.dir*v.speed*dt;
