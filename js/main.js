@@ -1007,6 +1007,41 @@
     ctx.fillStyle=haze;ctx.fillRect(0,0,width,height);
   }
 
+  // 2.5D foliage depth pass: trees redraw over actors standing behind them,
+  // while actors in front remain unobstructed. Visual-only; no collision changes.
+  function drawTreeOcclusion(){
+    const actors=[];
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:12});
+    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
+    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
+    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
+    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    props.forEach(p=>{
+      if(p.type!=="tree")return;
+      const overlapsBehind=actors.some(a=>Math.abs(a.x-p.x)<(a.r||8)+15&&a.y<p.y+2&&a.y+(a.r||8)>p.y-25);
+      if(!overlapsBehind)return;
+      ctx.save();
+      ctx.fillStyle="#65442d";ctx.fillRect(p.x-2,p.y-5,5,13);
+      ctx.fillStyle="#9b7048";ctx.fillRect(p.x-1,p.y-4,1.5,10);
+      ctx.strokeStyle="#4c382b";ctx.lineWidth=2.2;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(p.x,p.y-2);ctx.lineTo(p.x-7,p.y-10);ctx.moveTo(p.x+1,p.y-1);ctx.lineTo(p.x+8,p.y-9);ctx.stroke();
+      const canopy=ctx.createRadialGradient(p.x-5,p.y-15,2,p.x,p.y-8,20);
+      canopy.addColorStop(0,"#67966a");canopy.addColorStop(.42,"#2f694b");canopy.addColorStop(.78,"#1c4937");canopy.addColorStop(1,"#10291f");
+      ctx.fillStyle=canopy;ctx.beginPath();ctx.ellipse(p.x,p.y-11,15,13,0,0,Math.PI*2);ctx.fill();
+      [[-8,-13,8,9],[7,-15,9,10],[0,-21,8,9]].forEach(([ox,oy,rx,ry],i)=>{
+        ctx.fillStyle=i===2?"#477b55":i===1?"#285f43":"#356f4b";
+        ctx.beginPath();ctx.ellipse(p.x+ox,p.y+oy,rx,ry,-.18,0,Math.PI*2);ctx.fill();
+      });
+      ctx.strokeStyle="#91c48b88";ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(p.x-2,p.y-16,8,3.45,5.25);ctx.stroke();
+      ctx.fillStyle="#b4d69a55";ctx.beginPath();ctx.ellipse(p.x-5,p.y-17,4,2.2,-.55,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#0e3025aa";ctx.beginPath();ctx.ellipse(p.x+5,p.y-5,7,3,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+  }
+
   // 2.5D depth pass: foreground building faces are redrawn over actors
   // that occupy the far side of a building's ground plane.
   function drawBuildingOcclusion(){
@@ -1421,6 +1456,8 @@
       ctx.save();ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(player.x+2,player.y+8,12,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
       window.ChaosArt.drawPlayer(ctx,player,performance.now());
     }
+    // Tree canopies now participate in near/far depth sorting like buildings.
+    drawTreeOcclusion();
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
     drawAtmosphericLighting();
