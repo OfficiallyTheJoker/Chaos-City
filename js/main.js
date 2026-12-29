@@ -522,11 +522,14 @@
     worldEventMessage="POLICE RESPONSE · "+reason;
     return true;
   }
+  function makePoliceFootRoute(x,y){
+    return [[x+58,y+58],[x+58,y-58],[x-58,y-58],[x-58,y+58]].map(([px,py])=>nearestOpenGround(clamp(px,24,WORLD.w-24),clamp(py,24,WORLD.h-24),13));
+  }
   function updateWorldSystems(dt){
     // Patrol officers are present in the city, but remain neutral until they witness a crime.
     if(!policeUnits.length){
       [[300,145],[900,445],[1500,745],[2100,1045],[600,1450]].forEach(([x,y])=>{
-        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:false});
+        const p=nearestOpenGround(x,y,18);policeUnits.push({x:p.x,y:p.y,r:13,health:180,maxHealth:180,attack:0,responding:false,route:makePoliceFootRoute(p.x,p.y),routeIndex:0});
       });
     }
     // Marked cruisers continuously patrol the street grid independently of foot patrols.
@@ -563,7 +566,11 @@
       }
     });
     policeUnits.forEach(cop=>{
-      if(!wantedLevel||!cop.responding)return;
+      if(!cop.responding){
+        if(cop.route&&cop.route.length){const target=cop.route[cop.routeIndex],dx=target.x-cop.x,dy=target.y-cop.y,d=Math.hypot(dx,dy)||1;if(d<7)cop.routeIndex=(cop.routeIndex+1)%cop.route.length;else{const nx=cop.x+dx/d*32*dt,ny=cop.y+dy/d*32*dt;if(!buildings.some(b=>circleRect(nx,ny,12,b))){cop.x=nx;cop.y=ny;}}}
+        return;
+      }
+      if(!wantedLevel)return;
       const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy)||1,speed=activeVehicle?150:105;
       if(d>24){
         const nx=cop.x+dx/d*speed*dt,ny=cop.y+dy/d*speed*dt;
