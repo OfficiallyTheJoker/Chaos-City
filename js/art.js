@@ -196,10 +196,13 @@
     c.globalAlpha=.42;c.fillStyle="#d9e0eb";c.beginPath();c.ellipse(10,-4.2,4.8,2.1,-.18,0,TAU);c.fill();c.globalAlpha=1;
     poly(c,[[9,-4],[15,-5],[19,-2],[19,3],[16,6],[10,5],[8,1]],"#d8d0c2","#5a4550",.7);
     // Mask brow is foreshortened; the near eye is larger and the far eye partly occluded.
-    poly(c,[[10,-3.8],[14,-4.5],[15,-2.4],[11.5,-1.5]],"#130e18",look.trim,.45);
-    poly(c,[[16,-3],[18,-2],[18,0],[16,-1]],"#160e18","#b78cff",.4);
-    glow(c,look.trim,4);c.fillStyle=look.trim;c.fillRect(13,-3,1.4,1);c.shadowBlur=0;
-    poly(c,[[10,1],[18,1],[18,4],[15,6],[11,5]],"#421624","#160b12",.5);
+    // Both eyes and the mask details sit on the forward (+X) plane; the far eye
+    // is compressed by perspective so the mask reads in profile as the actor turns.
+    poly(c,[[10,-4.2],[14,-4.6],[15,-2.7],[11.5,-2]],"#130e18",look.trim,.45);
+    poly(c,[[16,-2],[18,-1],[18,0],[16,-.6]],"#160e18","#b78cff",.4);
+    glow(c,look.trim,4);c.fillStyle=look.trim;c.fillRect(13,-3.4,1.4,1);c.shadowBlur=0;
+    poly(c,[[17,-.2],[20,1.1],[18,3.8],[15,5.5],[12,4.6]],"#421624","#160b12",.5);
+    poly(c,[[17,-1],[20,0],[19,1.8],[17,1.1]],"#c6b5a0","#f4e7d4",.35);
     c.fillStyle="#f3d27d";c.strokeStyle="#8e6335";c.lineWidth=.25;
     for(let tooth=0;tooth<5;tooth++)c.fillRect(11+tooth*1.35,2+(tooth%2)*.15,1.05,1.8);
     // Hat brim and tall crown create the unmistakable sinister showman silhouette.
@@ -299,14 +302,16 @@
     // Top-plane highlight and far-side shadow make the head read as a volume viewed from above.
     c.globalAlpha=.38;c.fillStyle="#fff8e9";c.beginPath();c.ellipse(-1.1,-20.2,3.4,2.1,-.12,0,TAU);c.fill();
     c.globalAlpha=.34;c.fillStyle="#392b34";c.beginPath();c.ellipse(3.2,-14.3,1.9,4.1,.12,0,TAU);c.fill();c.globalAlpha=1;
-    c.strokeStyle="#33232a";c.lineWidth=1.5;c.beginPath();c.moveTo(-4.3,-18.4);c.quadraticCurveTo(-1,-20,2.2,-18.4);c.stroke();
-    c.fillStyle="#17131b";c.fillRect(-2.6,-18.1,2.2,1.5);c.fillRect(1.3,-17.7,1.5,1.2);
-    glow(c,"#39d353",5);c.fillStyle="#c7ffd0";c.fillRect(-1.9,-17.9,1.1,.9);c.shadowBlur=0;
-    glow(c,"#d7b5ff",4);c.fillStyle="#f0dcff";c.fillRect(1.6,-17.6,.8,.8);c.shadowBlur=0;
-    // Nose bridge and grin sit on the forward-facing plane, not a flat portrait mask.
-    poly(c,[[-.7,-16],[1.5,-14.7],[.2,-13.3],[-1,-14.2]],"#b99c88","#e8d5c3",.35);
-    poly(c,[[-3,-12.8],[2.7,-12.4],[2.5,-9.9],[-.2,-9.2],[-3,-10.1]],"#421824","#1b1018",.55);
-    c.fillStyle="#f2d17a";for(let i=0;i<4;i++)c.fillRect(-2.4+i*1.15,-11.7+(i%2)*.15,.9,1.35);
+    // The facial plane is deliberately yawed toward local -Y (the direction of travel):
+    // the far eye is smaller/recessed, while the near eye and cheek lead the silhouette.
+    c.strokeStyle="#33232a";c.lineWidth=1.5;c.beginPath();c.moveTo(-4.1,-18.8);c.quadraticCurveTo(-1.1,-20.4,1.8,-18.1);c.stroke();
+    c.fillStyle="#17131b";c.fillRect(-2.7,-18.8,2.3,1.5);c.fillRect(1.4,-18.1,1.05,1.05);
+    glow(c,"#39d353",5);c.fillStyle="#c7ffd0";c.fillRect(-2,-18.55,1.15,.9);c.shadowBlur=0;
+    glow(c,"#d7b5ff",3);c.fillStyle="#bda9d2";c.fillRect(1.65,-17.95,.55,.65);c.shadowBlur=0;
+    // Nose bridge projects toward the leading edge; the grin turns into a foreshortened profile.
+    poly(c,[[-.6,-18],[1.1,-16.5],[.1,-14.2],[-1.2,-15.4]],"#b99c88","#e8d5c3",.35);
+    poly(c,[[-2.6,-13.2],[2.2,-12.7],[1.8,-10.1],[-.5,-9.6],[-2.9,-10.5]],"#421824","#1b1018",.55);
+    c.fillStyle="#f2d17a";for(let i=0;i<4;i++)c.fillRect(-2.1+i*1.02,-11.8+(i%2)*.15,.8,1.25);
     // Broad brim and crown; police use a peaked service hat with a visible badge.
     c.fillStyle=police?"#101c31":"#07070d";c.strokeStyle=trim;c.lineWidth=1;
     c.beginPath();c.ellipse(0,-20,8.8,2.7,0,0,TAU);c.fill();c.stroke();
