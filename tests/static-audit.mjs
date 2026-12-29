@@ -15,18 +15,18 @@ for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", a
   console.log("PASS JavaScript syntax:", name);
 }
 
-const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map((m) => m[1]);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
 assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const idSet = new Set(ids);
-const lookups = [...main.matchAll(/getElementById\\(["']([^"']+)["']\\)/g)].map((m) => m[1]);
+const lookups = [...main.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missingIds = [...new Set(lookups.filter((id) => !idSet.has(id)))];
 assert.deepEqual(missingIds, [], "main.js references missing static DOM IDs");
 console.log("PASS HTML IDs:", ids.length, "unique; checked", lookups.length, "lookups");
 
-const localAssets = [...html.matchAll(/(?:src|href)="([^"]+\\.(?:js|css)(?:\\?[^"]*)?)"/g)]
+const localAssets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)]
   .map((m) => m[1].split("?")[0])
-  .filter((asset) => !/^(?:https?:)?\\/\\//.test(asset));
+  .filter((asset) => !/^(?:https?:)?\/\//.test(asset));
 for (const asset of localAssets) {
   assert.ok(fs.existsSync(path.join(root, asset)), "Missing local asset: " + asset);
 }
@@ -41,18 +41,18 @@ for (const ch of css) {
 assert.equal(balance, 0, "CSS braces are unbalanced");
 console.log("PASS CSS brace balance");
 
-assert.match(art, /const playerSide=Math\\.abs\\(Math\\.cos\\(playerAngle\\)\\)>Math\\.abs\\(Math\\.sin\\(playerAngle\\)\\)/);
-assert.match(art, /const enemySide=Math\\.abs\\(Math\\.cos\\(enemyAngle\\)\\)>Math\\.abs\\(Math\\.sin\\(enemyAngle\\)\\)/);
-assert.match(art, /const sideProfile=Math\\.abs\\(facingX\\)>Math\\.abs\\(facingY\\)/);
-assert.match(art, /quadraticCurveTo\\(3\\.4,-23\\.7,4\\.6,-20\\.5\\)/);
-assert.doesNotMatch(art, /Math\\.sin\\(p\\.direction\\)<-\\.28|Math\\.sin\\(e\\.facing\\)<-\\.28/);
+assert.match(art, /const playerSide=Math\.abs\(Math\.cos\(playerAngle\)\)>Math\.abs\(Math\.sin\(playerAngle\)\)/);
+assert.match(art, /const enemySide=Math\.abs\(Math\.cos\(enemyAngle\)\)>Math\.abs\(Math\.sin\(enemyAngle\)\)/);
+assert.match(art, /const sideProfile=Math\.abs\(facingX\)>Math\.abs\(facingY\)/);
+assert.match(art, /quadraticCurveTo\(3\.4,-23\.7,4\.6,-20\.5\)/);
+assert.doesNotMatch(art, /Math\.sin\(p\.direction\)<-\.28|Math\.sin\(e\.facing\)<-\.28/);
 console.log("PASS front/rear/side profile selectors and forward-facing side-profile geometry");
 
-assert.match(main, /player\\.direction = Math\\.atan2\\(dy, dx\\)/);
-assert.match(main, /p\\.facing=Math\\.atan2\\(dy,dx\\)/);
-assert.match(main, /cop\\.walking=followEnemyNavigation\\(cop,dt,/);
-assert.match(main, /e\\.facing=angleToPlayer/);
-assert.match(main, /cop\\.facing=Math\\.atan2\\(target\\.y-cop\\.y,target\\.x-cop\\.x\\)/);
+assert.match(main, /player\.direction = Math\.atan2\(dy, dx\)/);
+assert.match(main, /p\.facing=Math\.atan2\(dy,dx\)/);
+assert.match(main, /cop\.walking=followEnemyNavigation\(cop,dt,/);
+assert.match(main, /e\.facing=angleToPlayer/);
+assert.match(main, /cop\.facing=Math\.atan2\(target\.y-cop\.y,target\.x-cop\.x\)/);
 console.log("PASS movement-facing and police/hostile navigation invariants");
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
