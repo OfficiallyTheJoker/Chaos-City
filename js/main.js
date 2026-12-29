@@ -243,22 +243,23 @@
     if(!blockedByBuilding(e.x,ny)){e.y=ny;return true;}
     return false;
   }
+  function drawEnemyFootActor(e){
+    if(e.health<=0)return;
+    if(window.ChaosArt)window.ChaosArt.drawEnemy(ctx,e,performance.now());
+    if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
+      ctx.fillStyle="#1b1118";ctx.fillRect(e.x-17,e.y-29,34,4);
+      ctx.fillStyle="#f04444";ctx.fillRect(e.x-17,e.y-29,34*(e.health/e.maxHealth),4);
+    }
+    if(e.state==="chase"||e.state==="attack"){
+      ctx.fillStyle="#f04444";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-36);
+    }
+  }
   function drawCombat(ctx){
     enemies.forEach(e=>{
-      if(e.health<=0)return;
-      if(e.state==="patrol"||e.state==="search"){
-        ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);
-        ctx.fillStyle=e.state==="search"?"#e6b94b12":"#f0444410";
-        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,190,-.82,.82);ctx.closePath();ctx.fill();ctx.restore();
-      }
-      if(window.ChaosArt) window.ChaosArt.drawEnemy(ctx,e,performance.now());
-      if(e.health<e.maxHealth||e.state==="chase"||e.state==="attack"){
-        ctx.fillStyle="#1b1118";ctx.fillRect(e.x-17,e.y-29,34,4);
-        ctx.fillStyle="#f04444";ctx.fillRect(e.x-17,e.y-29,34*(e.health/e.maxHealth),4);
-      }
-      if(e.state==="chase"||e.state==="attack"){
-        ctx.fillStyle="#f04444";ctx.font="bold 10px Inter";ctx.textAlign="center";ctx.fillText("!",e.x,e.y-36);
-      }
+      if(e.health<=0||!(e.state==="patrol"||e.state==="search"))return;
+      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.facing);
+      ctx.fillStyle=e.state==="search"?"#e6b94b12":"#f0444410";
+      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,190,-.82,.82);ctx.closePath();ctx.fill();ctx.restore();
     });
     if(combat.attackFlash>0){
       ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.direction);
@@ -1028,16 +1029,16 @@
         ctx.globalAlpha=1;
       }
     });
-    policeUnits.forEach(cop=>{
-      if(cop.health<=0)return;
-      if(window.ChaosArt?.drawPolice){
-        window.ChaosArt.drawPolice(ctx,{x:cop.x,y:cop.y,direction:(Number.isFinite(cop.facing)?cop.facing:0),moving:!!cop.walking,phase:cop.phase||cop.x*.017+cop.y*.013,hit:cop.hitFlash>0,health:cop.health,maxHealth:cop.maxHealth},cityClock*1000);
-      }
-      if(cop.health<cop.maxHealth){
-        ctx.fillStyle="#151b27";ctx.fillRect(cop.x-17,cop.y-32,34,5);
-        ctx.fillStyle="#4da6ff";ctx.fillRect(cop.x-17,cop.y-32,34*(cop.health/cop.maxHealth),5);
-      }
-    });
+  }
+  function drawPoliceFootActor(cop){
+    if(cop.health<=0)return;
+    if(window.ChaosArt?.drawPolice){
+      window.ChaosArt.drawPolice(ctx,{x:cop.x,y:cop.y,direction:(Number.isFinite(cop.facing)?cop.facing:0),moving:!!cop.walking,phase:cop.phase||cop.x*.017+cop.y*.013,hit:cop.hitFlash>0,health:cop.health,maxHealth:cop.maxHealth},cityClock*1000);
+    }
+    if(cop.health<cop.maxHealth){
+      ctx.fillStyle="#151b27";ctx.fillRect(cop.x-17,cop.y-32,34,5);
+      ctx.fillStyle="#4da6ff";ctx.fillRect(cop.x-17,cop.y-32,34*(cop.health/cop.maxHealth),5);
+    }
   }
   function updateCityLife(dt){
     cityClock+=dt;
@@ -1972,7 +1973,9 @@
     drawTerritories();
     drawHomeGarageMarker();
     drawWorldEventMarkers();
-    // Phase 2.5D: ambient actors share one ground-anchor depth queue.
+    // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
+    drawPolice();
+    // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
@@ -1981,8 +1984,7 @@
     });
     flagGunShots.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle="#f4e8d2";ctx.shadowColor="#ff4fa3";ctx.shadowBlur=8;ctx.fillRect(-8,-2,15,4);ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(2,-2);ctx.lineTo(12,-8+Math.sin(cityClock*15+p.phase)*2);ctx.lineTo(12,2);ctx.lineTo(2,2);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 5px Inter";ctx.fillText("BOOM",3,0);ctx.restore();});
     flagGunBlasts.forEach(b=>{const age=Math.min(1,(performance.now()-b.at)/520),r=10+age*78;ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle="#ff4fa3";ctx.shadowColor="#ff4a32";ctx.shadowBlur=26;ctx.lineWidth=7;ctx.beginPath();ctx.arc(b.x,b.y,r,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#ffd36a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,r*.58,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#ff7b2828";ctx.beginPath();ctx.arc(b.x,b.y,r*.7,0,Math.PI*2);ctx.fill();ctx.restore();});
-    drawPolice();
-    // Enemies and combat effects
+    // Enemy sight cones and player combat effects remain screen-independent overlays.
     drawCombat(ctx);
     // The Industrial package is a one-time world discovery, not a campaign mission.
     if(!specialUnlocked){
@@ -2032,10 +2034,7 @@
       ctx.beginPath();ctx.arc(b.x,b.y,radius,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
-    // Hide the on-foot character while seated; the occupied car is the player sprite.
-    if(!activeVehicle && window.ChaosArt){
-      window.ChaosArt.drawPlayer(ctx,player,performance.now());
-    }
+    // All ground-anchored actors were depth-sorted before this foreground occlusion pass.
     // Street fixtures, foliage and building faces now share a foreground depth pass.
     drawStreetPropOcclusion();
     drawTreeOcclusion();
@@ -2094,9 +2093,12 @@
   }
   function drawAmbientDepthSorted(){
     const queue=[];
-    cityTraffic.forEach(v=>queue.push({depth:v.y,draw:()=>drawTrafficCar(v)}));
+    cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
     vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
+    policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
+    enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
+    if(!activeVehicle&&window.ChaosArt)queue.push({depth:player.y+(player.r||ACTOR_RADIUS),draw:()=>window.ChaosArt.drawPlayer(ctx,player,performance.now())});
     queue.sort((a,b)=>a.depth-b.depth);
     queue.forEach(item=>item.draw());
   }
