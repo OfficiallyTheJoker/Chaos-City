@@ -1212,9 +1212,17 @@
     focus.addColorStop(0,"#07101b00");focus.addColorStop(.68,"#07101b08");focus.addColorStop(1,"#07101b36");
     ctx.fillStyle=focus;ctx.fillRect(0,0,width,height);
     const haze=ctx.createLinearGradient(0,0,0,height);
-    haze.addColorStop(0,"#111b2a16");haze.addColorStop(.22,"#111b2a00");
-    haze.addColorStop(.78,"#111b2a00");haze.addColorStop(1,"#080d181b");
+    haze.addColorStop(0,"#26394f2b");haze.addColorStop(.18,"#1a2b4015");
+    haze.addColorStop(.42,"#111b2a00");haze.addColorStop(.78,"#111b2a00");
+    haze.addColorStop(1,"#080d181b");
     ctx.fillStyle=haze;ctx.fillRect(0,0,width,height);
+    // Atmospheric perspective: distant streets lose a little contrast and pick up
+    // cool city haze; the fade stays in screen space so camera motion remains stable.
+    const distanceFog=ctx.createLinearGradient(0,0,0,height*.62);
+    distanceFog.addColorStop(0,"#7d9bb51c");
+    distanceFog.addColorStop(.38,"#59718a0b");
+    distanceFog.addColorStop(1,"#59718a00");
+    ctx.fillStyle=distanceFog;ctx.fillRect(0,0,width,height*.62);
   }
 
   // 2.5D street-prop depth pass: lamp posts and park furniture overlap actors
