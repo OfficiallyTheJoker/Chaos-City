@@ -1007,6 +1007,40 @@
     ctx.fillStyle=haze;ctx.fillRect(0,0,width,height);
   }
 
+  // 2.5D street-prop depth pass: lamp posts and park furniture overlap actors
+  // on the far side of their ground plane without changing collision geometry.
+  function drawStreetPropOcclusion(){
+    const actors=[];
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:13});
+    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
+    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
+    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
+    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    props.forEach(p=>{
+      if(p.type==="lamp"){
+        const behind=actors.some(a=>Math.abs(a.x-p.x-5)<(a.r||8)+8&&a.y<p.y+5&&a.y+(a.r||8)>p.y-22);
+        if(!behind)return;
+        ctx.save();
+        ctx.strokeStyle="#667182";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y+3);ctx.lineTo(p.x,p.y-15);ctx.lineTo(p.x+5,p.y-18);ctx.stroke();
+        ctx.fillStyle="#171e2a";ctx.fillRect(p.x+2,p.y-21,9,5);
+        ctx.fillStyle="#f2d995";ctx.shadowColor="#f2d995";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+7,p.y-18,2.5,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }else if(p.type==="park"){
+        const benches=[[p.x+p.w*.25,p.y+p.h*.43-7],[p.x+p.w*.75,p.y+p.h*.43+25],[p.x+p.w*.43-7,p.y+p.h*.25],[p.x+p.w*.43+25,p.y+p.h*.75]];
+        benches.forEach(([bx,by])=>{
+          const behind=actors.some(a=>Math.abs(a.x-(bx+8.5))<(a.r||8)+11&&a.y<by+8&&a.y+(a.r||8)>by-4);
+          if(!behind)return;
+          ctx.save();ctx.fillStyle="#111820";ctx.fillRect(bx,by,17,5);
+          ctx.fillStyle="#8b6040";ctx.fillRect(bx+1,by+1,15,2);
+          ctx.fillStyle="#58616b";ctx.fillRect(bx+2,by+4,2,3);ctx.fillRect(bx+13,by+4,2,3);ctx.restore();
+        });
+      }
+    });
+  }
+
   // 2.5D foliage depth pass: trees redraw over actors standing behind them,
   // while actors in front remain unobstructed. Visual-only; no collision changes.
   function drawTreeOcclusion(){
@@ -1456,7 +1490,8 @@
       ctx.save();ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(player.x+2,player.y+8,12,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
       window.ChaosArt.drawPlayer(ctx,player,performance.now());
     }
-    // Tree canopies now participate in near/far depth sorting like buildings.
+    // Street fixtures, foliage and building faces now share a foreground depth pass.
+    drawStreetPropOcclusion();
     drawTreeOcclusion();
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
