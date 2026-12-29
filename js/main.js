@@ -1056,7 +1056,7 @@
       ctx.restore();
     };
     vehicles.forEach(v=>{if(v.health>0)carLights(v,v.style==="sport"?48:v.style==="muscle"?50:v.style==="hatch"?40:44,v.style==="hatch"?11:13,112,27,"#ffe7b2");});
-    policeVehicles.forEach(v=>carLights(v,50,12,96,24,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444"));
+    policeVehicles.forEach(v=>{if(v.health>0)carLights(v,50,12,96,24,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444");});
     cityTraffic.forEach(v=>carLights(v,32,8,72,18,"#f7e2b5"));
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height+100)return;
