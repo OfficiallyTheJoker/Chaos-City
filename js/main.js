@@ -27,6 +27,19 @@
   const toothBursts = [];
   const healthDrops = [];
   let nextHealthSpawnAt = 0;
+  // Alpha 0.3 vehicle system: persistent world cars, arcade handling and mounted weapons.
+  const vehicles = [
+    {id:1,x:300,y:145,angle:Math.PI/2,color:"#a82f55",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:2,x:900,y:145,angle:Math.PI/2,color:"#247d91",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:3,x:1500,y:145,angle:Math.PI/2,color:"#8b6a2b",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:4,x:2100,y:145,angle:Math.PI/2,color:"#51418d",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:5,x:450,y:900,angle:0,color:"#39794e",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:6,x:1050,y:900,angle:0,color:"#8a3e31",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:7,x:1650,y:900,angle:0,color:"#526579",health:100,maxHealth:100,speed:0,occupied:false}
+  ];
+  const vehicleShots=[];
+  let activeVehicle=null;
+  let vehicleFireCooldown=0;
   let resettingSave = false;
   let joystick = { active: false, x: 0, y: 0, pointer: null };
   let runTouch = false;
@@ -76,6 +89,7 @@
     if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;}
   }
   function attack(){
+    if(activeVehicle){fireVehicleWeapon();return;}
     if(paused||combat.gameOver||combat.attackCooldown>0)return;
     combat.attackCooldown=.42;combat.attackFlash=.18;
     const reach=74,arc=.82;
@@ -312,6 +326,7 @@
     if (combat.gameOver) return;
     updateChatteringTeeth(dt);
     updateHealthDrops();
+    if(activeVehicle){updateVehicle(dt);return;}
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
     dx += joystick.x; dy += joystick.y;
@@ -542,6 +557,13 @@
       });
       ctx.shadowBlur=0;
     });
+    // Cars are world objects: render them above road markings and below combat actors.
+    vehicles.forEach(drawVehicle);
+    vehicleShots.forEach(s=>{
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
+      ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
+      ctx.fillRect(-7,-2,14,4);ctx.restore();
+    });
     // Enemies and combat effects
     drawCombat(ctx);
     // The Industrial package is a one-time world discovery, not a campaign mission.
@@ -593,8 +615,8 @@
       ctx.beginPath();ctx.arc(b.x,b.y,radius,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
-    // Animated original player sprite, isolated from game logic.
-    if(window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
+    // Hide the on-foot character while seated; the occupied car is the player sprite.
+    if(!activeVehicle && window.ChaosArt) window.ChaosArt.drawPlayer(ctx,player,performance.now());
     ctx.restore();
     // Screen-space vignette and restrained neon atmosphere frame the play area.
     const vignette=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.22,width*.5,height*.48,Math.max(width,height)*.72);
@@ -612,6 +634,7 @@
     if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,4,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
     mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,width*sx,height*sy);
+    vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,4,4);});
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,3,0,Math.PI*2);mctx.fill();
   }
 
@@ -682,8 +705,117 @@
     }
   }
   function interact() {
+    if(activeVehicle){exitVehicle();return;}
+    const nearby=vehicles.filter(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
+    if(nearby){enterVehicle(nearby);return;}
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
-    showToast(specialUnlocked?"NO INTERACTION HERE — KEEP EXPLORING":"EXPLORE THE INDUSTRIAL ZONE — THE GOLD PACKAGE IS MARKED ON YOUR MAP");
+    showToast(specialUnlocked?"NO INTERACTION HERE — FIND A PARKED VEHICLE OR KEEP EXPLORING":"EXPLORE THE INDUSTRIAL ZONE — THE GOLD PACKAGE IS MARKED ON YOUR MAP");
+  }
+  function enterVehicle(v){
+    if(!v||v.health<=0||activeVehicle)return;
+    activeVehicle=v;v.occupied=true;v.speed=0;
+    player.x=v.x;player.y=v.y;player.moving=false;
+    showToast("VEHICLE ACQUIRED — DRIVE WITH WASD / JOYSTICK · FIRE WITH SPACE");
+    updateVehicleButton();
+  }
+  function exitVehicle(){
+    if(!activeVehicle)return;
+    const v=activeVehicle;
+    const spots=[[-30,0],[30,0],[0,-34],[0,34],[-38,-28],[38,28]];
+    let safe=null;
+    for(const [ox,oy] of spots){
+      const x=v.x+ox,y=v.y+oy;
+      if(!blocked(x,y)&&!vehicles.some(other=>other!==v&&Math.hypot(other.x-x,other.y-y)<34)){safe={x,y};break;}
+    }
+    if(!safe){showToast("NO ROOM TO EXIT — MOVE THE VEHICLE FIRST");return;}
+    player.x=safe.x;player.y=safe.y;player.direction=v.angle;player.moving=false;
+    v.occupied=false;v.speed=0;activeVehicle=null;
+    showToast("EXITED VEHICLE");updateVehicleButton();
+  }
+  function vehicleBlocked(x,y,v){
+    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,19,b))||
+      vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<35);
+  }
+  function damageVehicle(v,amount){
+    if(!v||v.health<=0)return;
+    v.health=Math.max(0,v.health-amount);
+    if(v.health===0){
+      v.speed=0;v.occupied=false;
+      if(activeVehicle===v){activeVehicle=null;const safe=nearestOpenGround(v.x+30,v.y+30,player.r);player.x=safe.x;player.y=safe.y;showToast("VEHICLE WRECKED — EJECTED TO SAFETY");}
+      else showToast("VEHICLE WRECKED");
+      updateVehicleButton();
+    }
+  }
+  function updateVehicle(dt){
+    const v=activeVehicle;if(!v)return;
+    const throttle=(keys.has("w")||keys.has("arrowup")||joystick.y<-.12?1:0)-(keys.has("s")||keys.has("arrowdown")||joystick.y>.12?1:0);
+    const steer=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
+    const mobileSteer=Math.abs(joystick.x)>.12?joystick.x:0;
+    const turn=steer||mobileSteer;
+    if(throttle>0)v.speed=Math.min(265,v.speed+300*dt);
+    else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
+    else v.speed*=Math.pow(.91,dt*60);
+    if(Math.abs(v.speed)<2)v.speed=0;
+    const grip=.35+Math.min(1,Math.abs(v.speed)/180)*.65;
+    v.angle+=turn*2.25*grip*Math.sign(v.speed||1)*dt;
+    const nx=v.x+Math.cos(v.angle)*v.speed*dt,ny=v.y+Math.sin(v.angle)*v.speed*dt;
+    if(!vehicleBlocked(nx,ny,v)){v.x=nx;v.y=ny;}
+    else{
+      if(Math.abs(v.speed)>72)damageVehicle(v,Math.min(24,Math.abs(v.speed)*.065));
+      v.speed*=-.22;
+    }
+    // Ram damage is substantial but does not instantly erase a full-health hostile.
+    enemies.forEach(e=>{
+      if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
+      if(Math.abs(v.speed)>32){damageEnemy(e,Math.min(60,Math.abs(v.speed)*.22));e.state="chase";e.alert=4;}
+      v.speed*=-.18;
+      if(Math.abs(v.speed)>85)damageVehicle(v,5);
+    });
+    player.x=v.x;player.y=v.y;player.direction=v.angle;player.moving=Math.abs(v.speed)>8;
+    vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
+    if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
+    updateVehicleShots(dt);
+    camera.x=clamp(player.x-width/2,0,WORLD.w-width);
+    camera.y=clamp(player.y-height/2,0,WORLD.h-height);
+    if(!specialUnlocked&&Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
+    districtEl.textContent=player.x>1500&&player.y>1100?"CARNIVAL DISTRICT":player.x>1200?"INDUSTRIAL ZONE":player.y<650?"DOWNTOWN":"THE OUTSKIRTS";
+    updateVehicleButton();
+  }
+  function fireVehicleWeapon(){
+    if(!activeVehicle||paused||combat.gameOver||vehicleFireCooldown>0)return;
+    vehicleFireCooldown=.17;
+    const v=activeVehicle;
+    vehicleShots.push({x:v.x+Math.cos(v.angle)*23,y:v.y+Math.sin(v.angle)*23,angle:v.angle,speed:560,life:.85});
+  }
+  function updateVehicleShots(dt){
+    for(let i=vehicleShots.length-1;i>=0;i--){
+      const s=vehicleShots[i];s.x+=Math.cos(s.angle)*s.speed*dt;s.y+=Math.sin(s.angle)*s.speed*dt;s.life-=dt;
+      let hit=false;
+      for(const e of enemies){
+        if(e.health>0&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){damageEnemy(e,22);e.state="chase";e.alert=4;hit=true;break;}
+      }
+      if(hit||s.life<=0||s.x<0||s.y<0||s.x>WORLD.w||s.y>WORLD.h||buildings.some(b=>circleRect(s.x,s.y,3,b)))vehicleShots.splice(i,1);
+    }
+  }
+  function drawVehicle(v){
+    const occupied=v===activeVehicle,health=v.health/v.maxHealth;
+    ctx.save();ctx.translate(v.x,v.y);ctx.rotate(v.angle);
+    ctx.fillStyle="#020308b8";ctx.beginPath();ctx.ellipse(-2,5,27,17,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#090d14";ctx.fillRect(-23,-14,46,28);
+    ctx.fillStyle="#121a24";ctx.fillRect(-19,-17,10,5);ctx.fillRect(9,-17,10,5);ctx.fillRect(-19,12,10,5);ctx.fillRect(9,12,10,5);
+    ctx.fillStyle=v.color;ctx.strokeStyle=occupied?"#39d353":"#aeb8ca";ctx.lineWidth=occupied?2:1;ctx.shadowColor=occupied?"#39d353":v.color;ctx.shadowBlur=occupied?13:5;
+    ctx.beginPath();ctx.roundRect(-22,-13,44,26,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle="#111b2a";ctx.beginPath();ctx.roundRect(-10,-10,20,20,4);ctx.fill();
+    ctx.fillStyle="#7bc4d4";ctx.globalAlpha=.68;ctx.fillRect(-8,-9,16,7);ctx.fillRect(-8,2,16,7);ctx.globalAlpha=1;
+    ctx.fillStyle="#f8d88b";ctx.fillRect(18,-9,4,6);ctx.fillRect(18,3,4,6);
+    ctx.fillStyle="#f04444";ctx.fillRect(-22,-9,3,6);ctx.fillRect(-22,3,3,6);
+    ctx.fillStyle="#171c25";ctx.fillRect(-3,-13,6,26);
+    ctx.restore();
+    if(v.health<v.maxHealth){ctx.fillStyle="#15121a";ctx.fillRect(v.x-18,v.y-27,36,4);ctx.fillStyle=health<.3?"#f04444":"#39d353";ctx.fillRect(v.x-18,v.y-27,36*health,4);}
+  }
+  function updateVehicleButton(){
+    const b=document.getElementById("interact-btn");if(b)b.textContent=activeVehicle?"EXIT":"ENTER";
+    const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
   }
   function togglePause(force) {
     paused = typeof force === "boolean" ? force : !paused;
@@ -703,6 +835,7 @@
   });
   document.getElementById("interact-btn").addEventListener("click", interact);
   document.getElementById("attack-btn").addEventListener("pointerdown", e=>{e.preventDefault();attack();});
+  document.getElementById("vehicle-fire-btn").addEventListener("pointerdown", e=>{e.preventDefault();fireVehicleWeapon();});
   document.getElementById("dodge-btn").addEventListener("pointerdown", e=>{e.preventDefault();dodge();});
   document.getElementById("special-btn").addEventListener("click", useSpecialAbility);
   document.getElementById("run-btn").addEventListener("pointerdown", e => { e.preventDefault(); runTouch = true; });
@@ -736,7 +869,8 @@
   renderObjective();
   updateHealthUI();
   updateSpecialButton();
-  showToast("WELCOME TO CHAOS CITY — EXPLORE FREELY");
+  updateVehicleButton();
+  showToast("WELCOME TO CHAOS CITY — FIND A CAR AND TAKE THE FIGHT TO THE STREETS");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   setInterval(updateSpecialButton,1000);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
