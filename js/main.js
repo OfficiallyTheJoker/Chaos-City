@@ -190,7 +190,7 @@
     }
     // Street lamps sit on the curb corners and break up long, empty road runs.
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
-      props.push({x:x+WORLD.road/2+30,y:y+WORLD.road/2+30,type:"lamp",id:y*WORLD.w+x});
+      props.push({x:x+WORLD.road/2+10,y:y+WORLD.road/2+10,type:"lamp",id:y*WORLD.w+x});
     }
   }
   function makeBuilding(x, y, w, h, id) {
