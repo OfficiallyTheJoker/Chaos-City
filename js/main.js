@@ -515,7 +515,9 @@
     const rect = viewport.getBoundingClientRect();
     width = Math.max(320, rect.width);
     height = Math.max(320, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Mobile Safari gets a slightly lower backing-store scale to protect frame time.
+    const compactViewport=window.matchMedia("(max-width: 700px)").matches;
+    dpr = Math.min(window.devicePixelRatio || 1, compactViewport ? 1.5 : 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -819,40 +821,79 @@
     if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(!flagGunFound){const p=flagGunDrop,pulse=1+Math.sin(cityClock*4)*.1;ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse);ctx.shadowColor="#ff4fa3";ctx.shadowBlur=22;ctx.strokeStyle="#ff4fa3";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#241329";ctx.fillRect(-13,-9,26,18);ctx.fillStyle="#d9dce5";ctx.fillRect(-9,-3,18,6);ctx.fillStyle="#f04444";ctx.fillRect(2,-16,3,12);ctx.beginPath();ctx.moveTo(5,-16);ctx.lineTo(18,-12);ctx.lineTo(5,-8);ctx.closePath();ctx.fill();ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("BOOM!",0,31);ctx.restore();}
   }
+  // Police cruisers use the same raised-shell language as civilian vehicles:
+  // ground shadow, exposed tires, beveled bodywork, recessed glazing and roof hardware.
   function drawPolice(){
     policeVehicles.forEach(car=>{
       const wrecked=car.health<=0;
       ctx.save();ctx.globalAlpha=wrecked?.78:1;ctx.translate(car.x,car.y);ctx.rotate(car.angle);
-      if(wrecked){ctx.fillStyle="#3a2520";ctx.beginPath();ctx.ellipse(0,0,37,23,0,0,Math.PI*2);ctx.fill();}
-      ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(0,5,25,13,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=wrecked?"#29282b":"#101a2b";ctx.strokeStyle=wrecked?"#6b5147":"#9eb5d2";ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.roundRect(-25,-12,50,24,6);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#d8e2ef";ctx.fillRect(-8,-10,16,20);
-      ctx.fillStyle="#17263c";ctx.fillRect(-4,-9,8,18);
-      ctx.fillStyle="#b9d6e8";ctx.fillRect(8,-8,10,16);
-      ctx.fillStyle="#f5f8ff";ctx.fillRect(18,-8,4,5);ctx.fillRect(18,3,4,5);
-      ctx.fillStyle="#f04444";ctx.fillRect(-24,-9,4,6);ctx.fillRect(-24,3,4,6);
-      // Roof-mounted transverse lightbar: spans the car's width, not its side.
+      const shell=ctx.createLinearGradient(0,-13,0,13);
+      shell.addColorStop(0,wrecked?"#77716d":"#f4f6fa");
+      shell.addColorStop(.18,wrecked?"#454348":"#dce5ef");
+      shell.addColorStop(.78,wrecked?"#29282b":"#aabbd0");
+      shell.addColorStop(1,wrecked?"#171719":"#3c4c62");
+      // Soft cast shadow and undercarriage give the cruiser a lifted footprint.
+      const shadow=ctx.createRadialGradient(2,7,3,2,7,31);
+      shadow.addColorStop(0,"#020308d9");shadow.addColorStop(1,"#02030800");
+      ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(2,7,32,18,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#05070b";ctx.beginPath();ctx.roundRect(-20,-15,13,7,2);ctx.fill();ctx.beginPath();ctx.roundRect(8,-15,13,7,2);ctx.fill();
+      ctx.beginPath();ctx.roundRect(-20,8,13,7,2);ctx.fill();ctx.beginPath();ctx.roundRect(8,8,13,7,2);ctx.fill();
+      ctx.fillStyle="#8995a3";
+      [[-13,-11],[15,-11],[-13,11],[15,11]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();});
+      ctx.fillStyle=wrecked?"#352d2d":"#020308b8";ctx.beginPath();ctx.ellipse(0,4,26,14,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=shell;ctx.strokeStyle=wrecked?"#76645b":"#edf4ff";ctx.lineWidth=1.25;
+      ctx.shadowColor=wrecked?"#f07832":"#8eb7df";ctx.shadowBlur=wrecked?5:5;
+      ctx.beginPath();ctx.roundRect(-25,-12,50,24,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      // Dark blue belt line, white door panels and subtle side pinstripe.
+      ctx.fillStyle=wrecked?"#343238":"#182b47";ctx.fillRect(-13,-10,25,20);
+      ctx.fillStyle=wrecked?"#5b514c":"#e7edf4";ctx.fillRect(-9,-9,18,18);
+      ctx.fillStyle=wrecked?"#29282b":"#1c3452";ctx.fillRect(-5,-9,10,18);
+      ctx.strokeStyle=wrecked?"#8b6854":"#8da4c0";ctx.lineWidth=.8;
+      ctx.beginPath();ctx.moveTo(-21,0);ctx.lineTo(21,0);ctx.stroke();
+      // Recessed cabin and windshield highlights.
+      const glass=ctx.createLinearGradient(-7,-9,8,9);
+      glass.addColorStop(0,wrecked?"#282629":"#b9e6f4");
+      glass.addColorStop(.38,wrecked?"#25252b":"#31516a");
+      glass.addColorStop(1,wrecked?"#18191e":"#101b2c");
+      ctx.fillStyle=glass;ctx.strokeStyle="#d4e8f477";ctx.lineWidth=.8;
+      ctx.beginPath();ctx.roundRect(-7,-9,19,18,4);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#ffffff55";ctx.fillRect(-5,-7,7,2);
+      ctx.fillStyle="#0a101a";ctx.fillRect(1,-8,1.2,16);
+      // Front bumper, grille and directional lamp housings.
+      ctx.fillStyle="#303c4d";ctx.fillRect(21,-10,4,20);
+      ctx.fillStyle="#f8e7b8";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=wrecked?0:7;
+      ctx.fillRect(21,-8,3,5);ctx.fillRect(21,3,3,5);
+      ctx.fillStyle="#f04457";ctx.shadowColor="#ff263e";ctx.shadowBlur=wrecked?0:5;
+      ctx.fillRect(-24,-8,3,5);ctx.fillRect(-24,3,3,5);ctx.shadowBlur=0;
+      ctx.fillStyle="#151c29";ctx.fillRect(23,-5,2,10);
+      // Roof-mounted lightbar is transverse to the chassis, never offset to one side.
       const flash=Math.floor(Date.now()/135)%2===0,active=car.responding&&!wrecked;
       ctx.fillStyle="#080d16";ctx.strokeStyle="#8ea4bd";ctx.lineWidth=.8;
       ctx.beginPath();ctx.roundRect(-3.5,-10.5,7,21,2);ctx.fill();ctx.stroke();
       ctx.shadowBlur=active?18:2;
       ctx.shadowColor=active?(flash?"#4da6ff":"#f04444"):"#6c8bab";
-      ctx.fillStyle=active?(flash?"#55baff":"#35151d"):"#344b63";
-      ctx.fillRect(-2.5,-9.5,5,9);
+      ctx.fillStyle=active?(flash?"#55baff":"#35151d"):"#344b63";ctx.fillRect(-2.5,-9.5,5,9);
       ctx.shadowColor=active?(flash?"#f04444":"#4da6ff"):"#6c8bab";
-      ctx.fillStyle=active?(flash?"#35151d":"#55baff"):"#56343d";
-      ctx.fillRect(-2.5,.5,5,9);
-      if(active){
-        ctx.globalAlpha=.32;ctx.fillStyle=flash?"#4da6ff":"#f04444";
-        ctx.fillRect(-5,-12,10,24);ctx.globalAlpha=1;
-      }
+      ctx.fillStyle=active?(flash?"#35151d":"#55baff"):"#56343d";ctx.fillRect(-2.5,.5,5,9);
+      if(active){ctx.globalAlpha=.3;ctx.fillStyle=flash?"#4da6ff":"#f04444";ctx.fillRect(-5,-12,10,24);ctx.globalAlpha=wrecked?.78:1;}
       ctx.shadowBlur=0;
-      if(car.responding&&!wrecked){ctx.fillStyle="#4da6ff";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("POLICE",0,3);}
-      if(wrecked){ctx.fillStyle="#f07832";ctx.shadowColor="#f07832";ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(2,0,5,8,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+      if(car.responding&&!wrecked){ctx.fillStyle="#4da6ff";ctx.font="900 6px Inter";ctx.textAlign="center";ctx.fillText("POLICE",0,3);}
+      if(wrecked){ctx.fillStyle="#e87936";ctx.shadowColor="#f07832";ctx.shadowBlur=13;ctx.beginPath();ctx.ellipse(2,0,5,8,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
       ctx.restore();
-      if(!wrecked&&car.health<car.maxHealth){ctx.fillStyle="#10131c";ctx.fillRect(car.x-19,car.y-30,38,4);ctx.fillStyle=car.health<car.maxHealth*.3?"#f04444":"#39d353";ctx.fillRect(car.x-19,car.y-30,38*(car.health/car.maxHealth),4);}
-      if(car.health<car.maxHealth*.65){const t=performance.now()/280+(car.x+car.y);for(let i=0;i<(wrecked?4:2);i++){const rise=(t+i*.65)%1;ctx.globalAlpha=(wrecked?.34:.2)*(1-rise);ctx.fillStyle=wrecked?"#a66a43":"#b8c2cd";ctx.beginPath();ctx.arc(car.x+Math.sin(t+i)*5,car.y-rise*20,3+rise*4,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
+      if(!wrecked&&car.health<car.maxHealth){
+        ctx.fillStyle="#10131c";ctx.fillRect(car.x-19,car.y-30,38,4);
+        ctx.fillStyle=car.health<car.maxHealth*.3?"#f04444":"#39d353";
+        ctx.fillRect(car.x-19,car.y-30,38*(car.health/car.maxHealth),4);
+      }
+      if(car.health<car.maxHealth*.65){
+        const t=performance.now()/280+(car.x+car.y);
+        for(let i=0;i<(wrecked?4:2);i++){
+          const rise=(t+i*.65)%1;ctx.globalAlpha=(wrecked?.34:.2)*(1-rise);
+          ctx.fillStyle=wrecked?"#a66a43":"#b8c2cd";
+          ctx.beginPath();ctx.arc(car.x+Math.sin(t+i)*5,car.y-rise*20,3+rise*4,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=1;
+      }
     });
     policeUnits.forEach(cop=>{
       if(cop.health<=0)return;
@@ -865,10 +906,7 @@
       ctx.fillStyle="#17263c";ctx.fillRect(-7,-21,14,4);
       ctx.shadowBlur=12;ctx.shadowColor="#4da6ff";ctx.fillStyle="#4da6ff";ctx.fillRect(-8,-14,5,3);
       ctx.shadowColor="#f04444";ctx.fillStyle="#f04444";ctx.fillRect(3,-14,5,3);ctx.shadowBlur=0;
-      if(cop.health<cop.maxHealth){
-        ctx.fillStyle="#151b27";ctx.fillRect(-17,-29,34,5);
-        ctx.fillStyle="#4da6ff";ctx.fillRect(-17,-29,34*(cop.health/cop.maxHealth),5);
-      }
+      if(cop.health<cop.maxHealth){ctx.fillStyle="#151b27";ctx.fillRect(-17,-29,34,5);ctx.fillStyle="#4da6ff";ctx.fillRect(-17,-29,34*(cop.health/cop.maxHealth),5);}
       ctx.restore();
     });
   }
