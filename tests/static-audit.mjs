@@ -112,7 +112,7 @@ console.log("ALL STATIC AUDIT CHECKS PASSED");
 
 // Ambient traffic lane discipline and vehicle separation.
 assert.match(main,/laneKey:/,"traffic cars need stable lane assignments");
-assert.match(main,/Right-hand traffic: each direction owns its own side/,"traffic directions need dedicated road lanes");
+assert.match(main,/const lane=vertical\?\(dir>0\?-17:17\):\(dir>0\?17:-17\)/,"traffic directions must use right-hand lanes");
 assert.match(main,/function updateCityTraffic\(dt\)/,"traffic needs a lane-aware update");
 assert.match(main,/gap-48/,"same-lane traffic must preserve a following gap");
 assert.match(main,/blockedByCar/,"traffic must avoid overlapping nearby vehicles");
