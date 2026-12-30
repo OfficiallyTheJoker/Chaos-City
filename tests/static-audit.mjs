@@ -249,7 +249,7 @@ assert.match(main,/const glint=ctx\.createLinearGradient\(glintX,glintY,spillEnd
 console.log("PASS 2.5D vehicle underbody and tire grounding");
 
 
-assert.match(main,/v\.braking=reason==="red-light"\|\|reason==="obstacle"\|\|reason==="intersection"/,"Traffic vehicles must expose braking state when yielding or stopping");
+assert.match(main,/v\.braking=reason==="red-light"\|\|reason==="rail-crossing"\|\|reason==="obstacle"\|\|reason==="intersection"/,"Traffic vehicles must expose braking state when yielding or stopping");
 assert.match(main,/v\.braking=braking\|\|throttle<0/,"The player vehicle must expose braking state while braking or slowing in reverse");
 assert.match(main,/const braking=!!v\.braking\|\|\(Number\.isFinite\(v\.currentSpeed\)/,"Brake lamp intensity must respond to active braking or reduced traffic speed");
 assert.match(main,/const brakeGlow=ctx\.createRadialGradient\(rearX,0,1,rearX,0,28\)/,"Brake lamps need a restrained red glow behind the vehicle");
