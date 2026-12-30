@@ -460,7 +460,8 @@
     {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440,type:"circus",entry:{x:2740,y:1880}}
   ];
   const attractionCooldowns={carnival:0,circus:0};
-  // Denver-inspired curved entrance/exit ramps. Control points flatten the
+  // Denver-inspired curved entrance/exit ramps. Regression-tested shared geometry.
+  // Control points flatten the
   // freeway end so vehicles merge parallel to traffic instead of hitting it diagonally.
   const freewayRampPaths=[
     {id:"eastbound",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
