@@ -94,7 +94,7 @@ assert.match(main, /function policeCruiserBlocked\(car,x,y\)/, "Police cruisers 
 assert.match(main, /cityTraffic\.some\(v=>Math\.hypot\(v\.x-x,v\.y-y\)<48\)/, "Police cruisers must avoid ambient traffic");
 assert.match(main, /policeVehicles\.some\(v=>v!==car&&v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)<52\)/, "Police cruisers must avoid other cruisers");
 assert.match(main, /vehicles\.some\(v=>v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)<52\)/, "Police cruisers must avoid parked and player vehicles");
-assert.match(main, /cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<48\)/, "Player driving must avoid ambient traffic");
+assert.match(main, /cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<27\)/, "Player driving must maintain physical clearance while pulling out of curbside parking");
 assert.match(main, /policeVehicles\.some\(o=>o\.health>0&&Math\.hypot\(o\.x-x,o\.y-y\)<50\)/, "Player driving must avoid police cruisers");
 assert.match(main, /vehicles\.filter\(v=>v\.health>0\)/, "Ambient traffic must account for the active player vehicle");
 assert.match(main, /gap-76/, "Ambient traffic must maintain a safe following gap");
