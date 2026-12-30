@@ -324,6 +324,17 @@ assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300/,"The city map 
 assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1860,y:1860,w:440,h:440/,"The carnival must occupy a fenced superblock off the street grid");
 assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440/,"The circus must occupy a separate pedestrian superblock with a road buffer");
 assert.match(main,/function drawAttractionGrounds\(\)/,"Carnival and circus areas need distinct custom environments");
+assert.match(main,/const verticalStreetNames=\[/,"The north-south grid needs named streets");
+assert.match(main,/const horizontalStreetNames=\[/,"The east-west grid needs named avenues");
+assert.match(main,/function drawStreetNameSigns\(\)/,"Named street blades must render at city intersections");
+assert.match(main,/drawStreetNameSigns\(\);/,"Street-name signs must be part of the world render");
+assert.match(main,/function raisedBox\(x,y,w,h,rise,front,side,top,accent\)/,"Attraction booths and portals need raised 2.5D geometry");
+assert.match(main,/Raised attraction architecture: perimeter walls, entrance pylons, ride decks/,"Carnival and circus grounds must be rendered as 2.5D environments");
+assert.match(main,/Ferris wheel A-frame, raised hub and individual gondola pods/,"Carnival ferris wheel must have visible 3D support and gondolas");
+assert.match(main,/Circus tent is a raised conical volume/,"Circus tent must have a volumetric silhouette");
+assert.match(main,/Deep under-deck shadows and concrete support bents/,"Freeway ramps must have elevated support structure");
+assert.match(main,/Broken lane divider follows the actual curve/,"Freeway ramp markings must follow the curved roadway");
+
 assert.match(main,/ctx\.arc\(cx,cy,112,0,Math\.PI\*2\)/,"The carnival grounds must include a Ferris wheel");
 assert.match(main,/ctx\.ellipse\(cx,cy\+12,176,104/,"The circus grounds must include a large striped big top");
 assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps must render from the same geometry used by vehicle routing");
