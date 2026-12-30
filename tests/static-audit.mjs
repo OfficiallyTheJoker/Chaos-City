@@ -194,3 +194,10 @@ assert.match(main,/const behind=actors\.some\(a=>Math\.abs\(a\.x-x\)<\(a\.r\|\|8
 assert.match(main,/utilityPoles\.forEach\(\(\{x,y\}\)=>\{/,"Utility pole hardware must participate in foreground depth ordering");
 
 console.log("PASS overhead utility poles, crossarms, insulators, and cable anchoring");
+
+assert.match(main,/function drawBuildingFixtureOcclusion\(\)/,"Projecting storefront hardware needs its own foreground depth pass");
+assert.match(main,/const behind=actors\.some\(a=>a\.y\+a\.r<b\.y\+b\.h\+depthY\+1/,"Storefront fixtures must occlude actors behind the building ground plane");
+assert.match(main,/drawBuildingFixtureOcclusion\(\);/,"Projecting storefront hardware must render after building mass occlusion");
+assert.match(main,/ctx\.fillStyle=b\.neon\+"bb"/,"Storefront awning must be restored as a foreground fixture");
+assert.match(main,/Slim blade sign and its mounting bracket|ctx\.strokeStyle="#69798b"/,"Blade sign must be restored as a foreground projecting fixture");
+console.log("PASS storefront awning, entrance canopy and blade-sign depth ordering");
