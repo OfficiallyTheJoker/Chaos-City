@@ -331,12 +331,12 @@ assert.match(main,/drawStreetNameSigns\(\);/,"Street-name signs must be part of 
 assert.match(main,/function raisedBox\(x,y,w,h,rise,front,side,top,accent\)/,"Attraction booths and portals need raised 2.5D geometry");
 assert.match(main,/Perimeter fence is a raised wall with visible curb face/,"Carnival and circus grounds must be rendered as 2.5D environments");
 assert.match(main,/Ferris wheel: A-frame legs, elevated rim, hub, radial spokes and hanging gondolas/,"Carnival ferris wheel must have visible 3D support and gondolas");
-assert.match(main,/Circus tent is a raised conical volume/,"Circus tent must have a volumetric silhouette");
+assert.match(main,/Striped big-top canopy rises to a central mast and finial/,"Circus tent must have a volumetric silhouette");
 assert.match(main,/Deep under-deck shadows and concrete support bents/,"Freeway ramps must have elevated support structure");
 assert.match(main,/ctx\\.strokeStyle=\"#dce5edaa\"/,"Freeway ramp markings must follow the curved roadway");
 
 assert.match(main,/ctx\.arc\(cx,cy,112,0,Math\.PI\*2\)/,"The carnival grounds must include a Ferris wheel");
-assert.match(main,/ctx\.ellipse\(cx,cy\+12,176,104/,"The circus grounds must include a large striped big top");
+assert.match(main,/ctx\.ellipse\(cx,cy\+22,180,108/,"The circus grounds must include a large striped big top");
 assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps must render from the same geometry used by vehicle routing");
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
