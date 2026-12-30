@@ -309,15 +309,15 @@ assert.match(main,/drawFreewaySupportPlots\(\);/,"Reserved pier plots must be vi
 assert.match(main,/return x\+halfW>b\.x-2&&x-halfW<b\.x\+b\.w\+extrudeX\+2&&\s*groundY\+halfH>b\.y-10&&groundY-halfH<b\.y\+b\.h\+extrudeY\+2/,"Freeway supports must clear full extruded building footprints");
 assert.match(main,/const inRoad=Math\.abs\(groundY-600\)<WORLD\.road\/2\+8\|\|Math\.abs\(groundY-900\)<WORLD\.road\/2\+8/,"Freeway supports must stay outside both adjacent road corridors");
 assert.match(main,/const WORLD = \{ w: 3000, h: 2400, block: 300/,"The city map must expand to make room for transport and attraction districts");
-assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1800,y:1800,w:600,h:600/,"The expanded map must reserve a dedicated carnival parcel");
-assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2400,y:1800,w:600,h:600/,"The expanded map must reserve a separate circus parcel");
+assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1860,y:1860,w:440,h:440/,"The carnival must occupy a fenced superblock off the street grid");
+assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440/,"The circus must occupy a separate pedestrian superblock with a road buffer");
 assert.match(main,/function drawAttractionGrounds\(\)/,"Carnival and circus areas need distinct custom environments");
 assert.match(main,/ctx\.arc\(cx,cy,112,0,Math\.PI\*2\)/,"The carnival grounds must include a Ferris wheel");
 assert.match(main,/ctx\.ellipse\(cx,cy\+12,176,104/,"The circus grounds must include a large striped big top");
-assert.match(main,/const startY=1000,endX=x\+dir\*190,endY=675/,"Freeway on-ramps must connect from the street grid to the elevated deck");
+assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps must render from the same geometry used by vehicle routing");
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
-assert.match(main,/const onMarkedRamp=segmentDistance\(v\.x,v\.y,900,1000,1090,675\)<43\|\|segmentDistance\(v\.x,v\.y,2100,1000,1910,675\)<43/,"Drivable vehicles must detect the marked freeway on-ramps");
-assert.match(main,/v\.onFreeway=true;v\.freewayApproach=false/,"Following an on-ramp must transition the player vehicle onto the elevated freeway");
+assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
+assert.match(main,/p\.progress>\.82&&alignment>\.58/,"A freeway merge requires reaching the ramp endpoint while travelling in the correct direction");
 assert.match(main,/if\(activeVehicle\?\.onFreeway\)drawVehicle\(activeVehicle\)/,"The player's vehicle must render above the elevated freeway deck");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
@@ -330,7 +330,11 @@ assert.match(main,/function updateCityTrain\(dt\)/,"The train must move continuo
 assert.match(main,/function drawCityTrain\(\)/,"The active train needs a multi-car 2.5D rendering");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train rendering must participate in ambient depth sorting");
 assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated transport infrastructure must be integrated into the city render pass");
-console.log("PASS multi-direction traffic, elevated freeway, rail station and active train");
+assert.match(main,/raisedDeck&&!v\?\.onFreeway&&!ramp/,"Ground vehicles must not pass through the raised freeway deck outside the marked ramps");
+assert.match(main,/attractionZones\.some\(z=>x\+25>z\.x/,"Vehicles must be physically excluded from pedestrian-only attraction grounds");
+assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus activities must be interactable with a cooldown");
+assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
+console.log("PASS multi-direction traffic, elevated freeway, pedestrian attractions and structured city blocks");
 
 assert.match(main,/drawAmbientDepthSorted\(\);[\s\S]*?drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach\(v=>drawTrafficCar\(v\)\)/,"street actors must render beneath the raised deck while freeway cars render above it");
 assert.match(main,/const y=620,top=y-55,bottom=y\+55/,"The widened freeway deck must carry four separated lanes");
