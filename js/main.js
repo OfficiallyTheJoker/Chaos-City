@@ -4401,6 +4401,35 @@
     if(value)value.textContent=Math.ceil(activeVehicle.health)+" / "+activeVehicle.maxHealth;
     if(speed)speed.textContent=Math.round(Math.abs(activeVehicle.speed)*.72)+" KM/H · FUEL "+Math.ceil(activeVehicle.fuel??100)+"%";
   }
+  function updateMobileInteractionPrompt(){
+    const button=document.getElementById("interact-btn");
+    if(!button)return;
+    let action="";
+    const distance=(x,y)=>Math.hypot(player.x-x,player.y-y);
+    if(progressionPanelOpen)action="CLOSE";
+    else if(interiorHome||interiorGarage)action="EXIT";
+    else if(activeVehicle){
+      action=distance(homeGarage.x,homeGarage.y)<100?"STORE":"EXIT";
+      if(gasStations.some(g=>{const p=gasStationPump(g);return Math.hypot(activeVehicle.x-p.x,activeVehicle.y-p.y)<105;}))action="FUEL";
+    }else{
+      const property=properties.map(p=>({p,d:distance(houseEntrance(p).x,houseEntrance(p).y)})).filter(v=>v.d<88).sort((a,b)=>a.d-b.d)[0];
+      const garage=publicGarages.map(b=>({b,d:distance(garageEntrance(b).x,garageEntrance(b).y)})).filter(v=>v.d<82).sort((a,b)=>a.d-b.d)[0];
+      const attraction=attractionZones.map(z=>({z,d:distance(z.entry.x,z.entry.y)})).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
+      const vehicle=vehicles.filter(v=>v.health>0&&distance(v.x,v.y)<76).sort((a,b)=>distance(a.x,a.y)-distance(b.x,b.y))[0];
+      if(property)action=property.p.owned?"ENTER":"BUY";
+      else if(garage)action="ENTER";
+      else if(attraction)action=attraction.z.type==="carnival"?"RIDE":"SHOW";
+      else if(distance(safehouse.x,safehouse.y)<86)action="SAFE";
+      else if(distance(homeGarage.x,homeGarage.y)<92)action="GARAGE";
+      else if(vehicle)action="ENTER";
+      else if(activeContract&&distance(activeContract.x,activeContract.y)<68)action="CLAIM";
+      else if(!activeContract&&distance(contractContact.x,contractContact.y)<82)action="JOB";
+    }
+    button.textContent=action||"INTERACT";
+    button.classList.toggle("interaction-ready",!!action);
+    button.setAttribute("aria-label",action?action+" nearby — tap to interact":"Move close to a doorway or activity, then tap to interact");
+    button.title=action?action+" — tap to interact":"Move close to an entrance or activity";
+  }
   function updateVehicleButton(){
     const b=document.getElementById("interact-btn");if(b){const nearby=!activeVehicle&&vehicles.some(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58);b.textContent=activeVehicle?"EXIT":nearby?"ENTER":"INTERACT";}
     const fire=document.getElementById("vehicle-fire-btn");if(fire)fire.style.display=activeVehicle?"":"none";
@@ -4515,5 +4544,7 @@
   showToast("WELCOME — VISIT YOUR SAFEHOUSE AND GARAGE TO BUILD YOUR REP");
   setInterval(() => { if (!resettingSave) saveGame(); }, 15000);
   setInterval(updateSpecialButton,1000);
+  // Refresh contextual touch actions as the player approaches usable entrances.
+  setInterval(updateMobileInteractionPrompt,120);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
 })();
