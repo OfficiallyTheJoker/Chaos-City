@@ -567,3 +567,20 @@ html,body{
     width:44px!important;height:44px!important;
   }
 }
+
+/* Collapsible objective HUD: keep a compact restore tab while returning map space. */
+.objective-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.objective-toggle{flex:0 0 27px;width:27px;height:25px;border:1px solid #39d35388;border-radius:5px;background:#101a19;color:#a8ffb5;font:900 17px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 0 10px #39d35318}
+.objective-toggle:focus-visible{outline:2px solid #39d353;outline-offset:2px}
+.objective-card.collapsed{width:auto!important;min-width:0!important;max-width:190px!important;max-height:42px!important;padding:7px 9px!important;overflow:hidden}
+.objective-card.collapsed>.eyebrow,.objective-card.collapsed>strong,.objective-card.collapsed>span:not(.eyebrow),.objective-card.collapsed>.objective-progress,.objective-card.collapsed>.contract-status,.objective-card.collapsed>.world-event-status{display:none!important}
+.objective-card.collapsed .objective-heading{min-height:26px}
+.objective-card.collapsed .objective-heading:after{content:"OBJECTIVES";color:#a8ffb5;font-size:8px;font-weight:900;letter-spacing:1px;margin-right:auto}
+.objective-card.collapsed .objective-toggle{order:3}
+html.objectives-collapsed .map-frame{top:10px!important}
+@media(max-width:700px){
+ .hud .objective-card.collapsed{top:0;right:0;width:116px!important;max-width:116px!important;max-height:40px!important;padding:6px 7px!important}
+ .objective-card.collapsed .objective-heading{gap:5px}
+ html.objectives-collapsed .map-frame{top:60px!important;right:10px!important}
+}
+@media(max-width:380px){.hud .objective-card.collapsed{width:104px!important;max-width:104px!important}.objective-card.collapsed .objective-heading:after{font-size:7px}}
