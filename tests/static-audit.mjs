@@ -201,3 +201,10 @@ assert.match(main,/drawBuildingFixtureOcclusion\(\);/,"Projecting storefront har
 assert.match(main,/ctx\.fillStyle=b\.neon\+"bb"/,"Storefront awning must be restored as a foreground fixture");
 assert.match(main,/Slim blade sign and its mounting bracket|ctx\.strokeStyle="#69798b"/,"Blade sign must be restored as a foreground projecting fixture");
 console.log("PASS storefront awning, entrance canopy and blade-sign depth ordering");
+
+assert.match(main,/function drawBuildingProjectionOcclusion\(\)/,"Projecting balconies and fire escapes need a foreground architectural depth pass");
+assert.match(main,/const behind=actors\.some\(a=>a\.x\+a\.r>bx-3&&a\.x-a\.r<bx\+bw\+3&&a\.y\+a\.r<by\+5/,"Balcony rails must overlap actors behind their deck plane");
+assert.match(main,/Industrial and tower fire escapes sit on the exposed right-hand elevation/,"Fire escapes must be restored in the foreground when actors pass behind them");
+assert.match(main,/Math\.abs\(a\.x-fx\)<\(a\.r\|\|8\)\+18/,"Fire escape occlusion must be limited to actors near the ladder elevation");
+assert.match(main,/drawBuildingProjectionOcclusion\(\);/,"Architectural projections must render after building mass and storefront fixture occlusion");
+console.log("PASS projecting balcony and fire-escape foreground depth ordering");
