@@ -294,7 +294,7 @@ assert.match(main,/y:dir>0\?608:632/,"Freeway traffic must use separated opposin
 assert.match(main,/function drawElevatedHighway\(\)/,"The city needs a raised freeway deck");
 assert.match(main,/for\(let nodeX=WORLD\.block;nodeX<WORLD\.w;nodeX\+=WORLD\.block\)/,"Freeway piers must be aligned to street-block support zones");
 assert.match(main,/for\(const dx of \[-60,60\]\)for\(const groundY of \[685,815\]\)/,"Freeway piers must sit in paired sidewalk corner zones");
-assert.match(main,/buildings\.some\(b=>x\+14>b\.x&&x-14<b\.x\+b\.w&&groundY\+14>b\.y&&groundY-14<b\.y\+b\.h\)/,"Freeway supports must be excluded from building footprints");
+assert.match(main,/return x\+halfW>b\.x-2&&x-halfW<b\.x\+b\.w\+extrudeX\+2&&\s*groundY\+halfH>b\.y-10&&groundY-halfH<b\.y\+b\.h\+extrudeY\+2/,"Freeway supports must clear full extruded building footprints");
 assert.match(main,/const inRoad=groundY>streetY-WORLD\.road\/2-8&&groundY<streetY\+WORLD\.road\/2\+8/,"Freeway supports must stay out of the underpass travel lanes");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
