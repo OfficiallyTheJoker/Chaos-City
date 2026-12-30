@@ -1263,6 +1263,7 @@
       if(reason==="cruise"||reason==="following"||reason==="red-light"||reason==="intersection"||reason==="obstacle"){
         v[axis]+=step;
         v.currentSpeed=dt>0?Math.abs(step/dt):0;
+        v.braking=reason==="red-light"||reason==="obstacle"||reason==="intersection"||(reason==="following"&&v.currentSpeed<cruise*.62);
       }
       // Wrap only when the same lane's entry zone is clear; preserve spacing at the seam.
       if(v[axis]< -35||v[axis]>limit+35){
@@ -1431,6 +1432,15 @@
       const rear=ctx.createRadialGradient(rearX,0,1,rearX,0,20);
       rear.addColorStop(0,tailColor+"66");rear.addColorStop(1,tailColor+"00");
       ctx.fillStyle=rear;ctx.beginPath();ctx.ellipse(rearX,0,20,bodyHalf*1.25,0,0,Math.PI*2);ctx.fill();
+      // Brake lamps intensify only while a vehicle is actively slowing or held at a stop.
+      const braking=!!v.braking||(Number.isFinite(v.currentSpeed)&&v.currentSpeed<(v.cruiseSpeed||64)*.72);
+      if(braking){
+        const intensity=.72+.18*Math.sin(now*18);
+        const brakeGlow=ctx.createRadialGradient(rearX,0,1,rearX,0,28);
+        brakeGlow.addColorStop(0,"#ff263e"+Math.round(intensity*150).toString(16).padStart(2,"0"));
+        brakeGlow.addColorStop(1,"#ff263e00");
+        ctx.fillStyle=brakeGlow;ctx.beginPath();ctx.ellipse(rearX,0,28,bodyHalf*1.55,0,0,Math.PI*2);ctx.fill();
+      }
       ctx.restore();
     };
     vehicles.forEach(v=>{if(v.health>0)carLights(v,46,12,104,25,"#ffe7b2");});
@@ -3259,6 +3269,7 @@
     const mobileSteer=Math.abs(joystick.x)>.12?joystick.x:0;
     const turn=steer||mobileSteer;
     const braking=keys.has("shift")||runTouch;
+    v.braking=braking||throttle<0;
     if(braking)v.speed=Math.abs(v.speed)<520*dt?0:v.speed-Math.sign(v.speed)*520*dt;
     else if(throttle>0)v.speed=Math.min(265*(1+equipment.vehicle*.08),300*(1+equipment.vehicle*.1)*dt+v.speed);
     else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
