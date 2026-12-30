@@ -316,6 +316,9 @@ assert.match(main,/ctx\.arc\(cx,cy,112,0,Math\.PI\*2\)/,"The carnival grounds mu
 assert.match(main,/ctx\.ellipse\(cx,cy\+12,176,104/,"The circus grounds must include a large striped big top");
 assert.match(main,/const startY=1000,endX=x\+dir\*190,endY=675/,"Freeway on-ramps must connect from the street grid to the elevated deck");
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
+assert.match(main,/const onMarkedRamp=segmentDistance\(v\.x,v\.y,900,1000,1090,675\)<43\|\|segmentDistance\(v\.x,v\.y,2100,1000,1910,675\)<43/,"Drivable vehicles must detect the marked freeway on-ramps");
+assert.match(main,/v\.onFreeway=true;v\.freewayApproach=false/,"Following an on-ramp must transition the player vehicle onto the elevated freeway");
+assert.match(main,/if\(activeVehicle\?\.onFreeway\)drawVehicle\(activeVehicle\)/,"The player's vehicle must render above the elevated freeway deck");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
 assert.match(main,/for\(let x=0;x<WORLD\.w;x\+=24\)/,"Railway sleepers must run along the track corridor");
