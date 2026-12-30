@@ -58,7 +58,7 @@ assert.match(main, /drawEnemyFootActor\(e\)/);
 assert.match(main, /player\.y\+\(player\.r\|\|ACTOR_RADIUS\)/);
 assert.match(main, /queue\.sort\(\(a,b\)=>a\.depth-b\.depth\)/);
 assert.doesNotMatch(main, /Hide the on-foot character while seated; the occupied car is the player sprite\.\s*if\(!activeVehicle/);
-assert.match(main, /const CAMERA_PITCH=\.90/);
+assert.match(main, /const CAMERA_PITCH=\.86/);
 assert.match(main, /const towerHeight=b\.massHeight\|\|\(b\.type==="tower"\?44/);
 assert.match(main, /const height=b\.massHeight\|\|\(b\.type==="tower"\?44/);
 assert.match(main, /const massHeight=clamp\(baseHeight\+heightVariation\+districtLift,20,62\)/);
