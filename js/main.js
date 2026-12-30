@@ -3948,7 +3948,7 @@
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
     const nearbyProperty=properties.map(p=>{const door=houseEntrance(p);return {p,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<48).sort((a,b)=>a.d-b.d)[0];
     if(nearbyProperty){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}selectedProperty=nearbyProperty.p;if(selectedProperty.owned){enterOwnedHome(selectedProperty);return;}openProgressionPanel("property");return;}
-    const nearbyFuel=gasStations.map(g=>{const pump=gasStationPump(g),actor=activeVehicle||player;return {g,d:Math.hypot(actor.x-pump.x,actor.y-pump.y)};}).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
+    const nearbyFuel=gasStations.map(g=>{const pump=gasStationPump(g),actor=activeVehicle||player;return {g,d:Math.hypot(actor.x-pump.x,actor.y-pump.y)};}).filter(v=>v.d<76).sort((a,b)=>a.d-b.d)[0];
     if(nearbyFuel){if(!activeVehicle){showToast("PULL A VEHICLE UP TO THE PUMP TO REFUEL");return;}selectedGasStation=nearbyFuel.g;openProgressionPanel("gas");return;}
     const nearbyGarage=publicGarages.map(b=>{const door=garageEntrance(b);return {b,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
     if(nearbyGarage){
@@ -4412,18 +4412,18 @@
       action=distance(homeGarage.x,homeGarage.y)<100?"STORE":"EXIT";
       if(gasStations.some(g=>{const p=gasStationPump(g);return Math.hypot(activeVehicle.x-p.x,activeVehicle.y-p.y)<105;}))action="FUEL";
     }else{
-      const property=properties.map(p=>({p,d:distance(houseEntrance(p).x,houseEntrance(p).y)})).filter(v=>v.d<88).sort((a,b)=>a.d-b.d)[0];
-      const garage=publicGarages.map(b=>({b,d:distance(garageEntrance(b).x,garageEntrance(b).y)})).filter(v=>v.d<82).sort((a,b)=>a.d-b.d)[0];
+      const property=properties.map(p=>({p,d:distance(houseEntrance(p).x,houseEntrance(p).y)})).filter(v=>v.d<48).sort((a,b)=>a.d-b.d)[0];
+      const garage=publicGarages.map(b=>({b,d:distance(garageEntrance(b).x,garageEntrance(b).y)})).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
       const attraction=attractionZones.map(z=>({z,d:distance(z.entry.x,z.entry.y)})).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
       const vehicle=vehicles.filter(v=>v.health>0&&distance(v.x,v.y)<76).sort((a,b)=>distance(a.x,a.y)-distance(b.x,b.y))[0];
       if(property)action=property.p.owned?"ENTER":"BUY";
       else if(garage)action="ENTER";
       else if(attraction)action=attraction.z.type==="carnival"?"RIDE":"SHOW";
-      else if(distance(safehouse.x,safehouse.y)<86)action="SAFE";
-      else if(distance(homeGarage.x,homeGarage.y)<92)action="GARAGE";
+      else if(distance(safehouse.x,safehouse.y)<76)action="SAFE";
+      else if(distance(homeGarage.x,homeGarage.y)<82)action="GARAGE";
       else if(vehicle)action="ENTER";
-      else if(activeContract&&distance(activeContract.x,activeContract.y)<68)action="CLAIM";
-      else if(!activeContract&&distance(contractContact.x,contractContact.y)<82)action="JOB";
+      else if(activeContract&&distance(activeContract.x,activeContract.y)<58)action="CLAIM";
+      else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)action="JOB";
     }
     button.textContent=action||"INTERACT";
     button.classList.toggle("interaction-ready",!!action);
