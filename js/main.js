@@ -1582,6 +1582,38 @@
     ctx.restore();
   }
 
+  // Raised 2.5D traffic signal assemblies. Their lamps share the traffic AI's exact cycle.
+  function drawTrafficSignals(){
+    const roadHalf=WORLD.road/2,corner=roadHalf+19,now=performance.now()/1000;
+    for(let ix=0;ix<=WORLD.w;ix+=WORLD.block)for(let iy=0;iy<=WORLD.h;iy+=WORLD.block){
+      if(ix<camera.x-110||iy<camera.y-110||ix>camera.x+width+110||iy>camera.y+height/CAMERA_PITCH+110)continue;
+      const phase=((cityClock+(ix/WORLD.block)*2.3+(iy/WORLD.block)*3.1)%20+20)%20;
+      const vertical=trafficSignalGreen(true,ix,iy),horizontal=trafficSignalGreen(false,ix,iy);
+      const verticalAmber=phase>=8.8&&phase<10.2,horizontalAmber=phase>=19;
+      const heads=[
+        {x:ix-corner,y:iy-corner,green:vertical,amber:verticalAmber,angle:0},
+        {x:ix+corner,y:iy+corner,green:vertical,amber:verticalAmber,angle:Math.PI},
+        {x:ix+corner,y:iy-corner,green:horizontal,amber:horizontalAmber,angle:Math.PI/2},
+        {x:ix-corner,y:iy+corner,green:horizontal,amber:horizontalAmber,angle:-Math.PI/2}
+      ];
+      heads.forEach((h,i)=>{
+        ctx.save();ctx.translate(h.x,h.y);
+        ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(5,7,8,4,.12,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#18212b";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-30);ctx.stroke();
+        ctx.strokeStyle="#83909e";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-1,2);ctx.lineTo(-1,-29);ctx.stroke();
+        ctx.translate(0,-34);ctx.rotate(h.angle);
+        ctx.fillStyle="#090e16";ctx.strokeStyle="#64717e";ctx.lineWidth=1;
+        ctx.beginPath();ctx.roundRect(-6,-11,12,23,3);ctx.fill();ctx.stroke();
+        const lamps=[{y:-6,color:"#f04444",on:!h.green&&!h.amber},{y:0,color:"#f0b94a",on:h.amber},{y:6,color:"#39d879",on:h.green}];
+        lamps.forEach(l=>{
+          ctx.fillStyle=l.on?l.color:"#26303a";ctx.beginPath();ctx.arc(0,l.y,2.15,0,Math.PI*2);ctx.fill();
+          if(l.on){ctx.shadowColor=l.color;ctx.shadowBlur=7+Math.sin(now*5+i)*1.5;ctx.fillStyle=l.color;ctx.beginPath();ctx.arc(0,l.y,1.8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+        });
+        ctx.restore();
+      });
+    }
+  }
+
   function drawWorld() {
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
@@ -1704,6 +1736,7 @@
       ctx.save();ctx.translate(gx+WORLD.road*.25,gy+WORLD.road*.72);ctx.globalAlpha=.22;ctx.strokeStyle="#c7ccd5";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(-5,-9);ctx.lineTo(0,-15);ctx.lineTo(5,-9);ctx.moveTo(0,-15);ctx.lineTo(0,4);ctx.stroke();ctx.restore();
     }
+    drawTrafficSignals();
     // Empty lots, planted trees and fully layered building rooftops.
     props.forEach(p=>{
       if(p.x<camera.x-90||p.y<camera.y-90||p.x>camera.x+width+90||p.y>camera.y+height+90)return;
