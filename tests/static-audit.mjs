@@ -189,4 +189,8 @@ assert.match(main,/const drawSupport=\(x,y\)=>\{/,"Overhead cable spans need phy
 assert.match(main,/Crossarm, ceramic insulators and a small transformer canister/,"Utility poles need readable support hardware");
 assert.match(main,/drawSupport\(x1,y1\);drawSupport\(x2,y2\)/,"Every cable span must terminate on supported poles");
 assert.match(main,/const top=y-78/,"Support poles must rise above street-level actors");
+assert.match(main,/const utilityPoles=new Map\(\),poleStep=WORLD\.block,poleHalf=WORLD\.road\/2/,"Foreground pole depth pass must reuse the utility grid");
+assert.match(main,/const behind=actors\.some\(a=>Math\.abs\(a\.x-x\)<\(a\.r\|\|8\)\+10&&a\.y<y\+5&&a\.y\+\(a\.r\|\|8\)>y-78\)/,"Utility poles must redraw only over actors behind their ground anchor");
+assert.match(main,/utilityPoles\.forEach\(\(\{x,y\}\)=>\{/,"Utility pole hardware must participate in foreground depth ordering");
+
 console.log("PASS overhead utility poles, crossarms, insulators, and cable anchoring");
