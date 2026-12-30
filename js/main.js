@@ -25,7 +25,7 @@
   const gameOverOverlay = document.getElementById("game-over-overlay");
   const saveState = document.getElementById("save-state");
 
-  const WORLD = { w: 3000, h: 2400, block: 300, road: 160, sidewalk: 22 };
+  const WORLD = { w: 3000, h: 2400, block: 300, road: 144, sidewalk: 24 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
   // A clearly readable 22-degree downward 2.5D projection; actor art counter-scales upright.
@@ -368,15 +368,25 @@
     let id = 0;
     for (let y = 0; y < WORLD.h; y += WORLD.block) {
       for (let x = 0; x < WORLD.w; x += WORLD.block) {
-        const inset = WORLD.road / 2 + WORLD.sidewalk + 10;
+        const inset = WORLD.road / 2 + WORLD.sidewalk + 12;
         const bx = x + inset, by = y + inset;
         const bw = WORLD.block - inset * 2, bh = WORLD.block - inset * 2;
         if (seeded(++id) > .12) {
-          const split = seeded(id + 22) > .55;
-          if (split) {
-            buildings.push(makeBuilding(bx, by, bw * .47, bh, id));
-            buildings.push(makeBuilding(bx + bw * .53, by, bw * .47, bh, id + 80));
-          } else buildings.push(makeBuilding(bx, by, bw, bh, id));
+          const centerX=bx+bw*.5,centerY=by+bh*.5;
+          const downtown=centerX<WORLD.w*.5&&centerY<WORLD.h*.5;
+          const industrial=centerX>=WORLD.w*.5&&centerY<WORLD.h*.5;
+          if(downtown){
+            const gap=7,lotW=(bw-gap*2)/3;
+            for(let lot=0;lot<3;lot++)buildings.push(makeBuilding(bx+lot*(lotW+gap),by,lotW,bh,id+lot*31));
+          }else if(industrial){
+            const gap=9,lotW=(bw-gap)/2;
+            buildings.push(makeBuilding(bx,by,lotW,bh,id));
+            buildings.push(makeBuilding(bx+lotW+gap,by,lotW,bh,id+80));
+          }else{
+            const gap=9,lotH=(bh-gap)/2;
+            buildings.push(makeBuilding(bx,by,bw,lotH,id));
+            buildings.push(makeBuilding(bx,by+lotH+gap,bw,lotH,id+80));
+          }
         } else {
           // Dedicated park parcel; keep landscaping inside its own block.
           props.push({ x: bx, y: by, type: "park", w: bw, h: bh });
@@ -446,8 +456,13 @@
 
   // Dedicated attraction parcels occupy the expanded southern edge of the map.
   const attractionZones=[
-    {id:"carnival-grounds",name:"THE MIDWAY",x:1800,y:1800,w:600,h:600,type:"carnival"},
-    {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2400,y:1800,w:600,h:600,type:"circus"}
+    {id:"carnival-grounds",name:"THE MIDWAY",x:1860,y:1860,w:440,h:440,type:"carnival",entry:{x:2080,y:1880}},
+    {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440,type:"circus",entry:{x:2740,y:1880}}
+  ];
+  const attractionCooldowns={carnival:0,circus:0};
+  const freewayRampPaths=[
+    {id:"eastbound",x1:900,y1:1000,x2:1090,y2:610,laneY:610,dir:1},
+    {id:"westbound",x1:2100,y1:1000,x2:1910,y2:630,laneY:630,dir:-1}
   ];
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
   attractionZones.forEach(zone=>{
@@ -2206,14 +2221,18 @@
       }
     }
     // Two reserved slip lanes provide broad, striped approaches into the elevated carriageways.
-    const drawSlipRamp=(x,dir)=>{
-      const startY=1000,endX=x+dir*190,endY=675;
-      ctx.fillStyle="#202b37";ctx.beginPath();ctx.moveTo(x-34,startY);ctx.lineTo(x+34,startY);ctx.lineTo(endX+22,endY);ctx.lineTo(endX-22,endY);ctx.closePath();ctx.fill();
-      ctx.strokeStyle="#d9e1e9";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-29,startY);ctx.lineTo(endX-18,endY);ctx.moveTo(x+29,startY);ctx.lineTo(endX+18,endY);ctx.stroke();
-      ctx.strokeStyle="#f2d995";ctx.lineWidth=1.8;ctx.setLineDash([13,10]);ctx.beginPath();ctx.moveTo(x,startY-2);ctx.lineTo(endX,endY);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle="#e6b94b";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("FREEWAY MERGE",x+dir*88,startY-18);
+    const drawSlipRamp=(r)=>{
+      const dx=r.x2-r.x1,dy=r.y2-r.y1,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+      const edge=(x,y,w)=>({x:x+nx*w,y:y+ny*w});
+      const a=edge(r.x1,r.y1,34),b=edge(r.x1,r.y1,-34),c=edge(r.x2,r.y2,-23),d=edge(r.x2,r.y2,23);
+      ctx.fillStyle="#182431";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#526477";ctx.lineWidth=13;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(d.x,d.y);ctx.moveTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.stroke();
+      ctx.strokeStyle="#c5d0d8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(d.x,d.y);ctx.moveTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.stroke();
+      ctx.strokeStyle="#f2d995";ctx.lineWidth=1.8;ctx.setLineDash([13,10]);ctx.beginPath();ctx.moveTo(r.x1,r.y1);ctx.lineTo(r.x2,r.y2);ctx.stroke();ctx.setLineDash([]);
+      for(let t=.12;t<.9;t+=.13){const px=r.x1+dx*t,py=r.y1+dy*t;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(px,py,2.2,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle="#e6b94b";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("FREEWAY MERGE",r.x1+dx*.35,r.y1+dy*.35-18);
     };
-    drawSlipRamp(900,1);drawSlipRamp(2100,-1);
+    freewayRampPaths.forEach(drawSlipRamp);
     // Overhead gantries and directional freeway boards add unmistakable highway scale.
     [480,1200,1920].forEach((gx,i)=>{
       ctx.fillStyle="#121b27";ctx.fillRect(gx-3,top-35,6,35);
@@ -2398,11 +2417,11 @@
       ctx.fillStyle="#7b7772";ctx.fillRect(z.x+z.w*.43,z.y+12,z.w*.14,z.h-24);ctx.fillStyle="#c8bca5";ctx.fillRect(z.x+z.w*.43,z.y+12,z.w*.14,3);
       if(z.type==="carnival"){
         const cx=z.x+z.w*.5,cy=z.y+z.h*.38;ctx.strokeStyle="#d7e1ed";ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,112,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle="#ff79c4";ctx.lineWidth=2;for(let a=0;a<Math.PI*2;a+=Math.PI/6){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+112*Math.cos(a),cy+112*Math.sin(a));ctx.stroke();}
-        for(let a=0;a<Math.PI*2;a+=Math.PI/6){const gx=cx+112*Math.cos(a),gy=cy+112*Math.sin(a);ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#8b70d6"][Math.round(a/(Math.PI/6))%4];ctx.fillRect(gx-7,gy-5,14,11);}
+        ctx.strokeStyle="#ff79c4";ctx.lineWidth=2;for(let a=0;a<Math.PI*2;a+=Math.PI/6){const spin=a+cityClock*.22;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+112*Math.cos(spin),cy+112*Math.sin(spin));ctx.stroke();}
+        for(let a=0;a<Math.PI*2;a+=Math.PI/6){const spin=a+cityClock*.22,gx=cx+112*Math.cos(spin),gy=cy+112*Math.sin(spin);ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#8b70d6"][Math.round(a/(Math.PI/6))%4];ctx.fillRect(gx-7,gy-5,14,11);}
         ctx.strokeStyle="#9aa9b9";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(cx-65,cy+142);ctx.lineTo(cx,cy+15);ctx.lineTo(cx+65,cy+142);ctx.stroke();
         const px=z.x+z.w*.24,py=z.y+z.h*.68;ctx.fillStyle="#15101c";ctx.beginPath();ctx.ellipse(px,py,70,35,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ff5caa";ctx.beginPath();ctx.moveTo(px-72,py);ctx.lineTo(px,py-55);ctx.lineTo(px+72,py);ctx.closePath();ctx.fill();
-        for(let i=0;i<4;i++){const bx=z.x+42+i*132,by=z.y+z.h-82;ctx.fillStyle=i%2?"#472b50":"#30263f";ctx.fillRect(bx,by,78,52);ctx.fillStyle=i%2?"#e6b94b":"#ff5caa";ctx.fillRect(bx,by,78,9);ctx.strokeStyle="#d6c7d9";ctx.lineWidth=2;ctx.strokeRect(bx,by,78,52);}
+        for(let i=0;i<4;i++){const bx=z.x+34+i*94,by=z.y+z.h-76;ctx.fillStyle=i%2?"#472b50":"#30263f";ctx.fillRect(bx,by,68,48);ctx.fillStyle=i%2?"#e6b94b":"#ff5caa";ctx.fillRect(bx,by,68,9);ctx.strokeStyle="#d6c7d9";ctx.lineWidth=2;ctx.strokeRect(bx,by,68,48);}
       }else{
         const cx=z.x+z.w*.5,cy=z.y+z.h*.39;ctx.fillStyle="#0d111a";ctx.beginPath();ctx.ellipse(cx,cy+12,176,104,0,0,Math.PI*2);ctx.fill();
         for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.fillStyle=i%2?"#b52d48":"#e7d9c4";ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+176*Math.cos(a),cy+12+104*Math.sin(a));ctx.lineTo(cx+176*Math.cos(a+Math.PI/6),cy+12+104*Math.sin(a+Math.PI/6));ctx.closePath();ctx.fill();}
@@ -3840,6 +3859,15 @@
       openProgressionPanel("garage");return;
     }
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
+    const attraction=attractionZones.map(z=>({z,d:Math.hypot(player.x-z.entry.x,player.y-z.entry.y)})).filter(v=>v.d<76).sort((a,b)=>a.d-b.d)[0];
+    if(attraction){
+      const type=attraction.z.type,now=Date.now();
+      if(now<(attractionCooldowns[type]||0)){showToast(type==="carnival"?"THE MIDWAY RIDE IS RESETTING — COME BACK SOON":"THE NEXT CIRCUS PERFORMANCE IS PREPARING");return;}
+      attractionCooldowns[type]=now+120000;playerXP+=25;
+      if(type==="carnival"){combat.health=Math.min(combat.maxHealth,combat.health+10);updateHealthUI();showToast("THE MIDWAY — FERRIS WHEEL RIDE COMPLETE · +25 XP");}
+      else showToast("THE GRAND CIRCUS — LIVE PERFORMANCE COMPLETE · +25 XP");
+      saveGame();renderContractHUD();return;
+    }
     if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
     if(Math.hypot(player.x-homeGarage.x,player.y-homeGarage.y)<82){openProgressionPanel("homegarage");return;}
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
@@ -3929,9 +3957,18 @@
     v.occupied=false;v.speed=0;activeVehicle=null;
     showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
+  function rampDistance(px,py,r){
+    const dx=r.x2-r.x1,dy=r.y2-r.y1,t=clamp(((px-r.x1)*dx+(py-r.y1)*dy)/(dx*dx+dy*dy),0,1);
+    return {distance:Math.hypot(px-(r.x1+t*dx),py-(r.y1+t*dy)),progress:t};
+  }
   function vehicleBlocked(x,y,v){
+    const ramp=freewayRampPaths.some(r=>rampDistance(x,y,r).distance<43);
+    const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
+    const attraction=attractionZones.some(z=>x+25>z.x&&x-25<z.x+z.w&&y+25>z.y&&y-25<z.y+z.h);
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
       buildings.some(b=>circleRect(x,y,25,b))||
+      attraction||
+      (raisedDeck&&!v?.onFreeway&&!ramp)||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27)||
@@ -3995,12 +4032,16 @@
       if(Math.abs(v.speed)>72)damageVehicle(v,Math.min(24,Math.abs(v.speed)*.065));
       v.speed*=-.22;
     }
-    // Cars can join the elevated traffic stream only by following one of the two marked ramps.
-    const segmentDistance=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));};
-    const onMarkedRamp=segmentDistance(v.x,v.y,900,1000,1090,675)<43||segmentDistance(v.x,v.y,2100,1000,1910,675)<43;
-    if(onMarkedRamp)v.freewayApproach=true;
-    if(v.freewayApproach&&v.y<=675&&v.y>=550){v.onFreeway=true;v.freewayApproach=false;showToast("FREEWAY MERGE — JOINING ELEVATED TRAFFIC");}
-    if(v.onFreeway&&(v.y<550||v.y>700))v.onFreeway=false;
+    // Merge only at a ramp's physical deck endpoint, travelling uphill in its direction.
+    if(!v.onFreeway&&Math.abs(v.speed)>20){
+      const ramp=freewayRampPaths.find(r=>{
+        const p=rampDistance(v.x,v.y,r),dx=r.x2-r.x1,dy=r.y2-r.y1,len=Math.hypot(dx,dy);
+        const alignment=(Math.cos(v.angle)*dx+Math.sin(v.angle)*dy)/len;
+        return p.distance<39&&p.progress>.82&&alignment>.58;
+      });
+      if(ramp){v.x=ramp.x2;v.y=ramp.laneY;v.angle=ramp.dir>0?0:Math.PI;v.onFreeway=true;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
+    }
+    if(v.onFreeway&&(v.y<545||v.y>695))v.onFreeway=false;
     // Police cruisers have their own hull and can be disabled by a high-speed ram.
     policeVehicles.forEach(car=>{
       if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
