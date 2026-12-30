@@ -70,7 +70,7 @@
   ];
   const vehicleShots=[];
   let activeVehicle=null;
-  let interiorGarage=null;
+  let interiorGarage=null,interiorHome=null,selectedProperty=null,selectedGasStation=null,homePropertyId=null;
   let nextVehicleId=20;
   const carCatalog=[{name:"CITY SEDAN",style:"sedan",color:"#477f91",price:650,health:110},{name:"NIGHT MUSCLE",style:"muscle",color:"#9b3f54",price:1400,health:135},{name:"VIPER SPORT",style:"sport",color:"#7a5bb2",price:2400,health:105},{name:"STREET HATCH",style:"hatch",color:"#8a7b45",price:900,health:115}];
   let vehicleFireCooldown=0;
@@ -642,8 +642,21 @@
   });
   const homeGarage=nearestOpenGround(390,260,player.r);
   const publicGarages=buildings.filter(b=>b.publicDealership);
-  // One street-facing entrance per dealership: midpoint of its south facade.
   function garageEntrance(b){return {x:b.x+b.w/2,y:b.y+b.h+24};}
+  const properties=[];
+  const propertyAnchors=[{x:300,y:300},{x:900,y:300},{x:300,y:1200},{x:900,y:1500},{x:1500,y:300},{x:2100,y:300},{x:1500,y:1200},{x:2100,y:1500}];
+  const propertySpecs=[["RIVER ROW HOUSE","STARTER HOME",1400,"#54b987"],["NEON COURT APARTMENT","CITY APARTMENT",2600,"#a45cff"],["SOUTH END BUNGALOW","STARTER HOME",1800,"#54b987"],["HILLSIDE RESIDENCE","EXECUTIVE HOME",6200,"#e6b94b"],["INDUSTRIAL LOFT","CITY APARTMENT",3200,"#e6b94b"],["NORTHSTAR ESTATE","EXECUTIVE HOME",7800,"#a45cff"],["CARNIVAL COTTAGE","STARTER HOME",2100,"#ff5caa"],["LAST LAUGH MANOR","EXECUTIVE HOME",9200,"#ff5caa"]];
+  propertyAnchors.forEach((anchor,i)=>{
+    const b=buildings.filter(v=>!v.publicDealership&&!v.publicHome&&!v.gasStation&&v.w>70&&v.h>70).sort((a,b)=>Math.hypot(a.x+a.w/2-anchor.x,a.y+a.h/2-anchor.y)-Math.hypot(b.x+b.w/2-anchor.x,b.y+b.h/2-anchor.y))[0];
+    if(!b)return;const spec=propertySpecs[i];b.publicHome=true;b.type="house";b.label="FOR SALE";b.neon=spec[3];b.color="#252630";b.roof="#303947";b.massHeight=20+(i%3)*3;properties.push({id:"home-"+(i+1),building:b,name:spec[0],tier:spec[1],price:spec[2],owned:false});
+  });
+  function houseEntrance(p){return {x:p.building.x+p.building.w/2,y:p.building.y+p.building.h+26};}
+  const gasStations=[];
+  [{x:900,y:900},{x:1800,y:600},{x:300,y:1500},{x:2100,y:1500}].forEach((anchor,i)=>{
+    const b=buildings.filter(v=>!v.publicDealership&&!v.publicHome&&!v.gasStation&&v.w>70&&v.h>70).sort((a,b)=>Math.hypot(a.x+a.w/2-anchor.x,a.y+a.h/2-anchor.y)-Math.hypot(b.x+b.w/2-anchor.x,b.y+b.h/2-anchor.y))[0];
+    if(!b)return;b.gasStation=true;b.type="gasStation";b.label="CHAOS FUEL";b.neon="#e6b94b";b.color="#25252b";b.roof="#34343a";b.massHeight=24;gasStations.push({id:"fuel-"+(i+1),building:b,name:["DOWNTOWN FUEL","IRON DISTRICT GAS","SOUTH SIDE PETROL","CARNIVAL FUEL"][i],pricePerUnit:2});
+  });
+  function gasStationPump(g){return {x:g.building.x+g.building.w/2+34,y:g.building.y+g.building.h+32};}
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   const flagGunDrop = nearestOpenGround(2250, 1200, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
@@ -692,7 +705,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:9,nextVehicleId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,wreckedAt:v.wreckedAt||0}))};
+      const snapshot = {version:10,nextVehicleId,homePropertyId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,wreckedAt:v.wreckedAt||0}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -703,6 +716,7 @@
       if (!data || typeof data !== "object") return;
       if (Number.isFinite(data.x)) player.x = clamp(data.x, 20, WORLD.w - 20);
       if (Number.isFinite(data.y)) player.y = clamp(data.y, 20, WORLD.h - 20);
+      if(typeof data.homePropertyId==="string"&&properties.some(p=>p.id===data.homePropertyId)){homePropertyId=data.homePropertyId;const home=properties.find(p=>p.id===homePropertyId);home.owned=true;safehouse=houseEntrance(home);interiorHome=home;player.x=safehouse.x;player.y=safehouse.y;}
       // Preserve the unlock for players who completed the old Industrial drop contract.
       specialUnlocked = !!data.specialUnlocked || (Number.isInteger(data.missionIndex) && data.missionIndex >= 3);
       specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
@@ -735,6 +749,7 @@
     } catch (_) {}
   }
   loadGame();
+  vehicles.forEach(v=>{if(!Number.isFinite(v.fuel))v.fuel=100;});
   assignCityParking();
   saveGame();
   const missionTitle = document.querySelector(".objective-card strong");
