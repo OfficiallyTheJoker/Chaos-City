@@ -13,7 +13,7 @@
   const gameOverOverlay = document.getElementById("game-over-overlay");
   const saveState = document.getElementById("save-state");
 
-  const WORLD = { w: 2400, h: 1800, block: 300, road: 92, sidewalk: 18 };
+  const WORLD = { w: 2400, h: 1800, block: 300, road: 124, sidewalk: 22 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
   const CAMERA_PITCH=.86;
@@ -350,9 +350,9 @@
     // Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets.
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
       const fixtures=[
-        {x:x+WORLD.road/2+7,y:y+WORLD.block*.53,type:"bench",id:y*WORLD.w+x+1},
-        {x:x+WORLD.block-WORLD.road/2-15,y:y+WORLD.block*.29,type:"bin",id:y*WORLD.w+x+2},
-        {x:x+WORLD.block-WORLD.road/2-10,y:y+WORLD.block*.72,type:"utility",id:y*WORLD.w+x+3}
+        {x:x+WORLD.road/2+WORLD.sidewalk/2,y:y+WORLD.block*.53,type:"bench",id:y*WORLD.w+x+1},
+        {x:x+WORLD.block-WORLD.road/2-WORLD.sidewalk/2,y:y+WORLD.block*.29,type:"bin",id:y*WORLD.w+x+2},
+        {x:x+WORLD.block-WORLD.road/2-WORLD.sidewalk/2,y:y+WORLD.block*.72,type:"utility",id:y*WORLD.w+x+3}
       ];
       fixtures.forEach(p=>{if(seeded(p.id*13.7)>.24)props.push(p);});
     }
@@ -360,11 +360,11 @@
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
       const signSeed=seeded((y*WORLD.w+x+17)*5.3);
       if(signSeed>.72)continue;
-      props.push({x:x+WORLD.road/2+18,y:y+WORLD.road/2+17,type:"streetSign",id:y*WORLD.w+x+17,variant:Math.floor(signSeed*4)});
+      props.push({x:x+WORLD.road/2+WORLD.sidewalk/2,y:y+WORLD.road/2+WORLD.sidewalk/2,type:"streetSign",id:y*WORLD.w+x+17,variant:Math.floor(signSeed*4)});
     }
     // Street lamps sit on the curb corners and break up long, empty road runs.
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
-      props.push({x:x+WORLD.road/2+10,y:y+WORLD.road/2+10,type:"lamp",id:y*WORLD.w+x});
+      props.push({x:x+WORLD.road/2+WORLD.sidewalk/2,y:y+WORLD.road/2+WORLD.sidewalk/2,type:"lamp",id:y*WORLD.w+x});
     }
   }
   function makeBuilding(x, y, w, h, id) {
@@ -599,7 +599,7 @@
   // transitions are straight, marked crosswalks at block intersections.
   // Sidewalk centre lines are 55 units from each road centre.
   function makePedestrianRoute(vertical,laneIndex,side){
-    const lane=laneIndex*WORLD.block+side*55,points=[];
+    const lane=laneIndex*WORLD.block+side*(WORLD.road/2+WORLD.sidewalk/2),points=[];
     const max=vertical?WORLD.h:WORLD.w;
     for(let center=WORLD.block;center<max;center+=WORLD.block){
       if(vertical){
@@ -617,7 +617,7 @@
   for(let i=0;i<30;i++){
     const vertical=i%2===0, laneIndex=1+((i*3)%Math.max(1,(vertical?WORLD.w:WORLD.h)/WORLD.block-1));
     const side=i%4<2?-1:1,dir=i%3===0?-1:1;
-    const lane=laneIndex*WORLD.block+side*55;
+    const lane=laneIndex*WORLD.block+side*(WORLD.road/2+WORLD.sidewalk/2);
     const route=makePedestrianRoute(vertical,laneIndex,side);
     if(dir<0)route.reverse();
     const along=rand(70,(vertical?WORLD.h:WORLD.w)-70);
@@ -984,8 +984,8 @@
     const step=Math.min(d,speed*pace*dt);
     const nx=car.x+Math.cos(car.roadHeading)*step;
     const ny=car.y+Math.sin(car.roadHeading)*step;
-    const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=23||
-      Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=23;
+    const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=42||
+      Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=42;
     if(onRoad&&!policeCruiserBlocked(car,nx,ny)){
       car.x=nx;car.y=ny;car.roadStuckTime=0;return true;
     }
@@ -2094,45 +2094,49 @@
     for(let x=0;x<=WORLD.w;x+=WORLD.block){
       const left=x-WORLD.road/2;
       ctx.fillStyle="#242832";ctx.fillRect(left,0,WORLD.road,WORLD.h);
-      ctx.fillStyle="#343640";ctx.fillRect(left-18,0,18,WORLD.h);ctx.fillRect(left+WORLD.road,0,18,WORLD.h);
+      ctx.fillStyle="#343640";ctx.fillRect(left-WORLD.sidewalk,0,WORLD.sidewalk,WORLD.h);ctx.fillRect(left+WORLD.road,0,WORLD.sidewalk,WORLD.h);
       ctx.fillStyle="#0c1015";ctx.fillRect(left-2,0,2,WORLD.h);ctx.fillRect(left+WORLD.road,0,2,WORLD.h);
       ctx.strokeStyle="#e0b96a38";ctx.lineWidth=2;ctx.setLineDash([22,24]);for(let seg=0;seg<WORLD.h;seg+=WORLD.block){ctx.beginPath();ctx.moveTo(x,seg+54);ctx.lineTo(x,Math.min(WORLD.h,seg+WORLD.block-54));ctx.stroke();}ctx.setLineDash([]);
       ctx.strokeStyle="#e7e5d51d";ctx.lineWidth=1;ctx.setLineDash([8,22]);
       ctx.beginPath();ctx.moveTo(left+13,0);ctx.lineTo(left+13,WORLD.h);ctx.moveTo(left+WORLD.road-13,0);ctx.lineTo(left+WORLD.road-13,WORLD.h);ctx.stroke();ctx.setLineDash([]);
       for(let y=0;y<WORLD.h;y+=52){ctx.fillStyle="#d6d8df12";ctx.fillRect(left+6,y,3,20);ctx.fillRect(left+WORLD.road-9,y,3,20);}
+       ctx.strokeStyle="#d9e0e866";ctx.lineWidth=1.5;ctx.setLineDash([13,10]);ctx.beginPath();ctx.moveTo(x-31,0);ctx.lineTo(x-31,WORLD.h);ctx.moveTo(x+31,0);ctx.lineTo(x+31,WORLD.h);ctx.stroke();ctx.setLineDash([]);
+       for(let seg=42;seg<WORLD.h;seg+=42){const within=seg%WORLD.block;if(within<44||within>WORLD.block-44)continue;ctx.strokeStyle="#d9e0e84d";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left+5,seg);ctx.lineTo(left+31,seg);ctx.moveTo(left+WORLD.road-31,seg);ctx.lineTo(left+WORLD.road-5,seg);ctx.stroke();}
     }
     for(let y=0;y<=WORLD.h;y+=WORLD.block){
       const top=y-WORLD.road/2;
       ctx.fillStyle="#242832";ctx.fillRect(0,top,WORLD.w,WORLD.road);
-      ctx.fillStyle="#343640";ctx.fillRect(0,top-18,WORLD.w,18);ctx.fillRect(0,top+WORLD.road,WORLD.w,18);
+      ctx.fillStyle="#343640";ctx.fillRect(0,top-WORLD.sidewalk,WORLD.w,WORLD.sidewalk);ctx.fillRect(0,top+WORLD.road,WORLD.w,WORLD.sidewalk);
       ctx.fillStyle="#0c1015";ctx.fillRect(0,top-2,WORLD.w,2);ctx.fillRect(0,top+WORLD.road,WORLD.w,2);
       ctx.strokeStyle="#e0b96a38";ctx.lineWidth=2;ctx.setLineDash([22,24]);for(let seg=0;seg<WORLD.w;seg+=WORLD.block){ctx.beginPath();ctx.moveTo(seg+54,y);ctx.lineTo(Math.min(WORLD.w,seg+WORLD.block-54),y);ctx.stroke();}ctx.setLineDash([]);
       ctx.strokeStyle="#e7e5d51d";ctx.lineWidth=1;ctx.setLineDash([8,22]);
       ctx.beginPath();ctx.moveTo(0,top+13);ctx.lineTo(WORLD.w,top+13);ctx.moveTo(0,top+WORLD.road-13);ctx.lineTo(WORLD.w,top+WORLD.road-13);ctx.stroke();ctx.setLineDash([]);
       for(let x=0;x<WORLD.w;x+=52){ctx.fillStyle="#d6d8df12";ctx.fillRect(x,top+6,20,3);ctx.fillRect(x,top+WORLD.road-9,20,3);}
+       ctx.strokeStyle="#d9e0e866";ctx.lineWidth=1.5;ctx.setLineDash([13,10]);ctx.beginPath();ctx.moveTo(0,y-31);ctx.lineTo(WORLD.w,y-31);ctx.moveTo(0,y+31);ctx.lineTo(WORLD.w,y+31);ctx.stroke();ctx.setLineDash([]);
+       for(let seg=42;seg<WORLD.w;seg+=42){const within=seg%WORLD.block;if(within<44||within>WORLD.block-44)continue;ctx.strokeStyle="#d9e0e84d";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(seg,top+5);ctx.lineTo(seg,top+31);ctx.moveTo(seg,top+WORLD.road-31);ctx.lineTo(seg,top+WORLD.road-5);ctx.stroke();}
     }
     // 2.5D curb bevels: layered gutter shadow, vertical curb face and lit sidewalk lip.
     // These are purely visual and follow the existing road grid exactly.
     for(let x=0;x<=WORLD.w;x+=WORLD.block){
       const left=x-WORLD.road/2,right=left+WORLD.road;
-      const edgeA=ctx.createLinearGradient(left-18,0,left,0);
+      const edgeA=ctx.createLinearGradient(left-WORLD.sidewalk,0,left,0);
       edgeA.addColorStop(0,"#111820");edgeA.addColorStop(.58,"#343a43");edgeA.addColorStop(1,"#59616a");
-      ctx.fillStyle=edgeA;ctx.fillRect(left-18,0,18,WORLD.h);
-      const edgeB=ctx.createLinearGradient(right,0,right+18,0);
+      ctx.fillStyle=edgeA;ctx.fillRect(left-WORLD.sidewalk,0,WORLD.sidewalk,WORLD.h);
+      const edgeB=ctx.createLinearGradient(right,0,right+WORLD.sidewalk,0);
       edgeB.addColorStop(0,"#59616a");edgeB.addColorStop(.42,"#343a43");edgeB.addColorStop(1,"#111820");
-      ctx.fillStyle=edgeB;ctx.fillRect(right,0,18,WORLD.h);
+      ctx.fillStyle=edgeB;ctx.fillRect(right,0,WORLD.sidewalk,WORLD.h);
       ctx.fillStyle="#090d13";ctx.fillRect(left-1,0,2,WORLD.h);ctx.fillRect(right-1,0,2,WORLD.h);
       ctx.strokeStyle="#b9c3ce24";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(left-16,0);ctx.lineTo(left-16,WORLD.h);ctx.moveTo(right+15,0);ctx.lineTo(right+15,WORLD.h);ctx.stroke();
     }
     for(let y=0;y<=WORLD.h;y+=WORLD.block){
       const top=y-WORLD.road/2,bottom=top+WORLD.road;
-      const edgeA=ctx.createLinearGradient(0,top-18,0,top);
+      const edgeA=ctx.createLinearGradient(0,top-WORLD.sidewalk,0,top);
       edgeA.addColorStop(0,"#111820");edgeA.addColorStop(.58,"#343a43");edgeA.addColorStop(1,"#59616a");
-      ctx.fillStyle=edgeA;ctx.fillRect(0,top-18,WORLD.w,18);
-      const edgeB=ctx.createLinearGradient(0,bottom,0,bottom+18);
+      ctx.fillStyle=edgeA;ctx.fillRect(0,top-WORLD.sidewalk,WORLD.w,WORLD.sidewalk);
+      const edgeB=ctx.createLinearGradient(0,bottom,0,bottom+WORLD.sidewalk);
       edgeB.addColorStop(0,"#59616a");edgeB.addColorStop(.42,"#343a43");edgeB.addColorStop(1,"#111820");
-      ctx.fillStyle=edgeB;ctx.fillRect(0,bottom,WORLD.w,18);
+      ctx.fillStyle=edgeB;ctx.fillRect(0,bottom,WORLD.sidewalk,WORLD.sidewalk);
       ctx.fillStyle="#090d13";ctx.fillRect(0,top-1,WORLD.w,2);ctx.fillRect(0,bottom-1,WORLD.w,2);
       ctx.strokeStyle="#b9c3ce24";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(0,top-16);ctx.lineTo(WORLD.w,top-16);ctx.moveTo(0,bottom+15);ctx.lineTo(WORLD.w,bottom+15);ctx.stroke();
