@@ -1674,6 +1674,30 @@
       for(let i=-4;i<=4;i++){ctx.fillRect(x+i*8-2,y-47,4,17);ctx.fillRect(x+i*8-2,y+30,4,17);ctx.fillRect(x-47,y+i*8-2,17,4);ctx.fillRect(x+30,y+i*8-2,17,4);}
       ctx.fillStyle="#e0b96a44";ctx.fillRect(x-48,y-48,9,9);ctx.fillRect(x+39,y-48,9,9);ctx.fillRect(x-48,y+39,9,9);ctx.fillRect(x+39,y+39,9,9);
     }
+    // Raised-looking intersection paint: stop bars and lane arrows reinforce the road plane.
+    // Markings follow the existing right-hand traffic lanes and remain purely visual.
+    for(let ix=0;ix<=WORLD.w;ix+=WORLD.block)for(let iy=0;iy<=WORLD.h;iy+=WORLD.block){
+      if(ix<camera.x-100||iy<camera.y-100||ix>camera.x+width+100||iy>camera.y+height/CAMERA_PITCH+100)continue;
+      ctx.save();
+      ctx.fillStyle="#e8edf0a8";
+      ctx.fillRect(ix-31,iy-59,14,3);ctx.fillRect(ix+17,iy+56,14,3);
+      ctx.fillRect(ix-59,iy+17,3,14);ctx.fillRect(ix+56,iy-31,3,14);
+      const arrow=(x,y,angle)=>{
+        ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+        ctx.fillStyle="#d9e0e65c";ctx.strokeStyle="#eef2f477";ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(6,0);ctx.lineTo(2,0);
+        ctx.lineTo(2,8);ctx.lineTo(-2,8);ctx.lineTo(-2,0);ctx.lineTo(-6,0);ctx.closePath();
+        ctx.fill();ctx.stroke();ctx.restore();
+      };
+      arrow(ix-17,iy-91,Math.PI);arrow(ix+17,iy+91,0);
+      arrow(ix-91,iy+17,Math.PI/2);arrow(ix+91,iy-17,-Math.PI/2);
+      ctx.strokeStyle="#f2d99535";ctx.lineWidth=1;ctx.beginPath();
+      ctx.moveTo(ix-34,iy-64);ctx.lineTo(ix-15,iy-64);
+      ctx.moveTo(ix+15,iy+61);ctx.lineTo(ix+34,iy+61);
+      ctx.moveTo(ix-64,iy+15);ctx.lineTo(ix-64,iy+34);
+      ctx.moveTo(ix+61,iy-34);ctx.lineTo(ix+61,iy-15);
+      ctx.stroke();ctx.restore();
+    }
     // Raised 2.5D curb-cut ramps at every marked crossing.
     // Visual-only geometry: pedestrian waypoint positions and road boundaries stay unchanged.
     for(let x=0;x<=WORLD.w;x+=WORLD.block)for(let y=0;y<=WORLD.h;y+=WORLD.block){
