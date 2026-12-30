@@ -318,7 +318,13 @@ assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
 assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
-assert.match(main,/c1x:900,c1y:850,c2x:990,c2y:610/,"The eastbound on/off ramp must use a curved approach with a flat merge throat");
+assert.match(main,/id:"eastbound-on",role:"on",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610/,"Eastbound entrance ramp must curve up to the eastbound carriageway");
+assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1570,c2y:850,x2:1570,y2:1000/,"Eastbound exit ramp must peel away in the direction of traffic");
+assert.match(main,/id:"westbound-on",role:"on"/,"Westbound entrance ramp must be a separate directional path");
+assert.match(main,/id:"westbound-off",role:"off"/,"Westbound exit ramp must peel away in the direction of traffic");
+assert.match(main,/freewayRampPaths\.filter\(r=>r\.role==="on"\)/,"Only entrance ramps may acquire vehicles from surface streets");
+assert.match(main,/if\(r\.role!=="off"\)return false/,"Only direction-matched exit ramps may leave the freeway");
+assert.match(main,/q\.progress>\.965&&q\.distance<52/,"Vehicles must complete an off-ramp at its surface-street end");
 assert.match(main,/function rampPoint\(r,t\)/,"Curved ramp geometry must be shared by rendering, steering and collision checks");
 assert.match(main,/v\.onRamp=true/,"Vehicles must acquire the raised ramp plane before climbing");
 assert.match(main,/elevatedRamp&&!v\?\.onRamp&&!v\?\.onFreeway/,"Ground vehicles must collide with elevated ramp spans instead of passing through them");
