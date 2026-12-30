@@ -3313,8 +3313,6 @@
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
-    // The train is a full rolling-stock actor and renders over pedestrians at the rail crossing.
-    drawCityTrain();
     // Foreground bridge occlusion: street-level actors and traffic pass underneath the deck.
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
@@ -3558,6 +3556,13 @@
   }
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
+    if(p.dead){
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.22);
+      ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(1,4,12,5,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#171a23";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-7,1);ctx.lineTo(7,1);ctx.stroke();
+      ctx.fillStyle=p.color;ctx.fillRect(-5,-2,10,5);ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(9,0,3,0,Math.PI*2);ctx.fill();
+      ctx.restore();return;
+    }
     if(window.ChaosArt?.drawCivilian){
       window.ChaosArt.drawCivilian(ctx,{x:p.x,y:p.y,direction:(Number.isFinite(p.facing)?p.facing:0),moving:!!p.walking,variant:Math.abs(Math.floor((p.phase||0)*3))%5,accent:p.color,skin:p.skin,hair:p.hair,accessory:p.accessory},cityClock*1000);
     }
