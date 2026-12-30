@@ -214,3 +214,10 @@ assert.match(main,/const cornerAccent=b\.district===\"downtown\"\?/,"Corner high
 assert.match(main,/Street-facing foundation seam ties the extruded wall into the sidewalk/,"Building bases must visually transition into the street-level plane");
 assert.match(main,/b\.x\+b\.w\+dx,b\.y\+dy\+2\).*?b\.y\+b\.h\+dy-1/s,"Front-side corner seam must span the visible building elevation");
 console.log("PASS district corner silhouettes and street-level foundation transitions");
+
+assert.match(main,/function\s*\(points,edgeA,edgeB,accent\)/,"Curb ramps must render through a shared beveled ramp helper");
+assert.match(main,/Raised curb lip on the sidewalk edge, with a dark vertical return on the road edge/,"Curb ramps need a readable raised lip and road-facing return");
+assert.match(main,/Fine transverse scoring gives the sloped surface readable scale/,"Curb ramp surfaces need perspective scoring");
+assert.match(main,/Tactile warning domes sit on the level sidewalk side of the ramp/,"Tactile paving must remain on the sidewalk side of each ramp");
+assert.match(main,/x<camera\.x-110\|\|y<camera\.y-110/,"Curb ramp rendering must cull intersections outside the camera view");
+console.log("PASS beveled curb ramps and sidewalk-to-road transitions");
