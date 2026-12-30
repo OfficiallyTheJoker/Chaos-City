@@ -653,3 +653,43 @@ html.touch-device .toast{bottom:150px;max-width:calc(100% - 28px);white-space:no
   html.touch-device .mobile-controls{height:100px}
   html.touch-device .mobile-controls .touch-action.attack{bottom:72px!important}
 }
+
+
+/* Interaction and compact-state overrides: the HUD itself ignores pointer input,
+   so its actual controls must explicitly opt back in. */
+.hud .objective-toggle{pointer-events:auto!important;position:relative;z-index:12;touch-action:manipulation}
+.objective-card.collapsed .objective-heading .eyebrow{display:none!important}
+html.objectives-collapsed .hud .objective-card,
+html.touch-device.objectives-collapsed .hud .objective-card{
+  display:block!important;width:max-content!important;min-width:0!important;
+  max-width:190px!important;max-height:42px!important;height:42px!important;
+  padding:7px 9px!important;overflow:hidden!important;
+}
+html.objectives-collapsed .hud .objective-card>*:not(.objective-heading){display:none!important}
+html.objectives-collapsed .hud .objective-card .objective-heading{display:flex!important;min-height:26px!important}
+html.objectives-collapsed .hud .objective-card .objective-heading:after{content:"OBJECTIVES";color:#a8ffb5;font-size:8px;font-weight:900;letter-spacing:1px;margin-right:auto}
+html.objectives-collapsed .map-frame{top:10px!important;bottom:auto!important}
+html.touch-device #game-shell{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
+html.touch-device #viewport{min-height:0;flex:1 1 0;height:auto}
+html.touch-device .mobile-controls{display:block!important}
+@media(hover:none) and (pointer:coarse){
+  .mobile-controls{display:block!important}
+  #game-shell{min-height:100vh;min-height:100dvh}
+  #viewport{touch-action:none!important}
+  .controls-hint{display:none!important}
+}
+@media(hover:none) and (pointer:coarse) and (orientation:landscape){
+  #game-shell{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  #viewport{height:auto;min-height:0;flex:1 1 0}
+  .topbar{height:46px;min-height:42px}
+  .bottom-bar{height:40px;min-height:36px}
+  .mobile-controls{height:112px;bottom:max(6px,env(safe-area-inset-bottom))}
+  .stick-zone{width:88px;height:88px;left:12px}
+  .mobile-controls .touch-action{width:44px;height:44px;min-width:44px;min-height:44px}
+  .hud .objective-card{max-width:138px;max-height:110px}
+}
+@media(hover:none) and (pointer:coarse) and (orientation:landscape) and (max-height:430px){
+  .topbar{height:40px;min-height:38px}
+  .bottom-bar{height:34px;min-height:32px}
+  .mobile-controls{height:96px}
+}
