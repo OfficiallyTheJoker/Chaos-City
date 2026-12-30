@@ -299,6 +299,10 @@ assert.match(main,/const inRoad=groundY>streetY-WORLD\.road\/2-8&&groundY<street
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
 assert.match(main,/for\(let x=0;x<WORLD\.w;x\+=24\)/,"Railway sleepers must run along the track corridor");
+assert.match(main,/function railCrossingActive\(x\)/,"Rail crossing warning state must account for the full train consist");
+assert.match(main,/reason="rail-crossing"/,"Ambient traffic must stop before an active rail crossing");
+assert.match(main,/function drawRailCrossingSignals\(\)/,"Rail crossings need visible warning lights and barrier arms");
+assert.match(main,/drawRailCrossingSignals\(\)/,"Rail crossing signals must be part of the world render pass");
 assert.match(main,/function updateCityTrain\(dt\)/,"The train must move continuously through the city");
 assert.match(main,/function drawCityTrain\(\)/,"The active train needs a multi-car 2.5D rendering");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train rendering must participate in ambient depth sorting");
