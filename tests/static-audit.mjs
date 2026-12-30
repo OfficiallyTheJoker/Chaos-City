@@ -355,6 +355,9 @@ assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
 assert.match(main,/Residential and mixed-use blocks use side-by-side frontage lots/,"Residential lots must face the public street");
 assert.match(main,/function buildingStreetEntrance\(b\)/,"Available building interactions must align with the visible doorway");
+assert.match(main,/function updateMobileInteractionPrompt\(\)/,"Touch controls must show contextual actions near available entrances");
+assert.match(main,/setInterval\(updateMobileInteractionPrompt,120\)/,"Mobile interaction prompts must refresh while the player moves");
+assert.match(main,/interaction-ready/,"Nearby mobile interactions must receive a visible ready state");
 assert.match(main,/const rampSamples=freewayRampPaths\.flatMap/,"All ramp curves must have cleared right-of-way");
 assert.match(main,/b\.streetFront="south"/,"Building entrances must face the street");
 console.log("PASS multi-direction traffic, elevated freeway, pedestrian attractions and structured city blocks");
