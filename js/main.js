@@ -208,21 +208,20 @@
       if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
       else if(e.state==="chase"||e.state==="attack"){
         e.alert-=dt;
-        if(e.alert<=0){e.state="search";e.searchX=e.lastSeenX??player.x;e.searchY=e.lastSeenY??player.y;e.alert=3.5;}
+        if(e.alert<=0){e.state="search";e.searchX=e.lastSeenX??player.x;e.searchY=e.lastSeenY??player.y;e.alert=3.5;e.navPath=[];e.navIndex=0;e.navTimer=0;}
       }
       if(e.state==="patrol"){
-        if(!e.route||!e.route.length)e.route=buildPatrolLoop({x:e.homeX,y:e.homeY},e.r);
-        const p=e.route[e.index]||e.route[0];
-        if(Math.hypot(p.x-e.x,p.y-e.y)<10)e.index=(e.index+1)%e.route.length;
+        if(!e.route||e.route.length<4)e.route=buildPatrolLoop({x:e.homeX??e.x,y:e.homeY??e.y},e.r);
+        e.index=((e.index||0)%e.route.length+e.route.length)%e.route.length;
+        const p=e.route[e.index];
+        if(Math.hypot(p.x-e.x,p.y-e.y)<12){e.index=(e.index+1)%e.route.length;e.navPath=[];e.navIndex=0;e.navTimer=0;e.stuckTime=0;}
         else{
-          if(!e.navPath||!e.navPath.length||e.navTimer<=0){
-            const path=findGroundPath({x:e.x,y:e.y},p,e.r);
-            e.navPath=path;e.navIndex=0;e.navTimer=.8;
-          }
+          e.navTimer=(e.navTimer||0)-dt;
+          if(!e.navPath||!e.navPath.length||e.navTimer<=0||e.navIndex>=e.navPath.length)setEnemyNavigation(e,p.x,p.y);
           if(!followEnemyNavigation(e,dt,e.speed)){
             e.navTimer=0;
-            if(e.stuckTime>.55){setEnemyNavigation(e,p.x,p.y);e.stuckTime=0;}
-          }else e.navTimer=Math.max(0,(e.navTimer||0)-dt);
+            if(e.stuckTime>.8){e.route=buildPatrolLoop({x:e.x,y:e.y},e.r);e.index=0;e.navPath=[];e.navIndex=0;e.stuckTime=0;}
+          }
         }
       }else if(e.state==="chase"||e.state==="attack"){
         if(dist>(player.r||ACTOR_RADIUS)+(e.r||ACTOR_RADIUS)+8){
@@ -240,7 +239,7 @@
         if(!followEnemyNavigation(e,dt,e.speed*.8)){
           if(e.stuckTime>.45){setEnemyNavigation(e,sx,sy);e.stuckTime=0;}
         }
-        e.alert-=dt;if(e.alert<=0){e.state="patrol";e.navPath=[];}
+        e.alert-=dt;if(e.alert<=0){e.state="patrol";e.route=buildPatrolLoop({x:e.homeX??e.x,y:e.homeY??e.y},e.r);e.index=0;e.navPath=[];e.navIndex=0;e.navTimer=0;e.stuckTime=0;}
       }
     });
     updateHealthUI();
@@ -574,7 +573,7 @@
   }));
   enemies.forEach(e=>{
     const safe=nearestOpenGround(e.route[0].x,e.route[0].y,e.r);
-    e.x=safe.x;e.y=safe.y;e.index=1;
+    e.x=safe.x;e.y=safe.y;e.homeX=safe.x;e.homeY=safe.y;e.route=buildPatrolLoop(safe,e.r);e.index=0;e.navPath=[];e.navIndex=0;e.navTimer=0;e.stuckTime=0;
   });
 
   function resize() {
@@ -914,10 +913,13 @@
     policeVehicles.forEach(car=>{if(car.health>0&&car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=0;}});
     showToast("POLICE LOST VISUAL — SEARCHING LAST KNOWN AREA");
   }
+  function releasePoliceToPatrol(){
+    policeUnits.forEach(cop=>{cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;cop.stuckTime=0;cop.walking=false;});
+    policeVehicles.forEach(car=>{car.responding=false;delete car.searchRoute;delete car.roadRoute;car.roadRouteIndex=0;car.roadRouteTimer=0;});
+  }
   function endPoliceSearch(){
     wantedLevel=0;policeHeat=0;lostSightTimer=0;wantedState="pursuit";
-    policeUnits.forEach(cop=>{cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;});
-    policeVehicles.forEach(car=>{car.responding=false;delete car.searchRoute;});
+    releasePoliceToPatrol();
     showToast("POLICE CALLED OFF THE SEARCH — WANTED LEVEL CLEARED");
   }
   function updateWorldSystems(dt){
@@ -988,23 +990,18 @@
     });
     policeUnits.forEach(cop=>{
       cop.walking=false;
-      if(!cop.route||!cop.route.length){
-        cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;
-      }
+      if(!cop.route||cop.route.length<4){cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;}
       if(!cop.responding){
-        const target=cop.route[cop.routeIndex||0];
-        if(!target)return;
-        if(Math.hypot(target.x-cop.x,target.y-cop.y)<9){
-          cop.routeIndex=((cop.routeIndex||0)+1)%cop.route.length;
-          cop.navPath=[];cop.navIndex=0;
-          return;
-        }
+        cop.routeIndex=((cop.routeIndex||0)%cop.route.length+cop.route.length)%cop.route.length;
+        const target=cop.route[cop.routeIndex];
+        if(Math.hypot(target.x-cop.x,target.y-cop.y)<12){cop.routeIndex=(cop.routeIndex+1)%cop.route.length;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;cop.stuckTime=0;return;}
         cop.navTimer=(cop.navTimer||0)-dt;
         const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
-        if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
-          setPoliceNavigation(cop,target.x,target.y);
-        }
+        if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length)setPoliceNavigation(cop,target.x,target.y);
+        const beforeX=cop.x,beforeY=cop.y;
         cop.walking=followPoliceNavigation(cop,dt,32);
+        if(!cop.walking||Math.hypot(cop.x-beforeX,cop.y-beforeY)<.5){cop.stuckTime=(cop.stuckTime||0)+dt;cop.navTimer=0;if(cop.stuckTime>.8){cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;cop.stuckTime=0;}}
+        else cop.stuckTime=0;
         return;
       }
       if(!wantedLevel)return;
@@ -1012,11 +1009,7 @@
         const route=cop.route;
         const target=route[cop.routeIndex||0];
         if(!target)return;
-        if(Math.hypot(target.x-cop.x,target.y-cop.y)<9){
-          cop.routeIndex=((cop.routeIndex||0)+1)%route.length;
-          cop.navPath=[];cop.navIndex=0;
-          return;
-        }
+        if(Math.hypot(target.x-cop.x,target.y-cop.y)<12){cop.routeIndex=((cop.routeIndex||0)+1)%route.length;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;cop.stuckTime=0;return;}
         cop.navTimer=(cop.navTimer||0)-dt;
         const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
@@ -2685,7 +2678,7 @@
       const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");
       title.textContent="CLEAR WANTED LEVEL · "+wantedLevel+"/5";detail.textContent="Pay the police bounty to clear your record immediately. Current bounty: $"+bounty+".";
       button.textContent="PAY BOUNTY · $"+bounty;button.disabled=credits<bounty;
-      button.addEventListener("click",()=>{if(credits<bounty){showToast("NOT ENOUGH CREDITS FOR BOUNTY");return;}credits-=bounty;wantedLevel=0;policeHeat=0;policeUnits.forEach(cop=>cop.responding=false);policeVehicles.forEach(car=>car.responding=false);saveGame();renderProgressionPanel();renderContractHUD();showToast("BOUNTY PAID · POLICE RECORD CLEARED");});
+      button.addEventListener("click",()=>{if(credits<bounty){showToast("NOT ENOUGH CREDITS FOR BOUNTY");return;}credits-=bounty;wantedLevel=0;policeHeat=0;releasePoliceToPatrol();saveGame();renderProgressionPanel();renderContractHUD();showToast("BOUNTY PAID · POLICE RECORD CLEARED");});
       info.append(title,detail);row.append(info,button);list.append(row);
     }
     if(progressionPanelMode==="homegarage"){const owned=vehicles.filter(v=>v.owned);const note=document.createElement("p");note.className="progression-foot";note.textContent="PERSONAL FLEET · "+owned.length+" OWNED VEHICLE(S). Drive an unowned car into this bay and press INTERACT to store it.";list.append(note);owned.forEach(v=>{const row=document.createElement("div");row.className="upgrade-row";const label=document.createElement("strong");label.textContent=(v.name||v.style.toUpperCase())+" · "+Math.ceil(v.health)+" HULL";row.append(label);list.append(row);});}if(progressionPanelMode==="garage"){carCatalog.forEach(car=>{const row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=car.name;detail.textContent="New "+car.style+" · "+car.health+" hull";button.textContent="BUY · $"+car.price;button.disabled=credits<car.price;button.addEventListener("click",()=>buyCar(car));info.append(title,detail);row.append(info,button);list.append(row);});const repair=document.createElement("button");repair.className="garage-repair";repair.textContent="REPAIR ALL VEHICLES · $"+Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);repair.disabled=credits<vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2||vehicles.every(v=>v.health>=v.maxHealth);repair.addEventListener("click",()=>{const cost=Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);if(credits<cost)return;credits-=cost;vehicles.forEach(v=>v.health=v.maxHealth);saveGame();renderProgressionPanel();showToast("GARAGE SERVICE COMPLETE — FLEET RESTORED");});list.append(repair);}
