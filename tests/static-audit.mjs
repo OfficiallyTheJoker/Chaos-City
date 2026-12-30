@@ -176,6 +176,12 @@ assert.match(main,/reason="red-light"/,"Traffic must stop at red signals");
 assert.match(main,/gap-76/,"Traffic must maintain a prudent following gap");
 assert.match(main,/reason="obstacle"/,"Traffic must yield to occupied road space");
 assert.match(main,/function updateCityTraffic\(dt\)/,"Traffic must use the managed update loop");
+assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"The east-west traffic route must bypass the carnival and circus pedestrian grounds");
+assert.doesNotMatch(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"No traffic lane may be generated along the attraction access corridor");
+assert.match(main,/if\(distance>54&&distance<=82&&!trafficSignalGreen/,"Vehicles must stop before the intersection commitment line");
+assert.match(main,/else if\(distance>54&&distance<=82\)/,"Intersection occupancy may only stop vehicles before they enter the junction");
+assert.match(main,/Math\.max\(0,distance-54\)/,"The stop line must leave the intersection box clear");
+
 console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
 
 assert.match(main,/Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets/);
