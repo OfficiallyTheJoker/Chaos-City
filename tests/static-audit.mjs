@@ -70,7 +70,7 @@ assert.match(main, /const massHeight=clamp\(baseHeight\+heightVariation\+distric
 assert.match(main, /const districtLift=district==="downtown"/);
 assert.match(main, /ctx\.translate\(0,cameraOffsetY\(\)\);ctx\.scale\(1,CAMERA_PITCH\)/);
 assert.match(main, /WORLD\.h-\(height-cameraOffsetY\(\)\)\/CAMERA_PITCH/);
-assert.match(art, /const CAMERA_PITCH=Math\.cos\(12\*Math\.PI\/180\)/);
+assert.match(art, /const CAMERA_PITCH=Math\.cos\(22\*Math\.PI\/180\)/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(p\.direction\)\)/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(e\.facing\)\)/);
 assert.match(main, /const distanceFog=ctx\.createLinearGradient\(0,0,0,height\*\.62\)/);
