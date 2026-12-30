@@ -753,6 +753,30 @@ html.touch-device .mobile-controls{display:block!important}
 }
 
 
+/* Compact threat HUD in landscape: keep all three fields on one readable line. */
+@media(orientation:landscape) and (max-height:600px){
+  html.touch-device .hud .combat-card{
+    display:flex!important;align-items:center!important;gap:7px!important;
+    width:max-content!important;max-width:min(310px,calc(100vw - 150px))!important;
+    min-width:0!important;padding:5px 8px!important;white-space:nowrap!important;
+    overflow:hidden!important;min-height:26px!important;
+  }
+  html.touch-device .hud .combat-card .eyebrow{
+    display:inline!important;flex:0 0 auto!important;font-size:6px!important;
+    line-height:1!important;letter-spacing:.45px!important;margin:0!important;
+  }
+  html.touch-device .hud .combat-card strong{
+    display:inline!important;flex:0 0 auto!important;font-size:10px!important;
+    line-height:1!important;white-space:nowrap!important;
+  }
+  html.touch-device .hud .combat-card #enemy-count{
+    display:inline-block!important;flex:0 1 auto!important;min-width:0!important;
+    max-width:150px!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    white-space:nowrap!important;font-size:6px!important;line-height:1!important;
+    margin:0!important;
+  }
+}
+
 /* Wide-phone landscape: iPhone landscape width can exceed the portrait
    700px breakpoint, so explicitly preserve the vertical action-button stack. */
 @media(orientation:landscape) and (max-height:600px){
