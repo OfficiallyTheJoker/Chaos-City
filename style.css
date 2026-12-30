@@ -693,3 +693,67 @@ html.touch-device .mobile-controls{display:block!important}
   .bottom-bar{height:34px;min-height:32px}
   .mobile-controls{height:96px}
 }
+
+
+/* Regression correction: reserve separate HUD zones and give every touch action
+   its own non-overlapping slot. Keep the map in the upper-right, never over objectives. */
+@media(max-width:900px){
+  .topbar{gap:6px;padding-left:8px;padding-right:8px}
+  .brand{flex:1 1 auto;min-width:0;gap:6px}
+  .brand strong{font-size:18px;letter-spacing:.8px}
+  .brand small{font-size:7px;letter-spacing:1.6px}
+  .build-tag{display:none!important}
+  .top-actions{flex:0 0 auto;gap:4px}
+  .top-actions .icon-btn{flex:0 0 36px;width:36px;min-width:36px;height:36px;padding:0}
+  .top-actions .camera-btn{font-size:0;min-width:36px!important;width:36px!important}
+  .top-actions .camera-btn:after{content:"CAM";font-size:8px}
+  .top-actions .spotify-btn{font-size:0;min-width:36px!important;width:36px!important;padding:0}
+  .top-actions .spotify-btn:after{content:"♫";font-size:18px}
+}
+@media(max-width:700px){
+  .hud{display:block!important;top:8px;left:8px;right:8px}
+  .hud .location-card{position:absolute;top:0;left:0;max-width:calc(100% - 124px)}
+  .hud .combat-card{position:absolute;top:72px;left:0;right:auto;max-width:calc(100% - 124px)}
+  .hud .objective-card{position:absolute;top:142px;left:0;right:auto;max-width:min(180px,calc(100vw - 140px));width:auto}
+  .hud .objective-card.collapsed{top:142px;left:0;right:auto}
+  .map-frame{top:8px!important;right:8px!important;bottom:auto!important;width:108px!important;padding:4px!important;transform:none!important;z-index:3}
+  .map-frame canvas{width:98px!important;height:73.5px!important}
+  html.objectives-collapsed .map-frame{top:8px!important;right:8px!important;bottom:auto!important}
+  .mobile-controls{z-index:10}
+  .mobile-controls .touch-action{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
+  .mobile-controls #attack-btn{right:12px!important;left:auto!important;bottom:116px!important}
+  .mobile-controls #dodge-btn{right:12px!important;left:auto!important;bottom:62px!important}
+  .mobile-controls #interact-btn{right:66px!important;left:auto!important;bottom:62px!important}
+  .mobile-controls #run-btn{right:66px!important;left:auto!important;bottom:8px!important}
+  .mobile-controls #flag-fire-btn{right:120px!important;left:auto!important;bottom:8px!important}
+  .mobile-controls #vehicle-fire-btn{right:12px!important;left:auto!important;bottom:8px!important}
+  #viewport.vehicle-mode .mobile-controls #vehicle-fire-btn{right:12px!important;bottom:116px!important}
+  #viewport.vehicle-mode .mobile-controls #run-btn{right:66px!important;bottom:8px!important}
+  #viewport.vehicle-mode .mobile-controls #interact-btn{right:120px!important;bottom:8px!important}
+  .special-btn{right:66px!important;left:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important}
+}
+@media(max-width:700px) and (orientation:landscape){
+  .hud .objective-card{top:142px;max-height:92px;max-width:180px}
+  .hud .objective-card>span:last-of-type{font-size:7px;line-height:1.25}
+  .map-frame{top:8px!important;right:8px!important;width:98px!important}
+  .map-frame canvas{width:88px!important;height:66px!important}
+  .mobile-controls{height:116px!important;bottom:max(5px,env(safe-area-inset-bottom))!important}
+  .mobile-controls #attack-btn{right:12px!important;bottom:62px!important}
+  .mobile-controls #dodge-btn{right:12px!important;bottom:8px!important}
+  .mobile-controls #interact-btn{right:66px!important;bottom:8px!important}
+  .mobile-controls #run-btn{right:120px!important;bottom:8px!important}
+  .mobile-controls #flag-fire-btn{right:174px!important;bottom:8px!important}
+  .mobile-controls #vehicle-fire-btn{right:12px!important;bottom:62px!important}
+  #viewport.vehicle-mode .mobile-controls #interact-btn{right:66px!important;bottom:8px!important}
+  #viewport.vehicle-mode .mobile-controls #run-btn{right:120px!important;bottom:8px!important}
+  .special-btn{right:66px!important;bottom:62px!important}
+}
+@media(max-width:380px){
+  .top-actions{gap:3px!important}
+  .top-actions .icon-btn,.top-actions .camera-btn,.top-actions .spotify-btn{flex-basis:32px!important;width:32px!important;min-width:32px!important;height:32px!important}
+  .brand strong{font-size:16px}
+  .brand small{font-size:6px;letter-spacing:1px}
+  .map-frame{width:96px!important}
+  .map-frame canvas{width:86px!important;height:64.5px!important}
+  .hud .objective-card{max-width:calc(100vw - 126px)}
+}
