@@ -670,7 +670,7 @@
   // Two cars occupy each lane and remain separated by their fixed lane center.
   for(let n=0;n<8;n++){
     const dir=n%2===0?1:-1;
-    const laneOffset=dir>0?(n%4===0?-39:-13):(n%4===1?13:39);
+    const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
     freewayTraffic.push({id:n,x:160+n*265,y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
@@ -2172,10 +2172,10 @@
     }
     for(let x=0;x<WORLD.w;x+=150){ctx.fillStyle="#0c1420";ctx.fillRect(x,bottom-1,8,12);ctx.fillStyle="#657383";ctx.fillRect(x+1,bottom,2,9);}
     ctx.fillStyle="#252f3c";
-    ctx.beginPath();ctx.moveTo(0,y-30);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,y+30);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(WORLD.w,y-30);ctx.lineTo(WORLD.w-210,y-17);ctx.lineTo(WORLD.w-210,y+17);ctx.lineTo(WORLD.w,y+30);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,top);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,bottom);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(WORLD.w,top);ctx.lineTo(WORLD.w-210,y-17);ctx.lineTo(WORLD.w-210,y+17);ctx.lineTo(WORLD.w,bottom);ctx.closePath();ctx.fill();
     // Raised concrete barriers with reflective caps, expansion joints and light posts.
-    for(const edgeY of [top+5,bottom-10]){
+    for(const edgeY of [top+3,bottom-3]){
       ctx.fillStyle="#101923";ctx.fillRect(0,edgeY,WORLD.w,7);
       ctx.fillStyle="#9eabb8";ctx.fillRect(0,edgeY,WORLD.w,2);
       ctx.fillStyle="#d7e0e8";ctx.globalAlpha=.22;ctx.fillRect(0,edgeY+2,WORLD.w,1);ctx.globalAlpha=1;
@@ -2197,8 +2197,8 @@
     // Dashed lane separators: one between the two lanes in each direction.
     ctx.strokeStyle="#f4f0dfcc";ctx.lineWidth=1.8;ctx.setLineDash([28,19]);
     ctx.beginPath();
-    ctx.moveTo(0,y-26);ctx.lineTo(WORLD.w,y-26);
-    ctx.moveTo(0,y+26);ctx.lineTo(WORLD.w,y+26);
+    ctx.moveTo(0,y-22);ctx.lineTo(WORLD.w,y-22);
+    ctx.moveTo(0,y+22);ctx.lineTo(WORLD.w,y+22);
     ctx.stroke();ctx.setLineDash([]);
     // Continuous shoulder lines and rumble strips make the road edges readable.
     ctx.strokeStyle="#f8f5e8dd";ctx.lineWidth=2;ctx.setLineDash([]);
@@ -2213,7 +2213,7 @@
     ctx.stroke();ctx.setLineDash([]);
     // Repeating directional arrows are painted into the center of each lane.
     for(let x=100;x<WORLD.w;x+=240){
-      for(const laneY of [y-39,y-13,y+13,y+39]){
+      for(const laneY of [y-34,y-10,y+10,y+34]){
         const dir=laneY<y?1:-1;
         ctx.save();ctx.translate(x,laneY);ctx.scale(dir,1);
         ctx.fillStyle="#e9edf477";ctx.beginPath();
