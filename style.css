@@ -777,9 +777,9 @@ html.touch-device .mobile-controls{display:block!important}
   }
 }
 
-/* Wide-phone landscape HUD: explicitly switch out of the desktop flex row.
-   The HUD cards occupy a compact left column; minimap owns the upper-right;
-   objectives end well above the left joystick's touch zone. */
+/* Wide-phone landscape HUD: use three non-overlapping horizontal lanes.
+   Districts stay left, threat/objectives use the center lane, minimap stays right.
+   This keeps the objectives entirely clear of the lower-left joystick. */
 @media(orientation:landscape) and (max-height:600px){
   html.touch-device #viewport{position:relative!important;isolation:isolate!important}
   html.touch-device .hud{
@@ -790,21 +790,23 @@ html.touch-device .mobile-controls{display:block!important}
   html.touch-device .hud .location-card{
     display:block!important;position:absolute!important;
     top:0!important;left:0!important;right:auto!important;
-    width:max-content!important;max-width:calc(100% - 124px)!important;
+    width:max-content!important;max-width:calc(50% - 150px)!important;
     min-width:0!important;box-sizing:border-box!important;
   }
   html.touch-device .hud .combat-card{
     display:flex!important;position:absolute!important;
-    top:48px!important;left:0!important;right:auto!important;
-    width:max-content!important;max-width:calc(100% - 124px)!important;
+    top:0!important;left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important;
+    width:max-content!important;max-width:min(300px,calc(100vw - 260px))!important;
     min-width:0!important;box-sizing:border-box!important;
   }
   html.touch-device .hud .objective-card{
     display:block!important;position:absolute!important;
-    top:88px!important;left:0!important;right:auto!important;
-    width:min(220px,calc(100% - 124px))!important;
-    min-width:0!important;max-width:calc(100% - 124px)!important;
-    height:64px!important;min-height:0!important;max-height:64px!important;
+    top:42px!important;left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important;
+    width:min(220px,calc(100vw - 260px))!important;
+    min-width:0!important;max-width:min(220px,calc(100vw - 260px))!important;
+    height:62px!important;min-height:0!important;max-height:62px!important;
     box-sizing:border-box!important;overflow:hidden!important;margin:0!important;
   }
   html.touch-device .hud .objective-card .objective-heading{min-height:18px!important}
@@ -816,7 +818,8 @@ html.touch-device .mobile-controls{display:block!important}
   }
   html.touch-device.objectives-collapsed .hud .objective-card,
   html.touch-device .hud .objective-card.collapsed{
-    top:88px!important;left:0!important;right:auto!important;
+    top:42px!important;left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important;
     width:116px!important;max-width:116px!important;min-width:0!important;
     height:42px!important;max-height:42px!important;
   }
