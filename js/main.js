@@ -33,6 +33,8 @@
   const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
   const player = { x: 260, y: 260, r: ACTOR_RADIUS, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
   const camera = { x: 0, y: 0 };
+  let cameraMode="city";
+  try{cameraMode=localStorage.getItem("chaosCityCameraMode")==="shoulder"?"shoulder":"city";}catch(_){}
   const contact = { x: 1740, y: 1260, r: 28 };
   const buildings = [];
   const props = [];
@@ -82,6 +84,25 @@
   ];
   const vehicleShots=[];
   let activeVehicle=null;
+  function updateCameraFollow(){
+    const shoulder=cameraMode==="shoulder";
+    const anchorRatio=shoulder?(activeVehicle?.58:.68):.5;
+    const lookAhead=shoulder?(activeVehicle?112:66):0;
+    const lookX=shoulder?Math.cos(player.direction||0)*lookAhead:0;
+    const lookY=shoulder?Math.sin(player.direction||0)*lookAhead:0;
+    camera.x=clamp(player.x+lookX-width/2,0,WORLD.w-width);
+    const anchorY=height*anchorRatio;
+    const desiredY=player.y+lookY-(anchorY-cameraOffsetY())/CAMERA_PITCH;
+    camera.y=clamp(desiredY,-cameraOffsetY()/CAMERA_PITCH,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
+  }
+  function setCameraMode(mode,notify=true){
+    cameraMode=mode==="shoulder"?"shoulder":"city";
+    try{localStorage.setItem("chaosCityCameraMode",cameraMode);}catch(_){}
+    const button=document.getElementById("camera-btn");
+    if(button){button.textContent=cameraMode==="shoulder"?"CHASE CAM":"CITY CAM";button.setAttribute("aria-pressed",String(cameraMode==="shoulder"));button.setAttribute("aria-label",cameraMode==="shoulder"?"Switch to city camera":"Switch to over-the-shoulder camera");}
+    updateCameraFollow();
+    if(notify)showToast(cameraMode==="shoulder"?"OVER-THE-SHOULDER CAMERA":"CITY CAMERA");
+  }
   let interiorGarage=null,interiorHome=null,selectedProperty=null,selectedGasStation=null,homePropertyId=null;
   let nextVehicleId=20;
   const carCatalog=[{name:"CITY SEDAN",style:"sedan",color:"#477f91",price:650,health:110},{name:"NIGHT MUSCLE",style:"muscle",color:"#9b3f54",price:1400,health:135},{name:"VIPER SPORT",style:"sport",color:"#7a5bb2",price:2400,health:105},{name:"STREET HATCH",style:"hatch",color:"#8a7b45",price:900,health:115}];
@@ -1454,8 +1475,7 @@
       if (!blocked(player.x, ny)) player.y = ny;
       player.steps += dt * (running ? 14 : 9);
     }
-    camera.x = clamp(player.x - width / 2, 0, WORLD.w - width);
-    camera.y = clamp(player.y - height / 2, -cameraOffsetY()/CAMERA_PITCH, WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
+    updateCameraFollow();
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
@@ -3663,8 +3683,7 @@
     player.x=v.x;player.y=v.y;player.direction=v.angle;player.moving=Math.abs(v.speed)>8;
     vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
     if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
-    camera.x=clamp(player.x-width/2,0,WORLD.w-width);
-    camera.y=clamp(player.y-height/2,-cameraOffsetY()/CAMERA_PITCH,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
+    updateCameraFollow();
     if(!specialUnlocked&&Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     districtEl.textContent=player.x>1500&&player.y>1100?"CARNIVAL DISTRICT":player.x>1200?"INDUSTRIAL ZONE":player.y<650?"DOWNTOWN":"THE OUTSKIRTS";
     updateVehicleButton();
@@ -3865,6 +3884,7 @@
   }
   document.getElementById("restart-run-btn").addEventListener("click", () => window.location.reload());
   document.getElementById("pause-btn").addEventListener("click", () => togglePause());
+  document.getElementById("camera-btn").addEventListener("click",()=>setCameraMode(cameraMode==="shoulder"?"city":"shoulder"));
   document.getElementById("resume-btn").addEventListener("click", () => togglePause(false));
   document.getElementById("reset-save-btn").addEventListener("click", () => {
     const confirmed = window.confirm("Wipe all CHAOS CITY save data on this device and start a completely new game? This cannot be undone.");
@@ -3892,6 +3912,7 @@
     if (key === "g" && !e.repeat) useSpecialAbility();
     if (key === "e" && !e.repeat) interact();
     if (key === "escape" && !e.repeat) togglePause();
+    if (key === "v" && !e.repeat) setCameraMode(cameraMode==="shoulder"?"city":"shoulder");
   });
   window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
   window.addEventListener("blur", () => { keys.clear(); runTouch = false; });
