@@ -117,3 +117,18 @@ assert.match(main,/function updateCityTraffic\(dt\)/,"traffic needs a lane-aware
 assert.match(main,/gap-48/,"same-lane traffic must preserve a following gap");
 assert.match(main,/blockedByCar/,"traffic must avoid overlapping nearby vehicles");
 assert.match(main,/updateCityTraffic\(dt\)/,"city simulation must invoke lane-aware traffic");
+
+assert.match(main,/function resetCityTraffic\(\)/,"Traffic must have a deterministic reset routine");
+assert.match(main,/cityTraffic\.splice\(0,cityTraffic\.length\)/,"Traffic reset must clear clustered cars");
+assert.match(main,/\[2,4,6\]\.forEach\(road=>/,"Vertical traffic must use separated road corridors");
+assert.match(main,/\[1,2,5\]\.forEach\(road=>/,"Horizontal traffic must avoid fixed parked-car rows");
+assert.match(main,/addLane\(true,road,1,\[120,1020\]\)/,"Same-lane traffic must start widely spaced");
+assert.match(main,/addLane\(true,road,-1,\[780,1680\]\)/,"Opposing traffic must use its own right-hand lane");
+assert.match(main,/function trafficSignalGreen\(vertical,ix,iy\)/,"Intersections must have coordinated traffic signals");
+assert.match(main,/phase<8\.8/,"Vertical traffic must receive its own green phase");
+assert.match(main,/phase>=10\.2&&phase<19/,"Horizontal traffic must receive its own green phase");
+assert.match(main,/reason="red-light"/,"Traffic must stop at red signals");
+assert.match(main,/gap-76/,"Traffic must maintain a prudent following gap");
+assert.match(main,/reason="obstacle"/,"Traffic must yield to occupied road space");
+assert.match(main,/function updateCityTraffic\(dt\)/,"Traffic must use the managed update loop");
+console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
