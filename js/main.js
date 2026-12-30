@@ -28,7 +28,9 @@
   const WORLD = { w: 2400, h: 1800, block: 300, road: 160, sidewalk: 22 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
-  const CAMERA_PITCH=.86;
+  // A 12-degree downward view: CAMERA_PITCH is cos(tilt), the ground-plane vertical projection factor.
+  const CAMERA_TILT=12*Math.PI/180;
+  const CAMERA_PITCH=Math.cos(CAMERA_TILT);
   const cameraOffsetY=()=>height*(1-CAMERA_PITCH)/2;
   const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
   const player = { x: 260, y: 260, r: ACTOR_RADIUS, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
@@ -84,16 +86,19 @@
   ];
   const vehicleShots=[];
   let activeVehicle=null;
-  function updateCameraFollow(){
+  function updateCameraFollow(dt){
     const shoulder=cameraMode==="shoulder";
-    const anchorRatio=shoulder?(activeVehicle?.58:.68):.5;
-    const lookAhead=shoulder?(activeVehicle?112:66):0;
-    const lookX=shoulder?Math.cos(player.direction||0)*lookAhead:0;
-    const lookY=shoulder?Math.sin(player.direction||0)*lookAhead:0;
-    camera.x=clamp(player.x+lookX-width/2,0,WORLD.w-width);
+    const anchorX=shoulder?.35:.39;
+    const anchorRatio=shoulder?(activeVehicle?.56:.53):.5;
+    const lookAhead=player.moving?(shoulder?(activeVehicle?112:82):(activeVehicle?76:48)):0;
+    const lookX=Math.cos(player.direction||0)*lookAhead;
+    const lookY=Math.sin(player.direction||0)*lookAhead;
+    const desiredX=clamp(player.x+lookX-width*anchorX,0,WORLD.w-width);
     const anchorY=height*anchorRatio;
-    const desiredY=player.y+lookY-(anchorY-cameraOffsetY())/CAMERA_PITCH;
-    camera.y=clamp(desiredY,-cameraOffsetY()/CAMERA_PITCH,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
+    const desiredY=clamp(player.y+lookY-(anchorY-cameraOffsetY())/CAMERA_PITCH,-cameraOffsetY()/CAMERA_PITCH,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
+    const blend=dt===undefined?1:1-Math.exp(-Math.max(0,dt)*7.5);
+    camera.x+=(desiredX-camera.x)*blend;
+    camera.y+=(desiredY-camera.y)*blend;
   }
   function setCameraMode(mode,notify=true){
     cameraMode=mode==="shoulder"?"shoulder":"city";
@@ -1517,7 +1522,7 @@
       if (!blocked(player.x, ny)) player.y = ny;
       player.steps += dt * (running ? 14 : 9);
     }
-    updateCameraFollow();
+    updateCameraFollow(dt);
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
@@ -3908,7 +3913,7 @@
     player.x=v.x;player.y=v.y;player.direction=v.angle;player.moving=Math.abs(v.speed)>8;
     vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
     if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
-    updateCameraFollow();
+    updateCameraFollow(dt);
     if(!specialUnlocked&&Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     districtEl.textContent=player.x>1500&&player.y>1100?"CARNIVAL DISTRICT":player.x>1200?"INDUSTRIAL ZONE":player.y<650?"DOWNTOWN":"THE OUTSKIRTS";
     updateVehicleButton();
