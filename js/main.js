@@ -446,6 +446,12 @@
     return slots;
   }
   const cityParkingSlots=buildCityParkingSlots();
+  // A stable pseudo-random ordering spreads ambient drivable cars across the
+  // whole city instead of filling the first few curb bays in sequence.
+  const cityParkingOrder=cityParkingSlots.slice().sort((a,b)=>{
+    const ha=seeded((a.id+1)*7919.37),hb=seeded((b.id+1)*7919.37);
+    return ha-hb||a.id-b.id;
+  });
   function isCurbParkingPosition(v){
     const onTravelLane=Array.from({length:Math.floor(WORLD.w/WORLD.block)-1},(_,i)=>(i+1)*WORLD.block)
       .some(road=>Math.abs(Math.abs(v.x-road)-17)<27) ||
@@ -453,16 +459,27 @@
       .some(road=>Math.abs(Math.abs(v.y-road)-17)<27);
     return !onTravelLane && !buildings.some(b=>circleRect(v.x,v.y,23,b));
   }
+  function parkingSlotClear(p,v){
+    if(p.x<30||p.y<30||p.x>WORLD.w-30||p.y>WORLD.h-30)return false;
+    if(buildings.some(b=>circleRect(p.x,p.y,25,b)))return false;
+    // Keep parked cars clear of fixed sidewalk objects and landscaping.
+    if(props.some(o=>{
+      if(o.type==="park")return p.x+25>o.x&&p.x-25<o.x+o.w&&p.y+25>o.y&&p.y-25<o.y+o.h;
+      const radius=o.type==="tree"||o.parkTree?24:o.type==="lamp"?22:o.type==="streetSign"?17:18;
+      return Math.hypot(p.x-o.x,p.y-o.y)<25+radius;
+    }))return false;
+    if(vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-p.x,o.y-p.y)<58))return false;
+    if(cityTraffic.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<52))return false;
+    if(policeVehicles.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<52))return false;
+    return true;
+  }
   function assignCityParking(){
     const assigned=[];
-    vehicles.filter(v=>!v.owned&&!v.parkedAtHome).forEach(v=>{
-      if(v._loadedPosition && isCurbParkingPosition(v))return;
-      const slot=cityParkingSlots.find(p=>
-        !assigned.includes(p.id) &&
-        !vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-p.x,o.y-p.y)<54) &&
-        !cityTraffic.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<50) &&
-        !policeVehicles.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<50) &&
-        !buildings.some(b=>circleRect(p.x,p.y,23,b))
+    // Re-seat ambient cars on startup, including old saved positions, so an
+    // earlier clustered layout cannot survive through the save file.
+    vehicles.filter(v=>!v.owned&&!v.parkedAtHome&&v.health>0).forEach(v=>{
+      const slot=cityParkingOrder.find(p=>
+        !assigned.includes(p.id)&&parkingSlotClear(p,v)
       );
       if(!slot)return;
       v.x=slot.x;v.y=slot.y;v.angle=slot.angle;v.speed=0;v.occupied=false;
