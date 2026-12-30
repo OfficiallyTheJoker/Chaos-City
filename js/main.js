@@ -1646,6 +1646,43 @@
     }
   }
 
+  // Overhead utility runs add a restrained elevated layer above the street grid.
+  // Cables follow the city blocks with shallow catenary sag; visual-only, no collision changes.
+  function drawOverheadUtilityCables(){
+    const step=WORLD.block,half=WORLD.road/2,span=step-WORLD.road-38;
+    const drawRun=(x1,y1,x2,y2,seed)=>{
+      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
+      if(len<20)return;
+      const sag=Math.min(13,len*.025),lift=72+(seed%3)*5;
+      ctx.save();
+      ctx.strokeStyle="#050a11";ctx.lineWidth=3.2;ctx.globalAlpha=.78;
+      ctx.beginPath();ctx.moveTo(x1,y1-lift);ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-lift+sag,x2,y2-lift);ctx.stroke();
+      ctx.strokeStyle="#657383";ctx.lineWidth=1.15;ctx.globalAlpha=.72;
+      ctx.beginPath();ctx.moveTo(x1,y1-lift-1);ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-lift+sag-1,x2,y2-lift-1);ctx.stroke();
+      for(const u of [.08,.92]){
+        const px=x1+dx*u,py=y1+dy*u-lift+sag*4*u*(1-u);
+        ctx.fillStyle="#b0bdc9";ctx.fillRect(px-2,py-2,4,3);
+      }
+      ctx.restore();
+    };
+    for(let gx=0;gx<=WORLD.w;gx+=step*2){
+      if(gx<camera.x-100||gx>camera.x+width+100)continue;
+      for(let gy=0;gy<WORLD.h;gy+=step){
+        if(gy<camera.y-120||gy>camera.y+height/CAMERA_PITCH+120)continue;
+        const y=gy+half+19;
+        drawRun(gx+half+19,y,gx+step-half-19,y,(gx+gy)/step);
+      }
+    }
+    for(let gy=0;gy<=WORLD.h;gy+=step*2){
+      if(gy<camera.y-120||gy>camera.y+height/CAMERA_PITCH+120)continue;
+      for(let gx=0;gx<WORLD.w;gx+=step){
+        if(gx<camera.x-100||gx>camera.x+width+100)continue;
+        const x=gx+half+19;
+        drawRun(x,gy+half+19,x,gy+step-half-19,(gx+gy)/step+1);
+      }
+    }
+  }
+
   function drawWorld() {
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
@@ -1792,6 +1829,7 @@
       ctx.save();ctx.translate(gx+WORLD.road*.25,gy+WORLD.road*.72);ctx.globalAlpha=.22;ctx.strokeStyle="#c7ccd5";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(-5,-9);ctx.lineTo(0,-15);ctx.lineTo(5,-9);ctx.moveTo(0,-15);ctx.lineTo(0,4);ctx.stroke();ctx.restore();
     }
+    drawOverheadUtilityCables();
     drawTrafficSignals();
     // Empty lots, planted trees and fully layered building rooftops.
     props.forEach(p=>{
