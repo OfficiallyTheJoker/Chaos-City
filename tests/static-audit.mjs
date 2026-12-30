@@ -131,6 +131,11 @@ assert.match(main,/arrow\(ix-17,iy-91,Math\.PI\)/,"Southbound lanes need directi
 assert.match(main,/arrow\(ix\+17,iy\+91,0\)/,"Northbound lanes need direction arrows");
 assert.match(main,/arrow\(ix-91,iy\+17,Math\.PI\/2\)/,"Eastbound lanes need direction arrows");
 assert.match(main,/arrow\(ix\+91,iy-17,-Math\.PI\/2\)/,"Westbound lanes need direction arrows");
+
+assert.match(main,/Street-level entrance portals and projecting shop canopies/,"Buildings need street-level 2.5D entrance detail");
+assert.match(main,/const entrySeed=seeded\(b\.id\*307\+41\)/,"Entrance placements must remain deterministic");
+assert.match(main,/Contact shadow visually seats the stoop against the sidewalk/,"Entrances need sidewalk contact shadows");
+assert.match(main,/Lit display panes flank the entry/,"Wide storefronts need dimensional display windows");
 console.log("PASS raised 2.5D traffic signals and synchronized lamp phases");
 
 
