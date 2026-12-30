@@ -114,8 +114,8 @@ console.log("ALL STATIC AUDIT CHECKS PASSED");
 assert.match(main,/laneKey:/,"traffic cars need stable lane assignments");
 assert.match(main,/const lane=vertical\?\(dir>0\?-17:17\):\(dir>0\?17:-17\)/,"traffic directions must use right-hand lanes");
 assert.match(main,/function updateCityTraffic\(dt\)/,"traffic needs a lane-aware update");
-assert.match(main,/gap-48/,"same-lane traffic must preserve a following gap");
-assert.match(main,/blockedByCar/,"traffic must avoid overlapping nearby vehicles");
+assert.match(main,/gap-76/,"same-lane traffic must preserve a safe following gap");
+assert.match(main,/const obstacles=\[/,"traffic must yield to occupied road space");
 assert.match(main,/updateCityTraffic\(dt\)/,"city simulation must invoke lane-aware traffic");
 
 assert.match(main,/function resetCityTraffic\(\)/,"Traffic must have a deterministic reset routine");
