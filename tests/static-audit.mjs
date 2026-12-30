@@ -302,6 +302,12 @@ assert.match(main,/const y=620,top=y-55,bottom=y\+55/,"The freeway deck must be 
 assert.match(main,/ctx\.fillRect\(0,y-6,WORLD\.w,12\)/,"Opposing freeway carriageways need a raised central median");
 assert.match(main,/ctx\.moveTo\(0,y-22\);ctx\.lineTo\(WORLD\.w,y-22\);\s*ctx\.moveTo\(0,y\+22\)/,"Each direction needs a visible dashed lane divider");
 assert.match(main,/for\(const laneY of \[y-34,y-10,y\+10,y\+34\]\)/,"Freeway lane arrows must indicate the correct direction");
+assert.match(main,/ctx\.scale\(dir,1\)/,"Freeway direction arrows must mirror eastbound and westbound");
+assert.match(main,/ctx\.moveTo\(10,0\);ctx\.lineTo\(1,-6\);ctx\.lineTo\(1,-2\.4\)/,"Freeway arrowheads must point horizontally along the road, not north");
+assert.match(main,/ctx\.fillRect\(x-29,topY-3,58,7\)/,"Elevated freeway piers need broad reinforced deck caps");
+assert.match(main,/ctx\.fillRect\(x-22,groundY-4,44,11\)/,"Bridge supports need widened ground footings");
+assert.match(main,/ctx\.lineWidth=15/,"Ramp retaining walls need a continuous concrete outer face");
+assert.match(main,/ctx\.fillRect\(gx,underside\+4,42,5\)/,"The underpass soffit needs visible recessed structural bays");
 assert.match(main,/function drawElevatedHighway\(\)/,"The city needs a raised freeway deck");
 assert.match(main,/const freewayPierPlots=Array\.from\(\{length:10\},\(_,i\)=>\(\{x:150\+i\*300,y:710,w:84,h:72\}\)\)/,"Freeway supports must use dedicated plots between road corridors");
 assert.match(main,/freewayPierPlots\.forEach\(plot=>\{/,"Only reserved support plots may receive freeway piers");
