@@ -283,3 +283,21 @@ assert.match(main,/assignCityParking\(\);\s*saveGame\(\);/,"Parking migration mu
 assert.match(main,/cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<27\)/,"A parked curbside vehicle must be able to pull out without the oversized traffic proximity lock");
 assert.match(main,/\{id:16,x:60,y:600/,"The ambient drivable fleet must include additional city cars");
 console.log("PASS curbside vehicle parking, safe spawn spacing and traffic clearance");
+
+
+assert.match(main,/v\.lastTurnNode!==key/,"City traffic must remember completed junction decisions");
+assert.match(main,/v\.vertical=false;v\.dir=newDir/,"City traffic must be able to turn from vertical streets onto cross streets");
+assert.match(main,/v\.vertical=true;v\.dir=newDir/,"City traffic must be able to turn from horizontal streets onto cross streets");
+assert.match(main,/v\.laneKey=\(v\.vertical\?"v":"h"\)/,"Turning traffic must rejoin the correct opposing lane and following group");
+assert.match(main,/function updateFreewayTraffic\(dt\)/,"The freeway needs an independent moving traffic simulation");
+assert.match(main,/y:dir>0\?738:762/,"Freeway traffic must use separated opposing carriageways");
+assert.match(main,/function drawElevatedHighway\(\)/,"The city needs a raised freeway deck");
+assert.match(main,/for\(let x=170;x<WORLD\.w;x\+=300\)/,"The elevated freeway needs regularly spaced bridge supports");
+assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
+assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
+assert.match(main,/for\(let x=0;x<WORLD\.w;x\+=24\)/,"Railway sleepers must run along the track corridor");
+assert.match(main,/function updateCityTrain\(dt\)/,"The train must move continuously through the city");
+assert.match(main,/function drawCityTrain\(\)/,"The active train needs a multi-car 2.5D rendering");
+assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train rendering must participate in ambient depth sorting");
+assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated transport infrastructure must be integrated into the city render pass");
+console.log("PASS multi-direction traffic, elevated freeway, rail station and active train");
