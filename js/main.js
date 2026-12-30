@@ -1163,6 +1163,17 @@
   function drawTerritories(){
     territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
   }
+  function drawHomeInterior(){
+    const home=interiorHome;if(!home)return;ctx.fillStyle="#080b12";ctx.fillRect(0,0,width,height);
+    const pad=Math.min(28,width*.055),x=pad,y=pad+12,w=width-pad*2,h=height-pad*2-24;
+    ctx.fillStyle=home.building.district==="carnival"?"#30202f":"#252936";ctx.fillRect(x,y,w,h);ctx.fillStyle="#d7c7ae";ctx.fillRect(x+18,y+18,w-36,h-36);ctx.strokeStyle="#7e6d5d";ctx.lineWidth=5;ctx.strokeRect(x+8,y+8,w-16,h-16);
+    ctx.fillStyle="#394452";ctx.fillRect(x+30,y+65,w*.34,h*.30);ctx.fillStyle="#62778a";ctx.fillRect(x+36,y+71,w*.34-12,h*.30-12);
+    ctx.fillStyle="#3c3344";ctx.beginPath();ctx.roundRect(x+42,y+h*.48,w*.37,h*.19,12);ctx.fill();ctx.fillStyle="#76617d";ctx.fillRect(x+52,y+h*.51,w*.34,h*.10);ctx.fillStyle="#6b523d";ctx.fillRect(x+w*.39,y+h*.56,w*.19,h*.12);
+    ctx.fillStyle="#39434b";ctx.fillRect(x+w*.62,y+h*.48,w*.27,h*.10);ctx.fillStyle="#d2d7dc";ctx.fillRect(x+w*.65,y+h*.50,w*.21,5);ctx.fillStyle="#313c4c";ctx.fillRect(x+w*.06,y+h*.75,w*.34,h*.15);ctx.fillStyle="#a6b6c5";ctx.fillRect(x+w*.08,y+h*.77,w*.30,h*.11);
+    ctx.fillStyle="#f4d995";ctx.font="900 17px Inter";ctx.textAlign="center";ctx.fillText(home.name,width/2,y+30);ctx.fillStyle="#596777";ctx.font="bold 10px Inter";ctx.fillText(home.tier+" · OWNED SAFEHOUSE",width/2,y+48);
+    ctx.fillStyle="#263240";ctx.fillRect(x+w*.04,y+h*.04,w*.22,25);ctx.fillStyle="#39d353";ctx.font="900 10px Inter";ctx.fillText("SECURE RESIDENCE",x+w*.15,y+h*.04+17);
+    ctx.fillStyle="#f1e7d8";ctx.font="bold 12px Inter";ctx.fillText("YOU ARE SAFE — POLICE AND HOSTILES CANNOT ENTER",width/2,height-28);ctx.fillStyle="#b58bd5";ctx.font="10px Inter";ctx.fillText("PRESS E / INTERACT TO EXIT TO THE FRONT DOOR",width/2,height-12);
+  }
   function drawGarageInterior(){
     ctx.fillStyle="#090b12";ctx.fillRect(0,0,width,height);
     const pad=Math.min(34,width*.06),x=pad,y=pad,w=width-pad*2,h=height-pad*2;
@@ -1401,7 +1412,7 @@
     updateCityTrain(dt);
   }
   function update(dt) {
-    if (paused||progressionPanelOpen||interiorGarage) return;
+    if (paused||progressionPanelOpen||interiorGarage||interiorHome) return;
     updateCityLife(dt);
     updateWorldSystems(dt);
     updateWreckCleanup();
@@ -2099,6 +2110,7 @@
     ctx.restore();
   }
   function drawWorld() {
+    if(interiorHome){drawHomeInterior();return;}
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
     ctx.save(); ctx.translate(-camera.x, -camera.y);
@@ -3368,7 +3380,7 @@
 
   function frame(time) {
     const dt = Math.min((time - last) / 1000 || 0, .04); last = time;
-    update(dt); drawWorld(); if(!interiorGarage)drawMiniMap(); requestAnimationFrame(frame);
+    update(dt); drawWorld(); if(!interiorGarage&&!interiorHome)drawMiniMap(); requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
@@ -3438,7 +3450,12 @@
   function interact() {
     if(progressionPanelOpen){closeProgressionPanel();return;}
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<82){collectFlagGun();return;}
+    if(interiorHome){const home=interiorHome,door=houseEntrance(home);interiorHome=null;player.x=door.x;player.y=door.y+12;player.moving=false;saveGame();showToast("EXITED "+home.name+" · STREET ACCESS RESTORED");return;}
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
+    const nearbyProperty=properties.map(p=>{const door=houseEntrance(p);return {p,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<48).sort((a,b)=>a.d-b.d)[0];
+    if(nearbyProperty){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}selectedProperty=nearbyProperty.p;if(selectedProperty.owned){enterOwnedHome(selectedProperty);return;}openProgressionPanel("property");return;}
+    const nearbyFuel=gasStations.map(g=>{const pump=gasStationPump(g),actor=activeVehicle||player;return {g,d:Math.hypot(actor.x-pump.x,actor.y-pump.y)};}).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
+    if(nearbyFuel){if(!activeVehicle){showToast("PULL A VEHICLE UP TO THE PUMP TO REFUEL");return;}selectedGasStation=nearbyFuel.g;openProgressionPanel("gas");return;}
     const nearbyGarage=publicGarages.map(b=>{const door=garageEntrance(b);return {b,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
     if(nearbyGarage){
       if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}
@@ -3458,6 +3475,15 @@
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
     showToast(specialUnlocked?"NO INTERACTION HERE — CHECK THE EVENT MARKERS":"EXPLORE THE CITY — WATCH FOR STREET EVENTS AND RACES");
   }
+  function enterOwnedHome(property){
+    if(!property||!property.owned)return;interiorHome=property;safehouse=houseEntrance(property);homePropertyId=property.id;player.x=safehouse.x;player.y=safehouse.y;player.moving=false;combat.health=combat.maxHealth;updateHealthUI();saveGame();showToast("SAFEHOUSE SECURED · "+property.name);openProgressionPanel("safehouse");
+  }
+  function purchaseProperty(property){
+    if(!property||property.owned)return;if(credits<property.price){showToast("NOT ENOUGH CREDITS — NEED $"+property.price);return;}credits-=property.price;property.owned=true;homePropertyId=property.id;safehouse=houseEntrance(property);saveGame();renderContractHUD();enterOwnedHome(property);
+  }
+  function refuelVehicle(){
+    const v=activeVehicle;if(!v||!selectedGasStation)return;const missing=100-(v.fuel??100),cost=Math.ceil(missing*selectedGasStation.pricePerUnit);if(missing<1){showToast("TANK ALREADY FULL");return;}if(credits<cost){showToast("NOT ENOUGH CREDITS — NEED $"+cost);return;}credits-=cost;v.fuel=100;v.fuelWarned=false;saveGame();renderProgressionPanel();renderContractHUD();showToast("TANK FULL · "+selectedGasStation.name);
+  }
   function openProgressionPanel(mode){
     progressionPanelMode=mode;
     if(mode==="safehouse"){combat.health=combat.maxHealth;updateHealthUI();saveGame();showToast("SAFEHOUSE REST — HEALTH FULLY RESTORED");}progressionPanelOpen=true;const panel=document.getElementById("progression-panel");if(!panel)return;
@@ -3476,12 +3502,14 @@
   }
   function renderProgressionPanel(){
     const panel=document.getElementById("progression-panel");if(!panel)return;
-    const rank=reputationRank();document.getElementById("progression-title").textContent=progressionPanelMode==="safehouse"?"SAFEHOUSE":progressionPanelMode==="homegarage"?"PERSONAL GARAGE":"CITY AUTO DEALERSHIP";
+    const rank=reputationRank();document.getElementById("progression-title").textContent=progressionPanelMode==="safehouse"?"SAFEHOUSE":progressionPanelMode==="homegarage"?"PERSONAL GARAGE":progressionPanelMode==="property"?"PROPERTY LISTING":progressionPanelMode==="gas"?"GAS STATION":"CITY AUTO DEALERSHIP";
     document.getElementById("progression-subtitle").textContent="WALLET $"+credits+"  ·  "+playerXP+" XP  ·  REP: "+rank;
     const rows=progressionPanelMode==="safehouse"?[
       ["health","Reinforced armor","Increase maximum health by 20.",[300,650,1100]],["speed","Runner implants","Increase movement speed by 12%.",[350,700,1200]],["damage","Combat training","Increase melee damage by 8.",[400,800,1300]]
     ]:progressionPanelMode==="garage"?[["vehicle","Performance tuning","Improve acceleration and top speed for every car.",[500,950,1500]]]:[];
     const list=document.getElementById("progression-options");list.replaceChildren();
+    if(progressionPanelMode==="property"&&selectedProperty){const p=selectedProperty,row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=p.name+" · "+p.tier;detail.textContent="Private residence, secure interior, full health recovery and a new spawn location.";button.textContent=p.owned?"OWNED":"BUY · $"+p.price;button.disabled=p.owned||credits<p.price;button.addEventListener("click",()=>purchaseProperty(p));info.append(title,detail);row.append(info,button);list.append(row);}
+    if(progressionPanelMode==="gas"&&selectedGasStation&&activeVehicle){const row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");const missing=100-(activeVehicle.fuel??100),cost=Math.ceil(missing*selectedGasStation.pricePerUnit);title.textContent=selectedGasStation.name+" · FUEL "+Math.floor(activeVehicle.fuel??100)+"%";detail.textContent="Fill the tank · $2 per fuel unit.";button.textContent=missing<1?"TANK FULL":"REFUEL · $"+cost;button.disabled=missing<1||credits<cost;button.addEventListener("click",refuelVehicle);info.append(title,detail);row.append(info,button);list.append(row);}
     rows.forEach(([kind,name,desc,costs])=>{const level=equipment[kind],row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=name+" · LV "+level+"/3";detail.textContent=desc;button.textContent=level>=3?"MAXED":"UPGRADE · $"+costs[level];button.disabled=level>=3||credits<costs[level];button.addEventListener("click",()=>buyUpgrade(kind));info.append(title,detail);row.append(info,button);list.append(row);});
     if(progressionPanelMode==="safehouse"&&wantedLevel>0){
       const bounty=wantedLevel*500,row=document.createElement("div");row.className="upgrade-row";
@@ -3491,6 +3519,7 @@
       button.addEventListener("click",()=>{if(credits<bounty){showToast("NOT ENOUGH CREDITS FOR BOUNTY");return;}credits-=bounty;wantedLevel=0;policeHeat=0;releasePoliceToPatrol();saveGame();renderProgressionPanel();renderContractHUD();showToast("BOUNTY PAID · POLICE RECORD CLEARED");});
       info.append(title,detail);row.append(info,button);list.append(row);
     }
+    if(progressionPanelMode==="safehouse"&&homePropertyId){const home=properties.find(p=>p.id===homePropertyId);if(home){const note=document.createElement("p");note.className="progression-foot";note.textContent="OWNED PROPERTY · "+home.name+" · ACTIVE SAFEHOUSE AND SPAWN LOCATION.";list.append(note);}}
     if(progressionPanelMode==="homegarage"){const owned=vehicles.filter(v=>v.owned);const note=document.createElement("p");note.className="progression-foot";note.textContent="PERSONAL FLEET · "+owned.length+" OWNED VEHICLE(S). Drive an unowned car into this bay and press INTERACT to store it.";list.append(note);owned.forEach(v=>{const row=document.createElement("div");row.className="upgrade-row";const label=document.createElement("strong");label.textContent=(v.name||v.style.toUpperCase())+" · "+Math.ceil(v.health)+" HULL";row.append(label);list.append(row);});}if(progressionPanelMode==="garage"){carCatalog.forEach(car=>{const row=document.createElement("div");row.className="upgrade-row";const info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("span"),button=document.createElement("button");title.textContent=car.name;detail.textContent="New "+car.style+" · "+car.health+" hull";button.textContent="BUY · $"+car.price;button.disabled=credits<car.price;button.addEventListener("click",()=>buyCar(car));info.append(title,detail);row.append(info,button);list.append(row);});const repair=document.createElement("button");repair.className="garage-repair";repair.textContent="REPAIR ALL VEHICLES · $"+Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);repair.disabled=credits<vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2||vehicles.every(v=>v.health>=v.maxHealth);repair.addEventListener("click",()=>{const cost=Math.ceil(vehicles.reduce((sum,v)=>sum+(v.maxHealth-v.health),0)*2);if(credits<cost)return;credits-=cost;vehicles.forEach(v=>v.health=v.maxHealth);saveGame();renderProgressionPanel();showToast("GARAGE SERVICE COMPLETE — FLEET RESTORED");});list.append(repair);}
   }
   function buyCar(car){
