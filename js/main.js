@@ -705,7 +705,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:10,nextVehicleId,homePropertyId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,wreckedAt:v.wreckedAt||0}))};
+      const snapshot = {version:10,nextVehicleId,homePropertyId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,wreckedAt:v.wreckedAt||0}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -742,6 +742,7 @@
           }
           if(Number.isFinite(saved.angle))v.angle=saved.angle;
           if(Number.isFinite(saved.health))v.health=clamp(saved.health,0,v.maxHealth);
+      if(Number.isFinite(saved.fuel))v.fuel=clamp(saved.fuel,0,100);
           v.wreckedAt=Number.isFinite(saved.wreckedAt)?saved.wreckedAt:0;
           v.speed=0;v.occupied=false;
         });
@@ -3096,7 +3097,7 @@
       ctx.shadowBlur=0;
     });
     // Stage 5 safehouse and garage waypoints.
-    [[safehouse,"SAFEHOUSE","#39d353"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
+    [[safehouse,homePropertyId?"OWNED HOME":"SAFEHOUSE","#39d353"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
     // Stage 4 contract marker: pulsing diamond and beacon beam at the active objective.
     if(activeContract){
       const p=activeContract,pulse=1+Math.sin(performance.now()/180)*.18;
@@ -3107,6 +3108,8 @@
       ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(0,-70);ctx.stroke();ctx.restore();
     }
     // Dealerships can only be entered at their marked street-facing doorway.
+    properties.forEach(p=>{const d=houseEntrance(p);ctx.save();ctx.translate(d.x,d.y);ctx.fillStyle="#10151e";ctx.strokeStyle=p.owned?"#39d353":"#e6b94b";ctx.lineWidth=2;ctx.shadowColor=p.owned?"#39d353":"#e6b94b";ctx.shadowBlur=12;ctx.fillRect(-10,-9,20,18);ctx.strokeRect(-10,-9,20,18);ctx.fillStyle=p.owned?"#39d353":"#e6b94b";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText(p.owned?"OWNED":"FOR SALE",0,24);ctx.restore();});
+    gasStations.forEach(g=>{const p=gasStationPump(g);ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#111923";ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.shadowColor="#e6b94b";ctx.shadowBlur=10;ctx.fillRect(-9,-13,18,26);ctx.strokeRect(-9,-13,18,26);ctx.fillStyle="#e6b94b";ctx.fillRect(-5,-8,10,6);ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("FUEL",0,25);ctx.restore();});
     publicGarages.forEach(b=>{const door=garageEntrance(b);ctx.save();ctx.translate(door.x,door.y);ctx.fillStyle="#0a0d13";ctx.strokeStyle=b.neon;ctx.lineWidth=2;ctx.shadowColor=b.neon;ctx.shadowBlur=12;ctx.fillRect(-9,-8,18,16);ctx.strokeRect(-9,-8,18,16);ctx.fillStyle=b.neon;ctx.fillRect(4,-1,2,2);ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("ENTRANCE",0,22);ctx.restore();});
     // Contract contact marker remains visible when a job is ready to accept.
     if(!activeContract){
@@ -3367,6 +3370,8 @@
     mctx.fillStyle="#39d353";mctx.fillRect(safehouse.x*sx-3,safehouse.y*sy-3,6,6);
     publicGarages.forEach(b=>{mctx.fillStyle="#e6b94b";mctx.fillRect((b.x+b.w/2)*sx-3,(b.y+b.h/2)*sy-3,6,6);});
     mctx.fillStyle="#b45aff";mctx.fillRect(homeGarage.x*sx-3,homeGarage.y*sy-3,6,6);
+    properties.forEach(p=>{const d=houseEntrance(p);mctx.fillStyle=p.owned?"#39d353":"#e6b94b";mctx.fillRect(d.x*sx-2,d.y*sy-2,4,4);});
+    gasStations.forEach(g=>{const p=gasStationPump(g);mctx.fillStyle="#e6b94b";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
     if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
     else if(!activeContract){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
@@ -3527,7 +3532,7 @@
     const offsets=[[0,0],[58,0],[0,58],[58,58]],slot=vehicles.length%offsets.length;
     const p=nearestOpenGround(homeGarage.x+offsets[slot][0],homeGarage.y+offsets[slot][1],28);
     credits-=car.price;
-    const v={id:nextVehicleId++,name:car.name,x:p.x,y:p.y,angle:0,color:car.color,style:car.style,health:car.health,maxHealth:car.health,speed:0,occupied:false,owned:true,parkedAtHome:true};
+    const v={id:nextVehicleId++,name:car.name,x:p.x,y:p.y,angle:0,color:car.color,style:car.style,health:car.health,maxHealth:car.health,fuel:100,speed:0,occupied:false,owned:true,parkedAtHome:true};
     vehicles.push(v);saveGame();renderProgressionPanel();renderContractHUD();showToast(car.name+" PURCHASED — PARKED AT HOME GARAGE");
   }
   function enterVehicle(v){
@@ -3596,6 +3601,7 @@
   function updateVehicle(dt){
     const v=activeVehicle;if(!v)return;
     const throttle=(keys.has("w")||keys.has("arrowup")||joystick.y<-.12?1:0)-(keys.has("s")||keys.has("arrowdown")||joystick.y>.12?1:0);
+    if((v.fuel??100)<=0){v.fuel=0;v.speed*=Math.pow(.90,dt*60);if(Math.abs(v.speed)<3)v.speed=0;if(!v.fuelWarned){showToast("OUT OF FUEL · FIND A CHAOS FUEL STATION");v.fuelWarned=true;}}
     const steer=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
     const mobileSteer=Math.abs(joystick.x)>.12?joystick.x:0;
     const turn=steer||mobileSteer;
@@ -3606,6 +3612,7 @@
     else if(throttle>0)v.speed=Math.min(265*(1+equipment.vehicle*.08),300*(1+equipment.vehicle*.1)*dt+v.speed);
     else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
     else v.speed*=Math.pow(.965,dt*60);
+    if(Math.abs(v.speed)>8&&v.fuel>0){v.fuel=Math.max(0,(v.fuel??100)-Math.abs(v.speed)*dt*.0015);if(v.fuel<15&&!v.fuelWarned){showToast("LOW FUEL · "+Math.ceil(v.fuel)+"%");v.fuelWarned=true;}}
     if(Math.abs(v.speed)<2)v.speed=0;
     const grip=.25+Math.min(1,Math.abs(v.speed)/170)*.75;
     const steeringAuthority=Math.min(1,Math.abs(v.speed)/55);
