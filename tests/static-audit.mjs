@@ -337,7 +337,7 @@ assert.match(main,/function drawCityTrain\(\)/,"The active train needs a multi-c
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train rendering must participate in ambient depth sorting");
 assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated transport infrastructure must be integrated into the city render pass");
 assert.match(main,/raisedDeck&&!v\?\.onFreeway&&!ramp&&!v\?\.onRamp/,"Ground vehicles must not pass through the raised freeway deck outside the marked ramps");
-assert.doesNotMatch(main,/ctx\.fillRect\(0,top\+6,WORLD\.w,bottom-top-12\)/,"The freeway render pass must not paint over and erase its own driving surface");
+assert.match(main,/ctx\.fillRect\(0,bottom-3,WORLD\.w,5\)/,"The final freeway occlusion pass must reinforce only the lower fascia, not cover lane markings");
 assert.match(main,/attractionZones\.some\(z=>x\+25>z\.x/,"Vehicles must be physically excluded from pedestrian-only attraction grounds");
 assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus activities must be interactable with a cooldown");
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
