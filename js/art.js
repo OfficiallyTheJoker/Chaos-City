@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const TAU=Math.PI*2;
-  const CAMERA_PITCH=.90;
+  const CAMERA_PITCH=.86;
   const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
   const enemyLooks=[
     {base:"#222a35",armor:"#354153",trim:"#f04444",visor:"#ff7782",cloth:"#151b25"},
