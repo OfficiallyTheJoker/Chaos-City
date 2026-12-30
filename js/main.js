@@ -3224,7 +3224,7 @@
     // paired supports on both sides of the street.
     const pierSites=[];
     for(let nodeX=WORLD.block;nodeX<WORLD.w;nodeX+=WORLD.block){
-      for(const dx of [-65,65])for(const groundY of [685,815]){
+      for(const dx of [-60,60])for(const groundY of [685,815]){
         const x=nodeX+dx;
         const blocked=buildings.some(b=>x+14>b.x&&x-14<b.x+b.w&&groundY+14>b.y&&groundY-14<b.y+b.h);
         const inRoad=groundY>streetY-WORLD.road/2-8&&groundY<streetY+WORLD.road/2+8;
