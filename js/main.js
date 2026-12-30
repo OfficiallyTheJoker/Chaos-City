@@ -3609,7 +3609,7 @@
     const braking=keys.has("shift")||runTouch;
     v.braking=braking||throttle<0;
     if(braking)v.speed=Math.abs(v.speed)<520*dt?0:v.speed-Math.sign(v.speed)*520*dt;
-    else if(throttle>0)v.speed=Math.min(265*(1+equipment.vehicle*.08),300*(1+equipment.vehicle*.1)*dt+v.speed);
+    else if(throttle>0&&v.fuel>0)v.speed=Math.min(265*(1+equipment.vehicle*.08),300*(1+equipment.vehicle*.1)*dt+v.speed);
     else if(throttle<0)v.speed=Math.max(-105,v.speed-250*dt);
     else v.speed*=Math.pow(.965,dt*60);
     if(Math.abs(v.speed)>8&&v.fuel>0){v.fuel=Math.max(0,(v.fuel??100)-Math.abs(v.speed)*dt*.0015);if(v.fuel<15&&!v.fuelWarned){showToast("LOW FUEL · "+Math.ceil(v.fuel)+"%");v.fuelWarned=true;}}
