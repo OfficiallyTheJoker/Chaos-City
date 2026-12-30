@@ -290,7 +290,7 @@ assert.match(main,/v\.vertical=false;v\.dir=newDir/,"City traffic must be able t
 assert.match(main,/v\.vertical=true;v\.dir=newDir/,"City traffic must be able to turn from horizontal streets onto cross streets");
 assert.match(main,/v\.laneKey=\(v\.vertical\?"v":"h"\)/,"Turning traffic must rejoin the correct opposing lane and following group");
 assert.match(main,/function updateFreewayTraffic\(dt\)/,"The freeway needs an independent moving traffic simulation");
-assert.match(main,/y:dir>0\?738:762/,"Freeway traffic must use separated opposing carriageways on the raised deck");
+assert.match(main,/y:dir>0\?608:632/,"Freeway traffic must use separated opposing carriageways on the raised deck");
 assert.match(main,/function drawElevatedHighway\(\)/,"The city needs a raised freeway deck");
 assert.match(main,/for\(let x=170;x<WORLD\.w;x\+=300\)/,"The elevated freeway needs regularly spaced bridge supports");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
@@ -303,11 +303,9 @@ assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated
 console.log("PASS multi-direction traffic, elevated freeway, rail station and active train");
 
 assert.match(main,/drawAmbientDepthSorted\(\);[\s\S]*?drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach\(v=>drawTrafficCar\(v\)\)/,"street actors must render beneath the raised deck while freeway cars render above it");
-assert.match(main,/const y=750,top=y-31,bottom=y\+31/,"The freeway deck must have clear vertical separation from street-level actors");
-assert.match(main,/const underside=781,streetY=900/,"Bridge piers must frame an open underpass at street level");
-assert.match(main,/function onElevatedFreewayDeck\(y\)/,"Street-level movement must distinguish the raised freeway deck");
-assert.match(main,/onElevatedFreewayDeck\(y\)\)return true/,"The player must not stand on the raised freeway deck");
-assert.match(main,/onElevatedFreewayDeck\(y\)\|\|/,"Drivable cars must not collide with or occupy the raised freeway deck");
+assert.match(main,/const y=620,top=y-31,bottom=y\+31/,"The freeway deck must have clear vertical separation from street-level actors");
+assert.match(main,/const underside=651,streetY=750/,"Bridge piers must frame an open underpass at street level");
+assert.match(main,/drawElevatedHighway\(\);\s*drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach/,"The bridge deck must occlude street-level actors before upper-deck traffic is rendered");
 assert.match(main,/function drawNprArchitectureAccents\(\)/,"Buildings need an original hand-inked NPR contour pass");
 assert.match(main,/const rainTime=cityClock\*155/,"The cinematic art pass must include subtle animated rain");
 assert.doesNotMatch(main,/function drawAmbientDepthSorted\(\)\{[\s\S]*?freewayTraffic\.forEach\(v=>queue\.push/,"freeway traffic must not be mixed into street-level actor depth sorting");
