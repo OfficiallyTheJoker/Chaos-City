@@ -55,7 +55,16 @@
     {id:4,x:2100,y:145,angle:Math.PI/2,color:"#51418d",style:"hatch",health:100,maxHealth:100,speed:0,occupied:false},
     {id:5,x:450,y:900,angle:0,color:"#39794e",style:"sedan",health:100,maxHealth:100,speed:0,occupied:false},
     {id:6,x:1050,y:900,angle:0,color:"#8a3e31",style:"muscle",health:100,maxHealth:100,speed:0,occupied:false},
-    {id:7,x:1650,y:900,angle:0,color:"#526579",style:"sport",health:100,maxHealth:100,speed:0,occupied:false}
+    {id:7,x:1650,y:900,angle:0,color:"#526579",style:"sport",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:8,x:60,y:120,angle:0,color:"#477f91",style:"hatch",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:9,x:60,y:180,angle:0,color:"#9b3f54",style:"muscle",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:10,x:60,y:240,angle:0,color:"#7a5bb2",style:"sport",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:11,x:60,y:300,angle:0,color:"#8a7b45",style:"hatch",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:12,x:60,y:360,angle:0,color:"#326e80",style:"sedan",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:13,x:60,y:420,angle:0,color:"#b18a4b",style:"muscle",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:14,x:60,y:480,angle:0,color:"#51418d",style:"sport",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:15,x:60,y:540,angle:0,color:"#557c68",style:"sedan",health:100,maxHealth:100,speed:0,occupied:false},
+    {id:16,x:60,y:600,angle:0,color:"#8d557e",style:"hatch",health:100,maxHealth:100,speed:0,occupied:false}
   ];
   const vehicleShots=[];
   let activeVehicle=null;
@@ -412,6 +421,52 @@
     }
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
+
+  // Curbside bays sit just beyond the travel lanes, parallel to the road and
+  // clear of junction approaches. Their outer edge uses the existing sidewalk strip.
+  function buildCityParkingSlots(){
+    const slots=[];
+    let id=0;
+    for(let road=1;road<WORLD.w/WORLD.block;road++){
+      for(let segment=0;segment<WORLD.h/WORLD.block;segment++){
+        for(const along of [118,190])for(const side of [-1,1]){
+          slots.push({id:id++,x:road*WORLD.block+side*48,y:segment*WORLD.block+along,angle:Math.PI/2});
+        }
+      }
+    }
+    for(let road=1;road<WORLD.h/WORLD.block;road++){
+      for(let segment=0;segment<WORLD.w/WORLD.block;segment++){
+        for(const along of [118,190])for(const side of [-1,1]){
+          slots.push({id:id++,x:segment*WORLD.block+along,y:road*WORLD.block+side*48,angle:0});
+        }
+      }
+    }
+    return slots;
+  }
+  const cityParkingSlots=buildCityParkingSlots();
+  function isCurbParkingPosition(v){
+    const onTravelLane=Array.from({length:Math.floor(WORLD.w/WORLD.block)-1},(_,i)=>(i+1)*WORLD.block)
+      .some(road=>Math.abs(Math.abs(v.x-road)-17)<27) ||
+      Array.from({length:Math.floor(WORLD.h/WORLD.block)-1},(_,i)=>(i+1)*WORLD.block)
+      .some(road=>Math.abs(Math.abs(v.y-road)-17)<27);
+    return !onTravelLane && !buildings.some(b=>circleRect(v.x,v.y,23,b));
+  }
+  function assignCityParking(){
+    const assigned=[];
+    vehicles.filter(v=>!v.owned&&!v.parkedAtHome).forEach(v=>{
+      if(v._loadedPosition && isCurbParkingPosition(v))return;
+      const slot=cityParkingSlots.find(p=>
+        !assigned.includes(p.id) &&
+        !vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-p.x,o.y-p.y)<54) &&
+        !cityTraffic.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<50) &&
+        !policeVehicles.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<50) &&
+        !buildings.some(b=>circleRect(p.x,p.y,23,b))
+      );
+      if(!slot)return;
+      v.x=slot.x;v.y=slot.y;v.angle=slot.angle;v.speed=0;v.occupied=false;
+      v.parkingSlot=slot.id;v._loadedPosition=true;assigned.push(slot.id);
+    });
+  }
   // Grid-based A*: every waypoint is walkable and diagonal steps cannot cut corners.
   function findGroundPath(from,to,r=15){
     const cell=ENEMY_NAV_CELL,cols=Math.floor((WORLD.w-2*r)/cell)+1,rows=Math.floor((WORLD.h-2*r)/cell)+1,total=cols*rows;
@@ -645,7 +700,7 @@
           const v=vehicles.find(item=>item.id===saved.id);if(!v)return;
           if(Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
             const x=clamp(saved.x,30,WORLD.w-30),y=clamp(saved.y,30,WORLD.h-30);
-            if(!buildings.some(b=>circleRect(x,y,25,b))){v.x=x;v.y=y;}
+            if(!buildings.some(b=>circleRect(x,y,25,b))){v.x=x;v.y=y;v._loadedPosition=true;}
           }
           if(Number.isFinite(saved.angle))v.angle=saved.angle;
           if(Number.isFinite(saved.health))v.health=clamp(saved.health,0,v.maxHealth);
@@ -656,6 +711,8 @@
     } catch (_) {}
   }
   loadGame();
+  assignCityParking();
+  saveGame();
   const missionTitle = document.querySelector(".objective-card strong");
   const missionDetail = document.querySelector(".objective-card>span:last-of-type");
   function renderObjective(){
@@ -3237,7 +3294,7 @@
       buildings.some(b=>circleRect(x,y,25,b))||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
-      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<48);
+      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27);
   }
   // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
   // Player-owned wrecks are towed back to the home garage instead of being lost.
