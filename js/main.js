@@ -1680,8 +1680,8 @@
       if(ix<camera.x-100||iy<camera.y-100||ix>camera.x+width+100||iy>camera.y+height/CAMERA_PITCH+100)continue;
       ctx.save();
       ctx.fillStyle="#e8edf0a8";
-      ctx.fillRect(ix-31,iy-59,14,3);ctx.fillRect(ix+17,iy+56,14,3);
-      ctx.fillRect(ix-59,iy+17,3,14);ctx.fillRect(ix+56,iy-31,3,14);
+      ctx.fillRect(ix-31,iy-59,28,3);ctx.fillRect(ix+3,iy+56,28,3);
+      ctx.fillRect(ix-59,iy+3,3,28);ctx.fillRect(ix+56,iy-31,3,28);
       const arrow=(x,y,angle)=>{
         ctx.save();ctx.translate(x,y);ctx.rotate(angle);
         ctx.fillStyle="#d9e0e65c";ctx.strokeStyle="#eef2f477";ctx.lineWidth=1;
