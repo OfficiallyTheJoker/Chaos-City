@@ -1954,26 +1954,54 @@
       ctx.moveTo(ix+61,iy-34);ctx.lineTo(ix+61,iy-15);
       ctx.stroke();ctx.restore();
     }
-    // Raised 2.5D curb-cut ramps at every marked crossing.
-    // Visual-only geometry: pedestrian waypoint positions and road boundaries stay unchanged.
+    // Beveled 2.5D curb-cut ramps at every marked crossing.
+    // Highlighted lips, sloped concrete faces and tactile pads bridge road and sidewalk.
+    // This is a render-only upgrade; pedestrian paths and traffic geometry are unchanged.
+    const drawRamp=(points,edgeA,edgeB,accent)=>{
+      const [a,b,c,d]=points;
+      const ramp=ctx.createLinearGradient(a.x,a.y,c.x,c.y);
+      ramp.addColorStop(0,"#303944");ramp.addColorStop(.48,"#202a34");ramp.addColorStop(1,"#111820");
+      ctx.fillStyle=ramp;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
+      // Raised curb lip on the sidewalk edge, with a dark vertical return on the road edge.
+      ctx.strokeStyle="#aeb9c477";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.strokeStyle="#05090fbb";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(c.x,c.y);ctx.stroke();
+      ctx.strokeStyle="#71808e66";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(edgeA.x,edgeA.y);ctx.lineTo(edgeB.x,edgeB.y);ctx.stroke();
+      // Subtle district-colored reflectance at the ramp's outside shoulders.
+      ctx.strokeStyle=accent+"44";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(d.x,d.y);ctx.moveTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.stroke();
+      // Fine transverse scoring gives the sloped surface readable scale.
+      ctx.strokeStyle="#c0c9d022";ctx.lineWidth=.7;
+      for(let n=1;n<=2;n++){
+        const t=n/3;
+        ctx.beginPath();ctx.moveTo(a.x+(d.x-a.x)*t,a.y+(d.y-a.y)*t);ctx.lineTo(b.x+(c.x-b.x)*t,b.y+(c.y-b.y)*t);ctx.stroke();
+      }
+    };
     for(let x=0;x<=WORLD.w;x+=WORLD.block)for(let y=0;y<=WORLD.h;y+=WORLD.block){
-      ctx.fillStyle="#161d25";
-      // North and south sidewalk ramps.
+      if(x<camera.x-110||y<camera.y-110||x>camera.x+width+110||y>camera.y+height/CAMERA_PITCH+110)continue;
+      const accent=x>=WORLD.w/2?(y>=WORLD.h/2?"#ff5caa":"#e6b94b"):(y>=WORLD.h/2?"#54b987":"#a45cff");
+      // North and south approaches: first edge touches the sidewalk, last edge meets asphalt.
       for(const sign of [-1,1]){
         const cy=y+sign*(WORLD.road/2+8);
-        ctx.beginPath();ctx.moveTo(x-17,cy-sign*8);ctx.lineTo(x+17,cy-sign*8);ctx.lineTo(x+12,cy+sign*10);ctx.lineTo(x-12,cy+sign*10);ctx.closePath();ctx.fill();
-        ctx.strokeStyle="#87929e55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-12,cy+sign*8);ctx.lineTo(x+12,cy+sign*8);ctx.stroke();
-        // Fine tactile warning studs just behind the ramp lip.
-        ctx.fillStyle="#c5a66b55";
-        for(let d=-8;d<=8;d+=8)for(let t=0;t<3;t++){ctx.beginPath();ctx.arc(x+d,cy+sign*(11+t*4),1.2,0,Math.PI*2);ctx.fill();}
+        drawRamp([
+          {x:x-17,y:cy-sign*8},{x:x+17,y:cy-sign*8},
+          {x:x+12,y:cy+sign*10},{x:x-12,y:cy+sign*10}
+        ],{x:x-12,y:cy+sign*8},{x:x+12,y:cy+sign*8},accent);
+        // Tactile warning domes sit on the level sidewalk side of the ramp.
+        ctx.fillStyle="#d4b47788";
+        for(let d=-8;d<=8;d+=8)for(let t=0;t<2;t++){
+          ctx.beginPath();ctx.ellipse(x+d,cy+sign*(11+t*5),1.35,1,0,0,Math.PI*2);ctx.fill();
+        }
       }
-      // West and east sidewalk ramps.
+      // West and east approaches.
       for(const sign of [-1,1]){
         const cx=x+sign*(WORLD.road/2+8);
-        ctx.fillStyle="#161d25";ctx.beginPath();ctx.moveTo(cx-sign*8,y-17);ctx.lineTo(cx-sign*8,y+17);ctx.lineTo(cx+sign*10,y+12);ctx.lineTo(cx+sign*10,y-12);ctx.closePath();ctx.fill();
-        ctx.strokeStyle="#87929e55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+sign*8,y-12);ctx.lineTo(cx+sign*8,y+12);ctx.stroke();
-        ctx.fillStyle="#c5a66b55";
-        for(let d=-8;d<=8;d+=8)for(let t=0;t<3;t++){ctx.beginPath();ctx.arc(cx+sign*(11+t*4),y+d,1.2,0,Math.PI*2);ctx.fill();}
+        drawRamp([
+          {x:cx-sign*8,y:y-17},{x:cx-sign*8,y:y+17},
+          {x:cx+sign*10,y:y+12},{x:cx+sign*10,y:y-12}
+        ],{x:cx+sign*8,y:y-12},{x:cx+sign*8,y:y+12},accent);
+        ctx.fillStyle="#d4b47788";
+        for(let d=-8;d<=8;d+=8)for(let t=0;t<2;t++){
+          ctx.beginPath();ctx.ellipse(cx+sign*(11+t*5),y+d,1,1.35,0,0,Math.PI*2);ctx.fill();
+        }
       }
     }
     // Environmental detail pass: pavement joints, manholes, road arrows and ground decals.
