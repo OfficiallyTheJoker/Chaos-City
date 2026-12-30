@@ -2136,6 +2136,27 @@
             ctx.strokeStyle="#b8c6d477";ctx.lineWidth=1;ctx.strokeRect(wx-.5,wy-.5,ww+1,wh+1);
           }
         }
+        // Projected storefront awning and hanging blade sign add a readable street-facing layer.
+        if(b.type==="shop"||b.type==="club"||b.type==="stripClub"||b.district==="carnival"){
+          const awnY=doorY-doorH*.88,awnX=doorX-7,awnW=doorW+14,proj=Math.max(5,depthX*.22);
+          ctx.fillStyle="#050812";ctx.beginPath();
+          ctx.moveTo(awnX,awnY);ctx.lineTo(awnX+awnW,awnY);
+          ctx.lineTo(awnX+awnW+proj,awnY+proj*.42);ctx.lineTo(awnX+proj,awnY+proj*.42);ctx.closePath();ctx.fill();
+          ctx.fillStyle=b.neon+"bb";ctx.beginPath();
+          ctx.moveTo(awnX+1,awnY+1);ctx.lineTo(awnX+awnW-1,awnY+1);
+          ctx.lineTo(awnX+awnW+proj-1,awnY+proj*.42-1);ctx.lineTo(awnX+proj+1,awnY+proj*.42-1);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#dce5ef99";ctx.lineWidth=1;ctx.beginPath();
+          ctx.moveTo(awnX+proj,awnY+proj*.42);ctx.lineTo(awnX+awnW+proj,awnY+proj*.42);ctx.stroke();
+          for(let stripe=1;stripe<5;stripe++){
+            const sx=awnX+awnW*stripe/5;
+            ctx.strokeStyle="#f5e6ff88";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,awnY+1);ctx.lineTo(sx+proj,awnY+proj*.42);ctx.stroke();
+          }
+          const signX=doorX+doorW+13+proj,signY=doorY-doorH*.72,signH=Math.max(19,doorH*.68);
+          ctx.strokeStyle="#69798b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(signX-5,signY+4);ctx.lineTo(signX-1,signY+4);ctx.lineTo(signX-1,signY+signH*.5);ctx.stroke();
+          ctx.fillStyle="#080d18";ctx.fillRect(signX,signY,8,signH);
+          ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;ctx.fillRect(signX+2,signY+3,4,signH-6);ctx.shadowBlur=0;
+          ctx.strokeStyle="#d8e2ee99";ctx.lineWidth=1;ctx.strokeRect(signX-.5,signY-.5,9,signH+1);
+        }
         // Contact shadow visually seats the stoop against the sidewalk.
         ctx.fillStyle="#02040a66";ctx.beginPath();
         ctx.ellipse(doorX+doorW*.5+faceSkew,doorY+doorH+faceDrop+3,doorW*.95,4,.04,0,Math.PI*2);ctx.fill();
