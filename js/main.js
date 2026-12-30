@@ -460,9 +460,11 @@
     {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440,type:"circus",entry:{x:2740,y:1880}}
   ];
   const attractionCooldowns={carnival:0,circus:0};
+  // Denver-inspired curved entrance/exit ramps. Control points flatten the
+  // freeway end so vehicles merge parallel to traffic instead of hitting it diagonally.
   const freewayRampPaths=[
-    {id:"eastbound",x1:900,y1:1000,x2:1090,y2:610,laneY:610,dir:1},
-    {id:"westbound",x1:2100,y1:1000,x2:1910,y2:630,laneY:630,dir:-1}
+    {id:"eastbound",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
+    {id:"westbound",x1:2100,y1:1000,c1x:2100,c1y:850,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1}
   ];
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
   attractionZones.forEach(zone=>{
@@ -2222,15 +2224,44 @@
     }
     // Two reserved slip lanes provide broad, striped approaches into the elevated carriageways.
     const drawSlipRamp=(r)=>{
-      const dx=r.x2-r.x1,dy=r.y2-r.y1,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
-      const edge=(x,y,w)=>({x:x+nx*w,y:y+ny*w});
-      const a=edge(r.x1,r.y1,34),b=edge(r.x1,r.y1,-34),c=edge(r.x2,r.y2,-23),d=edge(r.x2,r.y2,23);
-      ctx.fillStyle="#182431";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
-      ctx.strokeStyle="#526477";ctx.lineWidth=13;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(d.x,d.y);ctx.moveTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.stroke();
-      ctx.strokeStyle="#c5d0d8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(d.x,d.y);ctx.moveTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.stroke();
-      ctx.strokeStyle="#f2d995";ctx.lineWidth=1.8;ctx.setLineDash([13,10]);ctx.beginPath();ctx.moveTo(r.x1,r.y1);ctx.lineTo(r.x2,r.y2);ctx.stroke();ctx.setLineDash([]);
-      for(let t=.12;t<.9;t+=.13){const px=r.x1+dx*t,py=r.y1+dy*t;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(px,py,2.2,0,Math.PI*2);ctx.fill();}
-      ctx.fillStyle="#e6b94b";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("FREEWAY MERGE",r.x1+dx*.35,r.y1+dy*.35-18);
+      const samples=[];
+      for(let i=0;i<=32;i++){
+        const t=i/32,u=1-t;
+        const x=u*u*u*r.x1+3*u*u*t*r.c1x+3*u*t*t*r.c2x+t*t*t*r.x2;
+        const y=u*u*u*r.y1+3*u*u*t*r.c1y+3*u*t*t*r.c2y+t*t*t*r.y2;
+        const dx=3*u*u*(r.c1x-r.x1)+6*u*t*(r.c2x-r.c1x)+3*t*t*(r.x2-r.c2x);
+        const dy=3*u*u*(r.c1y-r.y1)+6*u*t*(r.c2y-r.c1y)+3*t*t*(r.y2-r.c2y);
+        const len=Math.max(1,Math.hypot(dx,dy)),half=34-11*t;
+        samples.push({x,y,nx:-dy/len,ny:dx/len,half});
+      }
+      const left=samples.map(p=>({x:p.x+p.nx*p.half,y:p.y+p.ny*p.half}));
+      const right=samples.slice().reverse().map(p=>({x:p.x-p.nx*p.half,y:p.y-p.ny*p.half}));
+      ctx.fillStyle="#182431";ctx.beginPath();ctx.moveTo(left[0].x,left[0].y);
+      left.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));right.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fill();
+      // Raised retaining edges, metal guardrails, reflective posts and merge gore.
+      [left,right].forEach((edge,side)=>{
+        ctx.strokeStyle="#080f18";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();
+        edge.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+        ctx.strokeStyle=side?"#8997a5":"#b4c0cb";ctx.lineWidth=3;ctx.beginPath();
+        edge.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+        for(let i=3;i<edge.length-2;i+=4){
+          const p=edge[i];ctx.fillStyle="#e6b94b";ctx.fillRect(p.x-1.4,p.y-1.4,2.8,2.8);
+        }
+      });
+      ctx.strokeStyle="#f2d995";ctx.lineWidth=2;ctx.setLineDash([12,10]);ctx.beginPath();
+      samples.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);
+      // Solid merge taper and painted directional chevrons at the freeway throat.
+      const end=samples[samples.length-1];
+      ctx.strokeStyle="#f5f0df";ctx.lineWidth=2.5;ctx.beginPath();
+      ctx.moveTo(end.x-end.nx*23,end.y-end.ny*23);ctx.lineTo(end.x+end.nx*23,end.y+end.ny*23);ctx.stroke();
+      for(let i=0;i<4;i++){
+        const p=samples[25+i];
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.ny,p.nx));
+        ctx.strokeStyle="#e9edf0a8";ctx.lineWidth=2;ctx.beginPath();
+        ctx.moveTo(-7,-5);ctx.lineTo(0,0);ctx.lineTo(-7,5);ctx.stroke();ctx.restore();
+      }
+      ctx.fillStyle="#e6b94b";ctx.font="900 8px Inter";ctx.textAlign="center";
+      ctx.fillText("ON / OFF RAMP",r.x1+(r.x2-r.x1)*.32,r.y1+(r.y2-r.y1)*.32-25);
     };
     freewayRampPaths.forEach(drawSlipRamp);
     // Overhead gantries and directional freeway boards add unmistakable highway scale.
@@ -3960,18 +3991,39 @@
     v.occupied=false;v.speed=0;activeVehicle=null;
     showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
+  function rampPoint(r,t){
+    const u=1-t;
+    const x=u*u*u*r.x1+3*u*u*t*r.c1x+3*u*t*t*r.c2x+t*t*t*r.x2;
+    const y=u*u*u*r.y1+3*u*u*t*r.c1y+3*u*t*t*r.c2y+t*t*t*r.y2;
+    const dx=3*u*u*(r.c1x-r.x1)+6*u*t*(r.c2x-r.c1x)+3*t*t*(r.x2-r.c2x);
+    const dy=3*u*u*(r.c1y-r.y1)+6*u*t*(r.c2y-r.c1y)+3*t*t*(r.y2-r.c2y);
+    return {x,y,dx,dy};
+  }
   function rampDistance(px,py,r){
-    const dx=r.x2-r.x1,dy=r.y2-r.y1,t=clamp(((px-r.x1)*dx+(py-r.y1)*dy)/(dx*dx+dy*dy),0,1);
-    return {distance:Math.hypot(px-(r.x1+t*dx),py-(r.y1+t*dy)),progress:t};
+    let best={distance:Infinity,progress:0,dx:r.x2-r.x1,dy:r.y2-r.y1};
+    let prev=rampPoint(r,0);
+    for(let i=1;i<=40;i++){
+      const t=i/40,next=rampPoint(r,t),sx=next.x-prev.x,sy=next.y-prev.y;
+      const u=clamp(((px-prev.x)*sx+(py-prev.y)*sy)/(sx*sx+sy*sy||1),0,1);
+      const x=prev.x+sx*u,y=prev.y+sy*u,distance=Math.hypot(px-x,py-y);
+      if(distance<best.distance){
+        const tangent=rampPoint(r,(i-1+u)/40);
+        best={distance,progress:(i-1+u)/40,dx:tangent.dx,dy:tangent.dy};
+      }
+      prev=next;
+    }
+    return best;
   }
   function vehicleBlocked(x,y,v){
     const ramp=freewayRampPaths.some(r=>rampDistance(x,y,r).distance<43);
     const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
+    const freewayLaneSafe=y>=578&&y<=662&&!(y>614&&y<626);
     const attraction=attractionZones.some(z=>x+25>z.x&&x-25<z.x+z.w&&y+25>z.y&&y-25<z.y+z.h);
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
       buildings.some(b=>circleRect(x,y,25,b))||
       attraction||
       (raisedDeck&&!v?.onFreeway&&!ramp)||
+      (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!ramp)||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27)||
@@ -4035,16 +4087,34 @@
       if(Math.abs(v.speed)>72)damageVehicle(v,Math.min(24,Math.abs(v.speed)*.065));
       v.speed*=-.22;
     }
-    // Merge only at a ramp's physical deck endpoint, travelling uphill in its direction.
+    // Assist steering along the curved ramp so mobile controls can follow its bend.
+    const nearbyRamp=freewayRampPaths.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
+      .filter(q=>q.p.distance<46&&q.p.progress>.06&&q.p.progress<.98)
+      .sort((a,b)=>a.p.distance-b.p.distance)[0];
+    if(nearbyRamp&&Math.abs(v.speed)>18){
+      const {r,p}=nearbyRamp,forward=Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy;
+      if((!v.onFreeway&&forward>0)||(v.onFreeway&&forward<0)){
+        const target=Math.atan2(p.dy,p.dx)+(forward<0?Math.PI:0);
+        let delta=Math.atan2(Math.sin(target-v.angle),Math.cos(target-v.angle));
+        v.angle+=clamp(delta,-1.25*dt,1.25*dt);
+      }
+    }
+    // Enter only at the flattened deck throat, aligned with the freeway lane.
     if(!v.onFreeway&&Math.abs(v.speed)>20){
       const ramp=freewayRampPaths.find(r=>{
-        const p=rampDistance(v.x,v.y,r),dx=r.x2-r.x1,dy=r.y2-r.y1,len=Math.hypot(dx,dy);
-        const alignment=(Math.cos(v.angle)*dx+Math.sin(v.angle)*dy)/len;
-        return p.distance<39&&p.progress>.82&&alignment>.58;
+        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+        return p.distance<38&&p.progress>.94&&alignment>.72;
       });
       if(ramp){v.x=ramp.x2;v.y=ramp.laneY;v.angle=ramp.dir>0?0:Math.PI;v.onFreeway=true;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
     }
-    if(v.onFreeway&&(v.y<545||v.y>695))v.onFreeway=false;
+    // Leave only by reversing onto a real ramp; guardrails block arbitrary deck exits.
+    if(v.onFreeway&&Math.abs(v.speed)>18){
+      const exitRamp=freewayRampPaths.find(r=>{
+        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+        return p.distance<42&&p.progress<.985&&alignment<-.68;
+      });
+      if(exitRamp){v.onFreeway=false;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
+    }
     // Police cruisers have their own hull and can be disabled by a high-speed ram.
     policeVehicles.forEach(car=>{
       if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
