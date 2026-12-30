@@ -666,9 +666,12 @@
   }
   resetCityTraffic();
   freewayTraffic.splice(0,freewayTraffic.length);
+  // Four-lane elevated freeway: two lanes in each direction, with a central median.
+  // Two cars occupy each lane and remain separated by their fixed lane center.
   for(let n=0;n<8;n++){
     const dir=n%2===0?1:-1;
-    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?608:632,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    const laneOffset=dir>0?(n%4===0?-39:-13):(n%4===1?13:39);
+    freewayTraffic.push({id:n,x:160+n*265,y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -2138,7 +2141,9 @@
   }
 
   function drawElevatedHighway(){
-    const y=620,top=y-31,bottom=y+31;
+    // 4-lane raised expressway: two eastbound lanes, two westbound lanes,
+    // full-width shoulders and a raised central divider.
+    const y=620,top=y-55,bottom=y+55;
     if(y<camera.y-150||y>camera.y+height/CAMERA_PITCH+150)return;
     // Isolate bridge rendering from leftover actor/neon canvas effects. The
     // roadway slab must be fully opaque so street-level headlights and glow
@@ -2153,9 +2158,11 @@
     deck.addColorStop(0,"#8995a2");deck.addColorStop(.12,"#485462");deck.addColorStop(.55,"#252f3c");deck.addColorStop(1,"#111a25");
     ctx.fillStyle=deck;ctx.fillRect(0,top,WORLD.w,bottom-top);
     ctx.fillStyle="#0b111b";ctx.fillRect(0,top+6,WORLD.w,bottom-top-12);
-    ctx.strokeStyle="#dce4ed33";ctx.lineWidth=1.5;ctx.setLineDash([18,15]);
-    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD.w,y);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle="#566575";ctx.fillRect(0,y-2,WORLD.w,4);
+    // Raised central concrete median separates opposing traffic streams.
+    ctx.fillStyle="#101923";ctx.fillRect(0,y-6,WORLD.w,12);
+    ctx.fillStyle="#64717e";ctx.fillRect(0,y-6,WORLD.w,2);
+    ctx.fillStyle="#263443";ctx.fillRect(0,y+4,WORLD.w,2);
+    ctx.fillStyle="#c5d0d8";ctx.fillRect(0,y-1,WORLD.w,2);
     ctx.fillStyle="#b9c6d288";ctx.fillRect(0,top+1,WORLD.w,1.5);
     ctx.fillStyle="#d5e0eb66";ctx.fillRect(0,bottom-2,WORLD.w,1.5);
     for(let x=0;x<WORLD.w;x+=90){ctx.fillStyle="#c7d1dc18";ctx.fillRect(x,top+7,2,bottom-top-14);}
@@ -2187,9 +2194,39 @@
       ctx.fillText(i===1?"DOWNTOWN · EXIT 3":"CHAOS FREEWAY",gx,top-39);
       ctx.fillStyle="#e8edf3";ctx.font="bold 6px Inter";ctx.fillText(i===1?"LOCAL / EXPRESS":"KEEP RIGHT",gx,top-32);
     });
-    // Lane reflectors and dashed shoulder markings.
-    ctx.strokeStyle="#f4f0df99";ctx.lineWidth=1.5;ctx.setLineDash([24,17]);
-    ctx.beginPath();ctx.moveTo(0,top+18);ctx.lineTo(WORLD.w,top+18);ctx.moveTo(0,bottom-18);ctx.lineTo(WORLD.w,bottom-18);ctx.stroke();ctx.setLineDash([]);
+    // Dashed lane separators: one between the two lanes in each direction.
+    ctx.strokeStyle="#f4f0dfcc";ctx.lineWidth=1.8;ctx.setLineDash([28,19]);
+    ctx.beginPath();
+    ctx.moveTo(0,y-26);ctx.lineTo(WORLD.w,y-26);
+    ctx.moveTo(0,y+26);ctx.lineTo(WORLD.w,y+26);
+    ctx.stroke();ctx.setLineDash([]);
+    // Continuous shoulder lines and rumble strips make the road edges readable.
+    ctx.strokeStyle="#f8f5e8dd";ctx.lineWidth=2;ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(0,y-48);ctx.lineTo(WORLD.w,y-48);
+    ctx.moveTo(0,y+48);ctx.lineTo(WORLD.w,y+48);
+    ctx.stroke();
+    ctx.strokeStyle="#e7edf477";ctx.lineWidth=1;ctx.setLineDash([5,5]);
+    ctx.beginPath();
+    ctx.moveTo(0,y-53);ctx.lineTo(WORLD.w,y-53);
+    ctx.moveTo(0,y+53);ctx.lineTo(WORLD.w,y+53);
+    ctx.stroke();ctx.setLineDash([]);
+    // Repeating directional arrows are painted into the center of each lane.
+    for(let x=100;x<WORLD.w;x+=240){
+      for(const laneY of [y-39,y-13,y+13,y+39]){
+        const dir=laneY<y?1:-1;
+        ctx.save();ctx.translate(x,laneY);ctx.scale(dir,1);
+        ctx.fillStyle="#e9edf477";ctx.beginPath();
+        ctx.moveTo(0,-5);ctx.lineTo(8,0);ctx.lineTo(2,0);ctx.lineTo(2,5);
+        ctx.lineTo(-2,5);ctx.lineTo(-2,0);ctx.lineTo(-8,0);ctx.closePath();
+        ctx.fill();ctx.restore();
+      }
+    }
+    // Shoulder rumble blocks and reflectors.
+    for(let x=30;x<WORLD.w;x+=84){
+      ctx.fillStyle="#d9e0e855";ctx.fillRect(x,y-52,20,1.5);
+      ctx.fillRect(x,y+50,20,1.5);
+    }
     ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  ELEVATED",camera.x+28,y-39);
     // Opaque underside occlusion plate, independent of the decorative deck details.
     ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle="#111a25";
@@ -3544,7 +3581,7 @@
   // Draw only the bridge underside fascia and piers over street-level actors.
   // Never repaint the elevated road surface across the underpass.
   function drawHighwayOverpassDepthPass(){
-    const underside=651,streetY=750;
+    const underside=675,streetY=750;
     if(streetY<camera.y-120||streetY>camera.y+height/CAMERA_PITCH+120)return;
     ctx.save();
     const fascia=ctx.createLinearGradient(0,underside-2,0,underside+15);
