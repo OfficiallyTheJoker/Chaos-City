@@ -229,3 +229,10 @@ assert.match(main,/Fine transverse scoring gives the sloped surface readable sca
 assert.match(main,/Tactile warning domes sit on the level sidewalk side of the ramp/,"Tactile paving must remain on the sidewalk side of each ramp");
 assert.match(main,/x<camera\.x-110\|\|y<camera\.y-110/,"Curb ramp rendering must cull intersections outside the camera view");
 console.log("PASS beveled curb ramps and sidewalk-to-road transitions");
+
+assert.match(main,/Road-edge gutter channels and curb drainage slots/,"Road edges need a dedicated gutter transition pass");
+assert.match(main,/Drain slots are kept away from intersection corners and crossing approaches/,"Drainage details must stay clear of crossing corners");
+assert.match(main,/ctx\.fillRect\(edge-3,drainY-9,6,18\)/,"Vertical curb drains need recessed slot geometry");
+assert.match(main,/ctx\.fillRect\(drainX-9,edge-3,18,6\)/,"Horizontal curb drains need recessed slot geometry");
+assert.match(main,/x<camera\.x-50\|\|x>camera\.x\+width\+50/,"Vertical curb details must be camera culled");
+console.log("PASS curbside gutter channels and drainage transitions");
