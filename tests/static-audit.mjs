@@ -254,3 +254,10 @@ assert.match(main,/v\.braking=braking\|\|throttle<0/,"The player vehicle must ex
 assert.match(main,/const braking=!!v\.braking\|\|\(Number\.isFinite\(v\.currentSpeed\)/,"Brake lamp intensity must respond to active braking or reduced traffic speed");
 assert.match(main,/const brakeGlow=ctx\.createRadialGradient\(rearX,0,1,rearX,0,28\)/,"Brake lamps need a restrained red glow behind the vehicle");
 console.log("PASS directional brake lamps and deceleration glow");
+
+
+assert.match(main,/v\.turnSignal=Math\.abs\(turn\)>.08\?Math\.sign\(turn\):0/,"Player steering must select the corresponding turn-signal side");
+assert.match(main,/const blink=\(cityClock%1\)<\.56/,"Turn signals must flash at a steady visible cadence");
+assert.match(main,/const side=v\.turnSignal>0\?1:-1,signalY=side\*\(half-2\.5\)/,"Turn indicators must appear on the side matching steering direction");
+assert.match(main,/ctx\.fillRect\(length\/2-7,signalY-2,4,4\);\s*ctx\.fillRect\(-length\/2\+3,signalY-2,4,4\)/,"Front and rear amber turn indicators must illuminate together");
+console.log("PASS steering-responsive front and rear turn indicators");
