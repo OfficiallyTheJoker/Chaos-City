@@ -8,6 +8,18 @@
   const districtEl = document.getElementById("district");
   const progressEl = document.getElementById("objective-progress");
   const objectiveCard = document.querySelector(".objective-card");
+  const objectiveToggle = document.getElementById("objective-toggle");
+  let objectivesMinimized = false;
+  try{objectivesMinimized=localStorage.getItem("chaosCityObjectivesMinimized")==="1";}catch(_){}
+  function setObjectivesMinimized(minimized){
+    objectivesMinimized=!!minimized;
+    objectiveCard?.classList.toggle("collapsed",objectivesMinimized);
+    document.documentElement.classList.toggle("objectives-collapsed",objectivesMinimized);
+    if(objectiveToggle){objectiveToggle.textContent=objectivesMinimized?"+":"−";objectiveToggle.setAttribute("aria-expanded",String(!objectivesMinimized));objectiveToggle.setAttribute("aria-label",objectivesMinimized?"Show active objectives":"Minimize active objectives");}
+    try{localStorage.setItem("chaosCityObjectivesMinimized",objectivesMinimized?"1":"0");}catch(_){}
+  }
+  objectiveToggle?.addEventListener("click",()=>setObjectivesMinimized(!objectivesMinimized));
+  setObjectivesMinimized(objectivesMinimized);
   const toastEl = document.getElementById("toast");
   const pauseOverlay = document.getElementById("pause-overlay");
   const gameOverOverlay = document.getElementById("game-over-overlay");
