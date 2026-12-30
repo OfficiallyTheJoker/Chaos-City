@@ -2284,6 +2284,15 @@
       const right=samples.slice().reverse().map(p=>({x:p.x-p.nx*p.half,y:p.y-p.ny*p.half}));
       ctx.fillStyle="#182431";ctx.beginPath();ctx.moveTo(left[0].x,left[0].y);
       left.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));right.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fill();
+      // Deep under-deck shadows and concrete support bents make the curved ramps read as elevated infrastructure.
+      ctx.strokeStyle="#02050bd9";ctx.lineWidth=72;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18):ctx.moveTo(p.x+10,p.y+18));ctx.stroke();
+      for(const t of [.22,.46,.70,.88]){
+        const p=samples[Math.round(t*32)],pierW=13+(1-t)*5;
+        ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,p.y+12,pierW+3,52);
+        ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,p.y+12,pierW,48);
+        ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,p.y+12,2,47);
+        ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,p.y+56,pierW*2+3,7);
+      }
       // Raised retaining edges, metal guardrails, reflective posts and merge gore.
       [left,right].forEach((edge,side)=>{
         // Thick concrete retaining wall under the rail, with a lit coping edge.
@@ -2297,8 +2306,11 @@
           const p=edge[i];ctx.fillStyle="#e6b94b";ctx.fillRect(p.x-1.4,p.y-1.4,2.8,2.8);
         }
       });
-      ctx.strokeStyle="#f2d995";ctx.lineWidth=2;ctx.setLineDash([12,10]);ctx.beginPath();
+      // Broken lane divider follows the actual curve; a continuous edge line alone made this look like a painted path.
+      ctx.strokeStyle="#dce5edaa";ctx.lineWidth=2;ctx.setLineDash([15,13]);ctx.beginPath();
       samples.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle="#f2d995";ctx.lineWidth=2;ctx.setLineDash([12,10]);ctx.beginPath();
+      samples.forEach((p,i)=>i?ctx.lineTo(p.x+p.nx*12,p.y+p.ny*12):ctx.moveTo(p.x+p.nx*12,p.y+p.ny*12));ctx.stroke();ctx.setLineDash([]);
       // Solid merge taper and painted directional chevrons at the freeway throat.
       const end=samples[samples.length-1];
       ctx.strokeStyle="#f5f0df";ctx.lineWidth=2.5;ctx.beginPath();
@@ -2517,6 +2529,23 @@
       ctx.fillStyle="#f4edf4";ctx.font="900 18px Inter";ctx.textAlign="center";ctx.shadowColor=z.type==="carnival"?"#ff5caa":"#e6b94b";ctx.shadowBlur=14;ctx.fillText(z.name,z.x+z.w/2,z.y+z.h-24);ctx.shadowBlur=0;
       ctx.fillStyle="#0b1119";ctx.fillRect(z.x+z.w*.4,z.y-8,z.w*.2,18);ctx.strokeStyle=z.type==="carnival"?"#ff5caa":"#e6b94b";ctx.lineWidth=3;ctx.strokeRect(z.x+z.w*.4,z.y-8,z.w*.2,18);
     });
+  }
+  function drawStreetNameSigns(){
+    const minX=Math.max(0,Math.floor((camera.x-130)/WORLD.block)),maxX=Math.min(verticalStreetNames.length-1,Math.ceil((camera.x+width+130)/WORLD.block));
+    const minY=Math.max(0,Math.floor((camera.y-130)/WORLD.block)),maxY=Math.min(horizontalStreetNames.length-1,Math.ceil((camera.y+height/CAMERA_PITCH+130)/WORLD.block));
+    for(let ix=minX;ix<=maxX;ix++)for(let iy=minY;iy<=maxY;iy++){
+      const x=ix*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8,y=iy*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8;
+      // Two perpendicular street blades on a raised corner post.
+      ctx.fillStyle="#050a12";ctx.beginPath();ctx.ellipse(x+4,y+5,15,7,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#263544";ctx.fillRect(x-2,y-43,4,47);ctx.fillStyle="#9aa9b8";ctx.fillRect(x-1,y-42,1,44);
+      const plate=(px,py,w,label,fill)=>{
+        ctx.fillStyle="#07111a";ctx.fillRect(px,py,w,12);ctx.fillStyle=fill;ctx.fillRect(px+1,py+1,w-2,10);
+        ctx.strokeStyle="#aab9c8";ctx.lineWidth=.7;ctx.strokeRect(px+.5,py+.5,w-1,11);
+        ctx.fillStyle="#f1f5f7";ctx.font="900 6.5px Inter";ctx.textAlign="center";ctx.fillText(label,px+w/2,py+8,w-5);
+      };
+      plate(x-52,y-40,104,verticalStreetName(ix),"#174b46");
+      plate(x-52,y-26,104,horizontalStreetName(iy),"#244968");
+    }
   }
   function drawWorld() {
     if(interiorHome){drawHomeInterior();return;}
@@ -2813,6 +2842,7 @@
       }
     });
     drawAttractionGrounds();
+    drawStreetNameSigns();
     drawFreewaySupportPlots();
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
