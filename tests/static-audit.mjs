@@ -309,7 +309,7 @@ assert.match(main,/ctx\.fillRect\(x-22,groundY-4,44,11\)/,"Bridge supports need 
 assert.match(main,/ctx\.lineWidth=15/,"Ramp retaining walls need a continuous concrete outer face");
 assert.match(main,/ctx\.fillRect\(gx,underside\+4,42,5\)/,"The underpass soffit needs visible recessed structural bays");
 assert.match(main,/function drawElevatedHighway\(\)/,"The city needs a raised freeway deck");
-assert.match(main,/const freewayPierPlots=Array\.from\(\{length:10\},\(_,i\)=>\(\{x:150\+i\*300,y:710,w:84,h:72\}\)\)/,"Freeway supports must use dedicated plots between road corridors");
+assert.match(main,/const freewayPierPlots=Array\.from\(\{length:14\},\(_,i\)=>\(\{x:150\+i\*300,y:710,w:84,h:72\}\)\)/,"Freeway supports must use dedicated plots between road corridors");
 assert.match(main,/freewayPierPlots\.forEach\(plot=>\{/,"Only reserved support plots may receive freeway piers");
 assert.match(main,/drawFreewaySupportPlots\(\);/,"Reserved pier plots must be visible on the map");
 assert.match(main,/return x\+halfW>b\.x-2&&x-halfW<b\.x\+b\.w\+extrudeX\+2&&\s*groundY\+halfH>b\.y-10&&groundY-halfH<b\.y\+b\.h\+extrudeY\+2/,"Freeway supports must clear full extruded building footprints");
