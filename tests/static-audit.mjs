@@ -355,6 +355,19 @@ assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
 console.log("PASS multi-direction traffic, elevated freeway, pedestrian attractions and structured city blocks");
 
+assert.match(main,/const WORLD = \{ w: 3600, h: 3000, block: 300, road: 144, sidewalk: 24 \}/,"The expanded city perimeter must be 3,600 by 3,000 world units");
+assert.match(main,/const verticalRoads=\[2,4,6,8,10,11\]/,"Surface traffic must include the expanded eastern perimeter streets");
+assert.match(main,/const horizontalRoads=\[1,2,5,7,9\]/,"Surface traffic must be distributed through the expanded southern street grid");
+assert.match(main,/x:160\+n\*\(\(WORLD\.w-320\)\/8\)/,"Freeway traffic must be respawned across the full widened freeway");
+assert.match(main,/patrolBlockAnchors=\[\[1,1\],\[4,2\],\[8,1\],\[2,5\],\[6,6\],\[10,4\],\[3,8\],\[9,8\]\]/,"Foot patrol routes must be regenerated across the expanded city");
+for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTERS","EAST DISTRICT FIRE & RESCUE","CENTRAL FIRE STATION","SOUTH PRECINCT","CITY ELECTRIC GRID OPERATIONS","CITY TELECOMMUNICATIONS EXCHANGE","MUNICIPAL SERVICES DEPOT"]){
+  assert.ok(main.includes(facility),"Missing civic facility: "+facility);
+}
+assert.match(main,/civicUsed\.add\(b\);b\.id=90000\+index;b\.type=facility\.type;b\.label=facility\.kind/,"Civic facilities must be assigned distinct generated building parcels");
+assert.match(main,/w:1800,h:1500,control:72/,"Territory boundaries must scale with the expanded world");
+console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
+
+
 assert.match(main,/drawAmbientDepthSorted\(\);[\s\S]*?drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach\(v=>drawTrafficCar\(v\)\)/,"street actors must render beneath the raised deck while freeway cars render above it");
 assert.match(main,/const y=620,top=y-55,bottom=y\+55/,"The widened freeway deck must carry four separated lanes");
 assert.match(main,/const underside=675,streetY=750/,"The widened bridge fascia must preserve an open underpass at street level");
