@@ -89,8 +89,16 @@ const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
 assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-4\.2\*dt,4\.2\*dt\)/, "Cruiser steering must be rate limited");
 assert.match(cruiserMovement, /const pace=turn>1\.15\?\.34:turn>\.68\?\.56:turn>\.3\?\.8:1/, "Cruisers must brake for sharper turns");
-assert.match(cruiserMovement, /circleRect\(nx,ny,24,b\)/, "Cruiser movement must retain building collision guard");
-console.log("PASS cruiser steering, corner braking, and road/building guards");
+assert.match(cruiserMovement, /policeCruiserBlocked\(car,nx,ny\)/, "Cruisers must avoid occupied road space");
+assert.match(main, /function policeCruiserBlocked\(car,x,y\)/, "Police cruisers need shared vehicle collision checks");
+assert.match(main, /cityTraffic\.some\(v=>Math\.hypot\(v\.x-x,v\.y-y\)<48\)/, "Police cruisers must avoid ambient traffic");
+assert.match(main, /policeVehicles\.some\(v=>v!==car&&v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)<52\)/, "Police cruisers must avoid other cruisers");
+assert.match(main, /vehicles\.some\(v=>v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)<52\)/, "Police cruisers must avoid parked and player vehicles");
+assert.match(main, /cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<48\)/, "Player driving must avoid ambient traffic");
+assert.match(main, /policeVehicles\.some\(o=>o\.health>0&&Math\.hypot\(o\.x-x,o\.y-y\)<50\)/, "Player driving must avoid police cruisers");
+assert.match(main, /vehicles\.filter\(v=>v\.health>0\)/, "Ambient traffic must account for the active player vehicle");
+assert.match(main, /Math\.hypot\(nx-other\.x,ny-other\.y\)<48/, "Ambient traffic must maintain vehicle clearance");
+console.log("PASS cruiser steering, collision avoidance, and shared road occupancy");
 assert.match(main, /const hostileAnchors=\[([\s\S]*?)\];/);
 const hostileBlock=main.match(/const hostileAnchors=\[([\s\S]*?)\];/)?.[1]||"";
 assert.ok((hostileBlock.match(/\{x:/g)||[]).length>=12,"Hostile patrol anchors must provide increased city coverage");
