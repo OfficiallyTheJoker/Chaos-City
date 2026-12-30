@@ -3225,10 +3225,24 @@
     const pierSites=[];
     for(let nodeX=WORLD.block;nodeX<WORLD.w;nodeX+=WORLD.block){
       for(const dx of [-60,60])for(const groundY of [685,815]){
-        const x=nodeX+dx;
-        const blocked=buildings.some(b=>x+14>b.x&&x-14<b.x+b.w&&groundY+14>b.y&&groundY-14<b.y+b.h);
+        const x=nodeX+dx,halfW=14,halfH=18;
+        // Include the visible 2.5D building extrusion, not just its ground footprint.
+        const blockedByBuilding=buildings.some(b=>{
+          const massH=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
+          const extrudeX=Math.round(massH*.62),extrudeY=Math.round(massH*.42);
+          return x+halfW>b.x-2&&x-halfW<b.x+b.w+extrudeX+2&&
+            groundY+halfH>b.y-10&&groundY-halfH<b.y+b.h+extrudeY+2;
+        });
+        // Parks, trees, lamps, signs and sidewalk furniture also reserve their footprint.
+        const blockedByProp=props.some(p=>{
+          if(p.type==="park")return x+halfW>p.x&&x-halfW<p.x+p.w&&groundY+halfH>p.y&&groundY-halfH<p.y+p.h;
+          const radius=p.type==="tree"||p.parkTree?19:p.type==="lamp"?18:p.type==="streetSign"?12:15;
+          return Math.abs(x-p.x)<halfW+radius&&Math.abs(groundY-p.y)<halfH+radius;
+        });
         const inRoad=groundY>streetY-WORLD.road/2-8&&groundY<streetY+WORLD.road/2+8;
-        if(!blocked&&!inRoad)pierSites.push({x,groundY});
+        // Keep a clear buffer around the adjacent north/south street carriageways.
+        const besideCrossStreet=Math.abs(x-Math.round(x/WORLD.block)*WORLD.block)>=WORLD.road/2+halfW+8;
+        if(!blockedByBuilding&&!blockedByProp&&!inRoad&&besideCrossStreet)pierSites.push({x,groundY});
       }
     }
     pierSites.forEach(({x,groundY})=>{
