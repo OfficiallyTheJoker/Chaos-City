@@ -166,7 +166,7 @@ assert.match(main,/updateCityTraffic\(dt\)/,"city simulation must invoke lane-aw
 assert.match(main,/function resetCityTraffic\(\)/,"Traffic must have a deterministic reset routine");
 assert.match(main,/cityTraffic\.splice\(0,cityTraffic\.length\)/,"Traffic reset must clear clustered cars");
 assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Vertical traffic must cover the widened east-west perimeter");
-assert.match(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"Horizontal traffic must cover the widened north-south perimeter");
+assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Horizontal traffic must cover the widened north-south perimeter");
 assert.match(main,/const verticalPositions=\[WORLD\.h\*\.12,WORLD\.h\*\.62\]/,"Same-lane traffic must be spaced relative to the new map height");
 assert.match(main,/addLane\(true,road,-1,\[WORLD\.h\*\.38,WORLD\.h\*\.88\]\)/,"Opposing traffic must use its own right-hand lane across the new perimeter");
 assert.match(main,/function trafficSignalGreen\(vertical,ix,iy\)/,"Intersections must have coordinated traffic signals");
