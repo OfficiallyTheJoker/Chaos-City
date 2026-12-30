@@ -1463,6 +1463,39 @@
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    // Utility masts are redrawn only when an actor passes behind their ground anchor.
+    // This completes pole/actor depth ordering without adding collision or navigation.
+    const utilityPoles=new Map(),poleStep=WORLD.block,poleHalf=WORLD.road/2;
+    const registerPole=(x,y)=>utilityPoles.set(Math.round(x)+":"+Math.round(y),{x,y});
+    for(let gx=0;gx<=WORLD.w;gx+=poleStep*2)for(let gy=0;gy<WORLD.h;gy+=poleStep){
+      const py=gy+poleHalf+19;
+      registerPole(gx+poleHalf+19,py);
+      registerPole(gx+poleStep-poleHalf-19,py);
+    }
+    for(let gy=0;gy<=WORLD.h;gy+=poleStep*2)for(let gx=0;gx<WORLD.w;gx+=poleStep){
+      const px=gx+poleHalf+19;
+      registerPole(px,gy+poleHalf+19);
+      registerPole(px,gy+poleStep-poleHalf-19);
+    }
+    utilityPoles.forEach(({x,y})=>{
+      if(x<camera.x-24||x>camera.x+width+24||y<camera.y-100||y>camera.y+height/CAMERA_PITCH+24)return;
+      const behind=actors.some(a=>Math.abs(a.x-x)<(a.r||8)+10&&a.y<y+5&&a.y+(a.r||8)>y-78);
+      if(!behind)return;
+      const top=y-78;
+      ctx.save();
+      ctx.strokeStyle="#080d14";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y+1);ctx.lineTo(x+1.5,top);ctx.stroke();
+      ctx.strokeStyle="#667586";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-1.5,y-2);ctx.lineTo(x,top+2);ctx.stroke();
+      ctx.strokeStyle="#263444";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-12,top+5);ctx.lineTo(x+13,top+5);ctx.stroke();
+      ctx.strokeStyle="#9aa8b6";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-11,top+3);ctx.lineTo(x+12,top+3);ctx.stroke();
+      for(const ox of [-9,0,9]){
+        ctx.fillStyle="#182a37";ctx.fillRect(x+ox-2,top-1,4,7);
+        ctx.fillStyle="#9ab4c3";ctx.fillRect(x+ox-1,top,2,4);
+      }
+      ctx.fillStyle="#263746";ctx.fillRect(x+4,top+13,8,15);
+      ctx.fillStyle="#b2c0ca";ctx.fillRect(x+5,top+14,2,12);
+      ctx.strokeStyle="#111b27";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+1,top+8);ctx.lineTo(x+9,top+14);ctx.stroke();
+      ctx.restore();
+    });
     props.forEach(p=>{
       if(p.type==="lamp"){
         const behind=actors.some(a=>Math.abs(a.x-p.x-5)<(a.r||8)+8&&a.y<p.y+5&&a.y+(a.r||8)>p.y-22);
