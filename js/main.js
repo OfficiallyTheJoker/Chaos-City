@@ -613,7 +613,7 @@
   freewayTraffic.splice(0,freewayTraffic.length);
   for(let n=0;n<8;n++){
     const dir=n%2===0?1:-1;
-    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?738:762,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?678:702,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -1547,6 +1547,19 @@
     distanceFog.addColorStop(.38,"#59718a0b");
     distanceFog.addColorStop(1,"#59718a00");
     ctx.fillStyle=distanceFog;ctx.fillRect(0,0,width,height*.62);
+    // Original toon-cyberpunk atmosphere: hand-inked silhouettes, painted haze and fine rain.
+    const rainTime=cityClock*155;
+    ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle="#b8d5e8";ctx.lineWidth=.8;
+    for(let i=0;i<28;i++){
+      const x=((i*83.7+rainTime*.72)%(width+40))-20;
+      const y=((i*47.3+rainTime*1.18)%(height+34))-17;
+      const len=7+(i%5)*2;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+len);ctx.stroke();
+    }
+    ctx.restore();
+    const warmPractical=ctx.createLinearGradient(0,height*.18,width,height*.82);
+    warmPractical.addColorStop(0,"#f1b66a08");warmPractical.addColorStop(.48,"#f1b66a00");warmPractical.addColorStop(1,"#e77b4c08");
+    ctx.fillStyle=warmPractical;ctx.fillRect(0,0,width,height);
   }
 
   // 2.5D street-prop depth pass: lamp posts and park furniture overlap actors
@@ -1970,23 +1983,51 @@
     }
   }
 
+  // Elevated freeway occupies a raised visual plane; street traffic remains at y=750.
+  // Hand-inked non-photorealistic contours, using original city geometry and palette.
+  function drawNprArchitectureAccents(){
+    buildings.forEach(b=>{
+      if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height/CAMERA_PITCH+100)return;
+      const h=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:25);
+      const dx=Math.round(h*.62),dy=Math.round(h*.42);
+      ctx.save();ctx.lineJoin="round";
+      ctx.strokeStyle="#02050bd9";ctx.lineWidth=3.2;
+      ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.stroke();
+      ctx.strokeStyle="#b8c8d766";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+2,b.y+2);ctx.lineTo(b.x+b.w-2,b.y+2);ctx.lineTo(b.x+b.w+dx-2,b.y+dy+2);ctx.stroke();
+      ctx.strokeStyle=(b.neon||"#7acbe8")+"55";ctx.lineWidth=1.1;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-1,b.y+dy+3);ctx.lineTo(b.x+b.w+dx-1,b.y+b.h+dy-2);ctx.stroke();
+      ctx.globalAlpha=.22;ctx.strokeStyle="#d5dce5";ctx.lineWidth=.7;
+      for(let k=0;k<3;k++){const yy=b.y+b.h*.28+k*b.h*.17,xx=b.x+b.w+dx*.34+(k%2)*5;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+3,yy+5);ctx.lineTo(xx+1,yy+10);ctx.stroke();}
+      ctx.restore();
+    });
+  }
+
   function drawElevatedHighway(){
-    const y=750,top=y-31,bottom=y+31;
-    if(y<camera.y-130||y>camera.y+height/CAMERA_PITCH+130)return;
-    ctx.fillStyle="#02040a88";ctx.fillRect(0,bottom+12,WORLD.w,24);
-    for(let x=170;x<WORLD.w;x+=300){
-      ctx.fillStyle="#05080e99";ctx.fillRect(x-13,bottom-2,26,112);
-      const pier=ctx.createLinearGradient(x-12,0,x+12,0);pier.addColorStop(0,"#202b38");pier.addColorStop(.5,"#687482");pier.addColorStop(1,"#18212d");
-      ctx.fillStyle=pier;ctx.fillRect(x-10,bottom-4,20,112);ctx.fillStyle="#aab5c044";ctx.fillRect(x-8,bottom-4,2,108);ctx.fillStyle="#111923";ctx.fillRect(x-19,bottom+102,38,8);
+    const y=690,top=y-31,bottom=y+31;
+    if(y<camera.y-150||y>camera.y+height/CAMERA_PITCH+150)return;
+    const shadow=ctx.createLinearGradient(0,bottom-2,0,790);
+    shadow.addColorStop(0,"#02040a99");shadow.addColorStop(.55,"#02040a55");shadow.addColorStop(1,"#02040a00");
+    ctx.fillStyle=shadow;ctx.fillRect(0,bottom,WORLD.w,72);
+    const deck=ctx.createLinearGradient(0,top,0,bottom);
+    deck.addColorStop(0,"#8995a2");deck.addColorStop(.12,"#485462");deck.addColorStop(.55,"#252f3c");deck.addColorStop(1,"#111a25");
+    ctx.fillStyle=deck;ctx.fillRect(0,top,WORLD.w,bottom-top);
+    ctx.fillStyle="#0b111b";ctx.fillRect(0,top+6,WORLD.w,bottom-top-12);
+    ctx.strokeStyle="#dce4ed33";ctx.lineWidth=1.5;ctx.setLineDash([18,15]);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD.w,y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#566575";ctx.fillRect(0,y-2,WORLD.w,4);
+    ctx.fillStyle="#b9c6d288";ctx.fillRect(0,top+1,WORLD.w,1.5);
+    ctx.fillStyle="#d5e0eb66";ctx.fillRect(0,bottom-2,WORLD.w,1.5);
+    for(let x=0;x<WORLD.w;x+=90){ctx.fillStyle="#c7d1dc18";ctx.fillRect(x,top+7,2,bottom-top-14);}
+    for(const edge of [top+4,bottom-7]){
+      ctx.fillStyle="#182330";ctx.fillRect(0,edge,WORLD.w,5);
+      ctx.fillStyle="#aab7c877";ctx.fillRect(0,edge,WORLD.w,1);
     }
-    const deck=ctx.createLinearGradient(0,top,0,bottom);deck.addColorStop(0,"#697584");deck.addColorStop(.16,"#343e4c");deck.addColorStop(1,"#171f2b");
-    ctx.fillStyle=deck;ctx.fillRect(0,top,WORLD.w,bottom-top);ctx.fillStyle="#0b111b";ctx.fillRect(0,top+5,WORLD.w,bottom-top-10);
-    ctx.strokeStyle="#aab7c855";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,top);ctx.lineTo(WORLD.w,top);ctx.moveTo(0,bottom);ctx.lineTo(WORLD.w,bottom);ctx.stroke();
-    ctx.strokeStyle="#e5c47a66";ctx.lineWidth=2;ctx.setLineDash([24,20]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD.w,y);ctx.stroke();ctx.setLineDash([]);
-    ctx.strokeStyle="#dce4ed22";ctx.lineWidth=1;for(let x=0;x<WORLD.w;x+=90){ctx.beginPath();ctx.moveTo(x,top+4);ctx.lineTo(x,bottom-4);ctx.stroke();}
-    ctx.fillStyle="#252f3c";ctx.beginPath();ctx.moveTo(0,y-30);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,y+30);ctx.closePath();ctx.fill();
+    for(let x=0;x<WORLD.w;x+=150){ctx.fillStyle="#0c1420";ctx.fillRect(x,bottom-1,8,12);ctx.fillStyle="#657383";ctx.fillRect(x+1,bottom,2,9);}
+    ctx.fillStyle="#252f3c";
+    ctx.beginPath();ctx.moveTo(0,y-30);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,y+30);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.moveTo(WORLD.w,y-30);ctx.lineTo(WORLD.w-210,y-17);ctx.lineTo(WORLD.w-210,y+17);ctx.lineTo(WORLD.w,y+30);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  EAST / WEST",camera.x+28,y-38);
+    ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  ELEVATED",camera.x+28,y-39);
   }
   function drawRailwayStation(){
     const y=1500;if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
@@ -3016,6 +3057,7 @@
       ctx.beginPath();ctx.arc(0,0,15+Math.sin(performance.now()/240)*3,0,Math.PI*2);ctx.stroke();
       ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("FIXER",0,-23);ctx.restore();
     }
+    drawNprArchitectureAccents();
     drawElevatedHighway();
     drawRailwayStation();
     drawTerritories();
@@ -3025,9 +3067,8 @@
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
-    // Repaint the complete elevated deck and its supports over street-level actors.
-    // This masks their bodies where the bridge crosses the street; freeway traffic is then drawn above it.
-    drawElevatedHighway();
+    // The raised deck stays above the street plane; only its underside fascia and piers overlap actors.
+    drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
@@ -3165,20 +3206,32 @@
   }
   // The near-side bridge girder is a foreground layer: street actors remain visible below it,
   // while freeway traffic is drawn afterward on the elevated deck.
+  // Draw only the bridge underside fascia and piers over street-level actors.
+  // Never repaint the elevated road surface across the underpass.
   function drawHighwayOverpassDepthPass(){
-    const y=750,top=y-31,bottom=y+31;
-    if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
-    ctx.fillStyle="#02040ad9";ctx.fillRect(0,top+1,WORLD.w,9);
-    const girder=ctx.createLinearGradient(0,top+2,0,top+13);
-    girder.addColorStop(0,"#9aa7b4");girder.addColorStop(.22,"#566372");girder.addColorStop(1,"#182330");
-    ctx.fillStyle=girder;ctx.fillRect(0,top+2,WORLD.w,10);
-    ctx.fillStyle="#c4d0dc88";ctx.fillRect(0,top+2,WORLD.w,1.5);
-    ctx.fillStyle="#0a111b";ctx.fillRect(0,top+12,WORLD.w,3);
-    ctx.strokeStyle="#d6e0e955";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,top+4);ctx.lineTo(WORLD.w,top+4);ctx.stroke();
+    const underside=721,streetY=750;
+    if(streetY<camera.y-120||streetY>camera.y+height/CAMERA_PITCH+120)return;
+    ctx.save();
+    const fascia=ctx.createLinearGradient(0,underside-2,0,underside+15);
+    fascia.addColorStop(0,"#9aa7b4");fascia.addColorStop(.18,"#566372");fascia.addColorStop(1,"#101925");
+    ctx.fillStyle="#02040ad9";ctx.fillRect(0,underside,WORLD.w,16);
+    ctx.fillStyle=fascia;ctx.fillRect(0,underside+1,WORLD.w,11);
+    ctx.fillStyle="#d4dee888";ctx.fillRect(0,underside+1,WORLD.w,1.5);
+    ctx.fillStyle="#070d16";ctx.fillRect(0,underside+12,WORLD.w,4);
     for(let x=170;x<WORLD.w;x+=300){
-      ctx.fillStyle="#101925";ctx.fillRect(x-12,top+8,24,8);
-      ctx.fillStyle="#657383";ctx.fillRect(x-9,top+8,18,2);
+      const pier=ctx.createLinearGradient(x-13,0,x+13,0);
+      pier.addColorStop(0,"#121c29");pier.addColorStop(.28,"#657383");pier.addColorStop(.55,"#354252");pier.addColorStop(1,"#111a26");
+      ctx.fillStyle="#02040a99";ctx.fillRect(x-17,underside+9,34,streetY-underside+48);
+      ctx.fillStyle=pier;ctx.fillRect(x-10,underside+9,20,streetY-underside+48);
+      ctx.fillStyle="#c0ccd755";ctx.fillRect(x-8,underside+10,2,streetY-underside+43);
+      ctx.fillStyle="#0a111b";ctx.fillRect(x-18,streetY+44,36,8);
+      ctx.fillStyle="#8997a688";ctx.fillRect(x-16,streetY+44,32,2);
+      ctx.fillStyle="#263443";ctx.beginPath();ctx.moveTo(x-10,underside+9);ctx.lineTo(x-25,underside+22);ctx.lineTo(x+25,underside+22);ctx.lineTo(x+10,underside+9);ctx.closePath();ctx.fill();
     }
+    const bounce=ctx.createLinearGradient(0,underside+14,0,streetY+22);
+    bounce.addColorStop(0,"#111c2a44");bounce.addColorStop(.6,"#0b142055");bounce.addColorStop(1,"#02050a00");
+    ctx.fillStyle=bounce;ctx.fillRect(0,underside+14,WORLD.w,streetY-underside+20);
+    ctx.restore();
   }
   function drawAmbientDepthSorted(){
     const queue=[];
