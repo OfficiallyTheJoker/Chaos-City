@@ -296,12 +296,12 @@ assert.match(main,/v\.vertical=false;v\.dir=newDir/,"City traffic must be able t
 assert.match(main,/v\.vertical=true;v\.dir=newDir/,"City traffic must be able to turn from horizontal streets onto cross streets");
 assert.match(main,/v\.laneKey=\(v\.vertical\?"v":"h"\)/,"Turning traffic must rejoin the correct opposing lane and following group");
 assert.match(main,/function updateFreewayTraffic\(dt\)/,"The freeway needs an independent moving traffic simulation");
-assert.match(main,/const laneOffset=dir>0\?\(n%4===0\?-39:-13\):\(n%4===1\?13:39\)/,"Freeway traffic must occupy four distinct lanes, two in each direction");
+assert.match(main,/const laneOffset=dir>0\?\(n%4===0\?-34:-10\):\(n%4===1\?10:34\)/,"Freeway traffic must occupy four distinct lanes, two in each direction");
 assert.match(main,/y:620\+laneOffset,laneOffset,dir/,"Each freeway vehicle must retain its assigned lane center");
 assert.match(main,/const y=620,top=y-55,bottom=y\+55/,"The freeway deck must be widened to carry four separated lanes and shoulders");
 assert.match(main,/ctx\.fillRect\(0,y-6,WORLD\.w,12\)/,"Opposing freeway carriageways need a raised central median");
-assert.match(main,/ctx\.moveTo\(0,y-26\);ctx\.lineTo\(WORLD\.w,y-26\);\s*ctx\.moveTo\(0,y\+26\)/,"Each direction needs a visible dashed lane divider");
-assert.match(main,/for\(const laneY of \[y-39,y-13,y\+13,y\+39\]\)/,"Freeway lane arrows must indicate the correct direction");
+assert.match(main,/ctx\.moveTo\(0,y-22\);ctx\.lineTo\(WORLD\.w,y-22\);\s*ctx\.moveTo\(0,y\+22\)/,"Each direction needs a visible dashed lane divider");
+assert.match(main,/for\(const laneY of \[y-34,y-10,y\+10,y\+34\]\)/,"Freeway lane arrows must indicate the correct direction");
 assert.match(main,/function drawElevatedHighway\(\)/,"The city needs a raised freeway deck");
 assert.match(main,/for\(let nodeX=WORLD\.block;nodeX<WORLD\.w;nodeX\+=WORLD\.block\)/,"Freeway piers must be aligned to street-block support zones");
 assert.match(main,/for\(const dx of \[-106,106\]\)for\(const groundY of \[850\]\)/,"Freeway piers must clear the widened cross-street carriageway");
