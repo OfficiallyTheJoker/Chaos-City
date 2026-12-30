@@ -454,7 +454,7 @@
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],zone,12))buildings.splice(i,1);
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?24:p.type==="lamp"?18:10;if(p.x>=zone.x-r&&p.x<=zone.x+zone.w+r&&p.y>=zone.y-r&&p.y<=zone.y+zone.h+r)props.splice(i,1);}
   });
-  const freewayPierPlots=Array.from({length:10},(_,i)=>({x:150+i*300,y:780,w:84,h:72})).filter(p=>p.x<WORLD.w-80);
+  const freewayPierPlots=Array.from({length:10},(_,i)=>({x:150+i*300,y:710,w:84,h:72})).filter(p=>p.x<WORLD.w-80);
   freewayPierPlots.forEach(plot=>{
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],plot,8))buildings.splice(i,1);
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?22:p.type==="lamp"?18:10;if(p.x>=plot.x-r&&p.x<=plot.x+plot.w+r&&p.y>=plot.y-r&&p.y<=plot.y+plot.h+r)props.splice(i,1);}
@@ -2202,7 +2202,7 @@
     }
     // Two reserved slip lanes provide broad, striped approaches into the elevated carriageways.
     const drawSlipRamp=(x,dir)=>{
-      const startY=790,endX=x+dir*190,endY=675;
+      const startY=1000,endX=x+dir*190,endY=675;
       ctx.fillStyle="#202b37";ctx.beginPath();ctx.moveTo(x-34,startY);ctx.lineTo(x+34,startY);ctx.lineTo(endX+22,endY);ctx.lineTo(endX-22,endY);ctx.closePath();ctx.fill();
       ctx.strokeStyle="#d9e1e9";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-29,startY);ctx.lineTo(endX-18,endY);ctx.moveTo(x+29,startY);ctx.lineTo(endX+18,endY);ctx.stroke();
       ctx.strokeStyle="#f2d995";ctx.lineWidth=1.8;ctx.setLineDash([13,10]);ctx.beginPath();ctx.moveTo(x,startY-2);ctx.lineTo(endX,endY);ctx.stroke();ctx.setLineDash([]);
@@ -3676,7 +3676,7 @@
           const radius=p.type==="tree"||p.parkTree?19:p.type==="lamp"?18:p.type==="streetSign"?12:15;
           return Math.abs(x-p.x)<halfW+radius&&Math.abs(groundY-p.y)<halfH+radius;
         });
-        const inRoad=groundY>600+WORLD.road/2-8&&groundY<900-WORLD.road/2+8;
+        const inRoad=Math.abs(groundY-600)<WORLD.road/2+8||Math.abs(groundY-900)<WORLD.road/2+8;
         if(!blockedByBuilding&&!blockedByProp&&!inRoad)pierSites.push({x,groundY});
     });
     pierSites.forEach(({x,groundY})=>{
