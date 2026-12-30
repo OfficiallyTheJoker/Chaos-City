@@ -2957,10 +2957,14 @@
     if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height/CAMERA_PITCH+70)return;
     const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
     ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(angle));
-    const shadow=ctx.createRadialGradient(1,5,3,1,5,29);
-    shadow.addColorStop(0,"#020308bb");shadow.addColorStop(1,"#02030800");
-    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,29,17,0,0,Math.PI*2);ctx.fill();
+    const shadow=ctx.createRadialGradient(1,5,3,1,5,33);
+    shadow.addColorStop(0,"#020308d8");shadow.addColorStop(.62,"#02030899");shadow.addColorStop(1,"#02030800");
+    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,32,19,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#020308bb";ctx.beginPath();ctx.roundRect(-18,-8,36,16,4);ctx.fill();
     [-15,15].forEach(wx=>[-1,1].forEach(side=>{
+      const wy=side<0?-11.5:12.5;
+      ctx.fillStyle="#010207";ctx.beginPath();ctx.ellipse(wx+1,wy+2,5.8,3,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#8794a2aa";ctx.lineWidth=.65;ctx.beginPath();ctx.ellipse(wx,wy+1.2,4.5,2.3,0,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
       ctx.fillStyle="#05070b";ctx.strokeStyle="#687482";ctx.lineWidth=.8;
       ctx.beginPath();ctx.roundRect(wx-5,side<0?-15:9,10,7,2);ctx.fill();ctx.stroke();
       ctx.fillStyle="#a5b4c2";ctx.beginPath();ctx.arc(wx,side<0?-11.5:12.5,1.7,0,Math.PI*2);ctx.fill();
@@ -3342,9 +3346,18 @@
       beam.addColorStop(0,"#ffe6a422");beam.addColorStop(1,"#ffe6a400");
       ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(length*.35,-half*.7);ctx.lineTo(length*2.1,-half*2.2);ctx.lineTo(length*2.1,half*2.2);ctx.lineTo(length*.35,half*.7);ctx.closePath();ctx.fill();
     }
-    ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(-2,5,length*.62,half*1.42,0,0,Math.PI*2);ctx.fill();
-    // Four tires sit outside the chassis with recessed hubs for a layered 2.5D profile.
+    // Layered chassis shadow: a soft contact pool, a darker sill and four tire contact patches.
+    const underShadow=ctx.createRadialGradient(-2,6,5,-2,6,length*.78);
+    underShadow.addColorStop(0,"#020308d8");underShadow.addColorStop(.58,"#020308a8");underShadow.addColorStop(1,"#02030800");
+    ctx.fillStyle=underShadow;ctx.beginPath();ctx.ellipse(-2,6,length*.72,half*1.62,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#020308c9";ctx.beginPath();ctx.roundRect(-length*.39,half*.48,length*.78,half*.72,4);ctx.fill();
+    // Four tires sit outside the chassis; each receives a tight ground-contact shadow.
     const wheelXs=[-length*.34,length*.29];
+    wheelXs.forEach(wx=>[-1,1].forEach(side=>{
+      const wy=side<0?-half-1:half+4;
+      ctx.fillStyle="#010207";ctx.beginPath();ctx.ellipse(wx+1,wy+2,6.2,3.4,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#8794a2";ctx.lineWidth=.65;ctx.beginPath();ctx.ellipse(wx,wy+1.2,4.8,2.5,0,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+    }));
     wheelXs.forEach(wx=>[-1,1].forEach(side=>{
       ctx.fillStyle="#05070b";ctx.strokeStyle="#53606c";ctx.lineWidth=1;
       ctx.beginPath();ctx.roundRect(wx-5,side<0?-half-5:half-1,11,7,2);ctx.fill();ctx.stroke();
