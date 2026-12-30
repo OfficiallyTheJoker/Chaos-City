@@ -97,7 +97,7 @@ assert.match(main, /vehicles\.some\(v=>v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)
 assert.match(main, /cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<48\)/, "Player driving must avoid ambient traffic");
 assert.match(main, /policeVehicles\.some\(o=>o\.health>0&&Math\.hypot\(o\.x-x,o\.y-y\)<50\)/, "Player driving must avoid police cruisers");
 assert.match(main, /vehicles\.filter\(v=>v\.health>0\)/, "Ambient traffic must account for the active player vehicle");
-assert.match(main, /Math\.hypot\(nx-other\.x,ny-other\.y\)<48/, "Ambient traffic must maintain vehicle clearance");
+assert.match(main, /gap-76/, "Ambient traffic must maintain a safe following gap");
 console.log("PASS cruiser steering, collision avoidance, and shared road occupancy");
 assert.match(main, /const hostileAnchors=\[([\s\S]*?)\];/);
 const hostileBlock=main.match(/const hostileAnchors=\[([\s\S]*?)\];/)?.[1]||"";
