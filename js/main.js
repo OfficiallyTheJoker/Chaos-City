@@ -1430,7 +1430,7 @@
     // Lane indices and spawn positions are derived from the new perimeter so no
     // vehicle remains trapped in the former 3,000 x 2,400 map footprint.
     const verticalRoads=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90);
-    const horizontalRoads=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90);
+    const horizontalRoads=[1,2,5,9,11].filter(n=>n*WORLD.block<WORLD.h-90); // Keep the y=2100 arterial closed to traffic: it cuts through both pedestrian attractions.
     const verticalPositions=[WORLD.h*.12,WORLD.h*.62];
     const horizontalPositions=[WORLD.w*.12,WORLD.w*.62];
     verticalRoads.forEach(road=>{
@@ -1478,11 +1478,13 @@
       let distance=Infinity;
       if(nextIntersection>0&&nextIntersection<limit){
         distance=(nextIntersection-pos)*v.dir;
-        if(distance<=68&&!trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y)){
-          step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));reason="red-light";
-        }else if(distance<=68){
-          const occupied=cityTraffic.some(o=>o!==v&&o.vertical!==v.vertical&&Math.hypot(o.x-nextIntersection,o.y-nextIntersection)<31);
-          if(occupied){step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));reason="intersection";}
+        // Commit vehicles to the junction once their front reaches the stop-line
+        // envelope. Never apply a new red/occupancy stop after they enter the box.
+        if(distance>54&&distance<=82&&!trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y)){
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-54));reason="red-light";
+        }else if(distance>54&&distance<=82){
+          const occupied=cityTraffic.some(o=>o!==v&&o.vertical!==v.vertical&&Math.hypot(o.x-nextIntersection,o.y-nextIntersection)<42);
+          if(occupied){step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-54));reason="intersection";}
         }
       }
       // Vertical traffic must stop before the trolley/train corridor. Cars
