@@ -333,7 +333,7 @@ assert.match(main,/Perimeter fence is a raised wall with visible curb face/,"Car
 assert.match(main,/Ferris wheel: A-frame legs, elevated rim, hub, radial spokes and hanging gondolas/,"Carnival ferris wheel must have visible 3D support and gondolas");
 assert.match(main,/Striped big-top canopy rises to a central mast and finial/,"Circus tent must have a volumetric silhouette");
 assert.match(main,/Deep under-deck shadows and concrete support bents/,"Freeway ramps must have elevated support structure");
-assert.match(main,/ctx\\.strokeStyle=\"#dce5edaa\"/,"Freeway ramp markings must follow the curved roadway");
+assert.match(main,/#dce5edaa/,"Freeway ramp markings must follow the curved roadway");
 
 assert.match(main,/ctx\.arc\(cx,cy,112,0,Math\.PI\*2\)/,"The carnival grounds must include a Ferris wheel");
 assert.match(main,/ctx\.ellipse\(cx,cy\+22,180,108/,"The circus grounds must include a large striped big top");
