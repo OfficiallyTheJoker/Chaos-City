@@ -364,7 +364,7 @@ for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTE
   assert.ok(main.includes(facility),"Missing civic facility: "+facility);
 }
 assert.match(main,/civicUsed\.add\(b\);b\.id=90000\+index;b\.type=facility\.type;b\.label=facility\.kind/,"Civic facilities must be assigned distinct generated building parcels");
-assert.match(main,/w:1800,h:1500,control:72/,"Territory boundaries must scale with the expanded world");
+assert.match(main,/w:2100,h:1800,control:72/,"Territory boundaries must scale with the expanded world");
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
 
 
