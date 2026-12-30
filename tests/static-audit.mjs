@@ -270,3 +270,16 @@ assert.match(main,/const blink=\(cityClock%1\)<\.56/,"Turn signals must flash at
 assert.match(main,/const side=v\.turnSignal>0\?1:-1,signalY=side\*\(half-2\.5\)/,"Turn indicators must appear on the side matching steering direction");
 assert.match(main,/ctx\.fillRect\(length\/2-7,signalY-2,4,4\);\s*ctx\.fillRect\(-length\/2\+3,signalY-2,4,4\)/,"Front and rear amber turn indicators must illuminate together");
 console.log("PASS steering-responsive front and rear turn indicators");
+
+
+assert.match(main,/function buildCityParkingSlots\(\)/,"The city needs deterministic curbside parking bays");
+assert.match(main,/side\*48,y:segment\*WORLD\.block\+along,angle:Math\.PI\/2/,"Vertical-road parking must sit parallel to the curb");
+assert.match(main,/x:segment\*WORLD\.block\+along,y:road\*WORLD\.block\+side\*48,angle:0/,"Horizontal-road parking must sit parallel to the curb");
+assert.match(main,/for\(const along of \[118,190\]\)/,"Parking bays must stay clear of intersection approaches");
+assert.match(main,/function assignCityParking\(\)/,"City cars must be assigned to marked curbside spawn positions");
+assert.match(main,/!cityTraffic\.some\(t=>Math\.hypot\(t\.x-p\.x,t\.y-p\.y\)<50\)/,"Parked cars must not spawn on top of moving traffic");
+assert.match(main,/!buildings\.some\(b=>circleRect\(p\.x,p\.y,23,b\)/,"Parked cars must clear building footprints");
+assert.match(main,/assignCityParking\(\);\s*saveGame\(\);/,"Parking migration must run after saved vehicles load and persist safe spawn positions");
+assert.match(main,/cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<27\)/,"A parked curbside vehicle must be able to pull out without the oversized traffic proximity lock");
+assert.match(main,/\{id:16,x:60,y:600/,"The ambient drivable fleet must include additional city cars");
+console.log("PASS curbside vehicle parking, safe spawn spacing and traffic clearance");
