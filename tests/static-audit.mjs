@@ -314,7 +314,7 @@ assert.match(main,/freewayPierPlots\.forEach\(plot=>\{/,"Only reserved support p
 assert.match(main,/drawFreewaySupportPlots\(\);/,"Reserved pier plots must be visible on the map");
 assert.match(main,/return x\+halfW>b\.x-2&&x-halfW<b\.x\+b\.w\+extrudeX\+2&&\s*groundY\+halfH>b\.y-10&&groundY-halfH<b\.y\+b\.h\+extrudeY\+2/,"Freeway supports must clear full extruded building footprints");
 assert.match(main,/const inRoad=Math\.abs\(groundY-600\)<WORLD\.road\/2\+8\|\|Math\.abs\(groundY-900\)<WORLD\.road\/2\+8/,"Freeway supports must stay outside both adjacent road corridors");
-assert.match(main,/const WORLD = \{ w: 3600, h: 3000, block: 300/,"The city map must expand to make room for transport and attraction districts");
+assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300/,"The city map must expand to make room for transport and attraction districts");
 assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1860,y:1860,w:440,h:440/,"The carnival must occupy a fenced superblock off the street grid");
 assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440/,"The circus must occupy a separate pedestrian superblock with a road buffer");
 assert.match(main,/function drawAttractionGrounds\(\)/,"Carnival and circus areas need distinct custom environments");
