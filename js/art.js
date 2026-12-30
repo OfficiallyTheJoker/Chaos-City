@@ -33,6 +33,16 @@
     c.globalAlpha=.5;c.strokeStyle=accent;c.lineWidth=.7;c.beginPath();c.ellipse(0,4,rx*.78,ry*.65,0,0,TAU);c.stroke();
     c.restore();
   }
+  // Small sole shadows keep each boot visually attached to the pavement during a stride.
+  function footContacts(c,feet,accent){
+    c.save();
+    feet.forEach(([x,y])=>{
+      c.globalAlpha=.72;c.fillStyle="#02040a";c.beginPath();c.ellipse(x+1,y+1,5.2,2.9,-.08,0,TAU);c.fill();
+      c.globalAlpha=.82;c.fillStyle="#010208";c.beginPath();c.ellipse(x,y,3.1,1.65,0,0,TAU);c.fill();
+      c.globalAlpha=.34;c.strokeStyle=accent;c.lineWidth=.65;c.beginPath();c.ellipse(x,y-.15,3.7,2,0,Math.PI*1.08,Math.PI*1.92);c.stroke();
+    });
+    c.restore();
+  }
   function drawPlayer(c,p,now){
     const moving=p.moving?Math.sin(now*.013)*1.8:Math.sin(now*.002)*.35;
     const pulse=.75+.25*Math.sin(now*.009);
@@ -42,6 +52,7 @@
     ground.addColorStop(0,"#020308b8");ground.addColorStop(.52,"#02030870");ground.addColorStop(1,"#02030800");
     c.fillStyle=ground;c.beginPath();c.ellipse(-1,5,19,12,0,0,TAU);c.fill();
     c.fillStyle="#00000035";c.beginPath();c.ellipse(-1,5,10,5,0,0,TAU);c.fill();
+    footContacts(c,[[-13+(moving||0),5+(moving||0)],[-13-(moving||0),11-(moving||0)]],"#39d353");
     c.save();c.translate(0,-(p.moving?Math.abs(Math.sin(now*.013))*1.7:0));
     // Contact shadow, rim light and compact silhouette (slightly larger than hostiles).
     c.save();glow(c,"#39d353",10);c.strokeStyle="#39d353";c.globalAlpha=.18;c.lineWidth=1;
@@ -187,6 +198,7 @@
     const armStep=Math.sin(phase+Math.PI)*1.6;
     c.save();c.translate(e.x,e.y);c.scale(1,1/CAMERA_PITCH);c.rotate(projectCameraAngle(e.facing));
     actorDepth(c,look.trim,17,10);
+    footContacts(c,[[-12+step,6+step],[-12-step,12-step]],look.trim);
     const ground=c.createRadialGradient(-1,4,1,-1,4,16);
     ground.addColorStop(0,"#020308b0");ground.addColorStop(.55,"#02030868");ground.addColorStop(1,"#02030800");
     c.fillStyle=ground;c.beginPath();c.ellipse(-1,4,16,10,0,0,TAU);c.fill();
@@ -313,6 +325,7 @@
     const skin=p.skin||"#e7d7c2";
     c.save();c.translate(p.x,p.y-bob);c.scale(1,1/CAMERA_PITCH);c.rotate(projectCameraAngle(p.direction||0));c.rotate(Math.PI/2); // Normalize pedestrian local -Y forward to the same local +X forward used by player and enemies.
     actorDepth(c,trim,police?15:14,9);
+    c.save();c.translate(0,bob);footContacts(c,[[-6.5,12+stride-lift],[6.5,12-stride-lift]],trim);c.restore();
     const sh=c.createRadialGradient(0,6,1,0,6,14);sh.addColorStop(0,"#020308d0");sh.addColorStop(1,"#02030800");
     c.fillStyle=sh;c.beginPath();c.ellipse(-1,6,13,7,0,0,TAU);c.fill();
     c.save();c.scale(police?1:.9,police?1:.9);
