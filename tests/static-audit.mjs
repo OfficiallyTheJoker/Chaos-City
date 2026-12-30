@@ -184,3 +184,9 @@ assert.match(main,/const sag=Math\.min\(13,len\*\.025\)/,"Overhead cable spans m
 assert.match(main,/ctx\.quadraticCurveTo\(\(x1\+x2\)\/2,\(y1\+y2\)\/2-lift\+sag/,"Utility cables must use curved projected spans");
 assert.match(main,/drawOverheadUtilityCables\(\);/,"Overhead cables must render in the world pass");
 console.log("PASS elevated overhead utility cables, sag geometry, and camera culling");
+
+assert.match(main,/const drawSupport=\(x,y\)=>\{/,"Overhead cable spans need physical support poles");
+assert.match(main,/Crossarm, ceramic insulators and a small transformer canister/,"Utility poles need readable support hardware");
+assert.match(main,/drawSupport\(x1,y1\);drawSupport\(x2,y2\)/,"Every cable span must terminate on supported poles");
+assert.match(main,/const top=y-78/,"Support poles must rise above street-level actors");
+console.log("PASS overhead utility poles, crossarms, insulators, and cable anchoring");
