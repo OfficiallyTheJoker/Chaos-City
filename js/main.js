@@ -51,7 +51,7 @@
   const pedestrians=[];
   const cityTraffic=[];
   const freewayTraffic=[];
-  const cityTrain={x:-170,previousX:-170,y:1500,direction:1,speed:118,length:3};
+  const cityTrain={x:-170,previousX:-170,previousDirection:1,y:1500,direction:1,speed:118,length:3};
   let cityClock=0;
   const territories=[
     {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:1200,h:900,control:72},
@@ -1427,7 +1427,7 @@
   }
   function updateCityTrain(dt){
     const t=cityTrain;
-    t.previousX=t.x;
+    t.previousX=t.x;t.previousDirection=t.direction;
     t.x+=t.direction*t.speed*dt;
     if(t.x>WORLD.w+180){t.x=WORLD.w+180;t.direction=-1;}
     if(t.x< -180){t.x=-180;t.direction=1;}
@@ -1437,7 +1437,7 @@
     pedestrians.forEach(p=>{
       if(p.dead)return;
       for(const offset of offsets){
-        const ax=t.previousX+offset,bx=t.x+offset;
+        const ax=t.previousX+offset*t.previousDirection,bx=t.x+offset*t.direction;
         const seg=bx-ax;
         const u=seg?clamp((p.x-ax)/seg,0,1):0;
         const nearestX=ax+seg*u;
