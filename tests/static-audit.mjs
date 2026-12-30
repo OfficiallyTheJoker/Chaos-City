@@ -242,4 +242,6 @@ assert.match(main,/const underShadow=ctx\.createRadialGradient\(-2,6,5,-2,6,leng
 assert.match(main,/ctx\.ellipse\(wx\+1,wy\+2,6\.2,3\.4,0,0,Math\.PI\*2\)/,"Each full-size tire needs an independent contact patch");
 assert.match(main,/const shadow=ctx\.createRadialGradient\(1,5,3,1,5,33\)/,"Ambient traffic cars need a stronger ground shadow");
 assert.match(main,/ctx\.ellipse\(wx\+1,wy\+2,5\.8,3,0,0,Math\.PI\*2\)/,"Ambient traffic tires need independent contact patches");
+assert.match(main,/Narrow road glints sit beneath the headlight wash/,"Vehicle headlights should add restrained reflected road glints");
+assert.match(main,/const glint=ctx\.createLinearGradient\(glintX,glintY,spillEnd,glintY\+side\*beamSpread\*\.22\)/,"Road glints must follow the car heading and beam direction");
 console.log("PASS 2.5D vehicle underbody and tire grounding");
