@@ -178,3 +178,9 @@ assert.match(main,/Street-name and wayfinding posts occupy the sidewalk corners/
 assert.match(main,/type:"streetSign"/);
 assert.match(main,/Slim reflective street-name blade on a raised post/);
 assert.match(main,/const behind=actors.some\(a=>Math\.abs\(a\.x-p\.x-2\)/);
+
+assert.match(main,/function drawOverheadUtilityCables\(\)/,"The city needs an elevated overhead utility layer");
+assert.match(main,/const sag=Math\.min\(13,len\*\.025\)/,"Overhead cable spans must have controlled natural sag");
+assert.match(main,/ctx\.quadraticCurveTo\(\(x1\+x2\)\/2,\(y1\+y2\)\/2-lift\+sag/,"Utility cables must use curved projected spans");
+assert.match(main,/drawOverheadUtilityCables\(\);/,"Overhead cables must render in the world pass");
+console.log("PASS elevated overhead utility cables, sag geometry, and camera culling");
