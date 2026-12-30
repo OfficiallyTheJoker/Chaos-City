@@ -1622,6 +1622,63 @@
     });
   }
 
+  // Projecting storefront hardware remains in front of actors behind the building.
+  // Only the canopy, awning and blade sign are redrawn; facade graphics stay on the wall.
+  function drawBuildingFixtureOcclusion(){
+    const actors=[];
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
+    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
+    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
+    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
+    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    buildings.forEach(b=>{
+      if(b.w<=64||b.x+b.w<camera.x-80||b.x>camera.x+width+80)return;
+      const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
+      const depthX=Math.round(height*.62),depthY=Math.round(height*.42);
+      const entrySeed=seeded(b.id*307+41),doorW=Math.max(15,Math.min(24,b.w*.13));
+      const doorX=b.x+b.w*(.43+entrySeed*.12),doorY=b.y+b.h+depthY*.34,doorH=Math.max(18,Math.min(27,b.h*.24));
+      const canopyY=doorY-5,canopyOut=Math.max(10,depthY*.38);
+      const hasBlade=b.type==="shop"||b.type==="club"||b.type==="stripClub"||b.district==="carnival";
+      const awnY=doorY-doorH*.88,awnX=doorX-7,awnW=doorW+14,proj=Math.max(5,depthX*.22);
+      const signX=doorX+doorW+13+proj,signY=doorY-doorH*.72,signH=Math.max(19,doorH*.68);
+      const fixtureLeft=hasBlade?Math.min(doorX-10,signX-6):doorX-10;
+      const fixtureRight=hasBlade?signX+10:doorX+doorW+10;
+      const fixtureTop=hasBlade?Math.min(canopyY-4,awnY-2,signY):canopyY-4;
+      const fixtureBottom=Math.max(doorY+canopyOut*.55+3,awnY+proj*.42+2,hasBlade?signY+signH:doorY);
+      const behind=actors.some(a=>a.y+a.r<b.y+b.h+depthY+1&&a.y+a.r>b.y-10&&a.x+a.r>fixtureLeft&&a.x-a.r<fixtureRight&&a.y-a.r<fixtureBottom&&a.y+a.r>fixtureTop);
+      if(!behind)return;
+      ctx.save();
+      ctx.fillStyle="#02040a88";ctx.beginPath();
+      ctx.moveTo(doorX-9,canopyY+2);ctx.lineTo(doorX+doorW+9,canopyY+2);
+      ctx.lineTo(doorX+doorW+9+canopyOut*.22,canopyY+canopyOut*.52+3);
+      ctx.lineTo(doorX-9+canopyOut*.22,canopyY+canopyOut*.52+3);ctx.closePath();ctx.fill();
+      ctx.fillStyle=b.type==="industrial"?"#d39b37":b.neon;ctx.globalAlpha=.78;ctx.beginPath();
+      ctx.moveTo(doorX-9,canopyY-3);ctx.lineTo(doorX+doorW+9,canopyY-3);
+      ctx.lineTo(doorX+doorW+9+canopyOut*.22,canopyY+canopyOut*.52);
+      ctx.lineTo(doorX-9+canopyOut*.22,canopyY+canopyOut*.52);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+      ctx.strokeStyle="#dce5edaa";ctx.lineWidth=1;ctx.beginPath();
+      ctx.moveTo(doorX-7,canopyY-3);ctx.lineTo(doorX-7,doorY+doorH*.12);
+      ctx.moveTo(doorX+doorW+7,canopyY-3);ctx.lineTo(doorX+doorW+7,doorY+doorH*.12);ctx.stroke();
+      ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(doorX-8,canopyY-3);ctx.lineTo(doorX+doorW+8,canopyY-3);ctx.stroke();
+      if(hasBlade){
+        ctx.fillStyle="#050812";ctx.beginPath();ctx.moveTo(awnX,awnY);ctx.lineTo(awnX+awnW,awnY);
+        ctx.lineTo(awnX+awnW+proj,awnY+proj*.42);ctx.lineTo(awnX+proj,awnY+proj*.42);ctx.closePath();ctx.fill();
+        ctx.fillStyle=b.neon+"bb";ctx.beginPath();ctx.moveTo(awnX+1,awnY+1);ctx.lineTo(awnX+awnW-1,awnY+1);
+        ctx.lineTo(awnX+awnW+proj-1,awnY+proj*.42-1);ctx.lineTo(awnX+proj+1,awnY+proj*.42-1);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#dce5ef99";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(awnX+proj,awnY+proj*.42);ctx.lineTo(awnX+awnW+proj,awnY+proj*.42);ctx.stroke();
+        for(let stripe=1;stripe<5;stripe++){const sx=awnX+awnW*stripe/5;ctx.strokeStyle="#f5e6ff88";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,awnY+1);ctx.lineTo(sx+proj,awnY+proj*.42);ctx.stroke();}
+        ctx.strokeStyle="#69798b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(signX-5,signY+4);ctx.lineTo(signX-1,signY+4);ctx.lineTo(signX-1,signY+signH*.5);ctx.stroke();
+        ctx.fillStyle="#080d18";ctx.fillRect(signX,signY,8,signH);
+        ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=7;ctx.fillRect(signX+2,signY+3,4,signH-6);ctx.shadowBlur=0;
+        ctx.strokeStyle="#d8e2ee99";ctx.lineWidth=1;ctx.strokeRect(signX-.5,signY-.5,9,signH+1);
+      }
+      ctx.restore();
+    });
+  }
+
   // Wet asphalt reflection layer: restrained neon and streetlamp reflections,
   // generated from the fixed city grid so the pattern stays stable between frames.
   function drawWetRoadReflections(){
@@ -2746,6 +2803,7 @@
     drawTreeOcclusion();
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
+    drawBuildingFixtureOcclusion();
     drawAtmosphericLighting();
     drawCinematicDepthPass();
     ctx.restore();
