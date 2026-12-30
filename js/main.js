@@ -3928,7 +3928,7 @@
   function moveStickPoint(clientX,clientY) {
     const r=zone.getBoundingClientRect();
     const cx=r.left+r.width/2,cy=r.top+r.height/2;
-    const max=Math.max(1,Math.min(r.width,r.height)*.38);
+    const knobSize=Math.max(stick.offsetWidth,stick.offsetHeight);\n    const max=Math.max(1,(Math.min(r.width,r.height)-knobSize)/2-3);
     let x=clientX-cx,y=clientY-cy;
     const len=Math.hypot(x,y);
     if(len>max){x=x/len*max;y=y/len*max;}
