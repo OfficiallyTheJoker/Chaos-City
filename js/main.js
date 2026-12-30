@@ -3824,7 +3824,7 @@
     const pct=activeVehicle.health/activeVehicle.maxHealth*100;
     if(fill){fill.style.width=pct+"%";fill.style.background=pct<30?"#f04444":pct<60?"#e6b94b":"#39d353";}
     if(value)value.textContent=Math.ceil(activeVehicle.health)+" / "+activeVehicle.maxHealth;
-    if(speed)speed.textContent=Math.round(Math.abs(activeVehicle.speed)*.72)+" KM/H";
+    if(speed)speed.textContent=Math.round(Math.abs(activeVehicle.speed)*.72)+" KM/H · FUEL "+Math.ceil(activeVehicle.fuel??100)+"%";
   }
   function updateVehicleButton(){
     const b=document.getElementById("interact-btn");if(b){const nearby=!activeVehicle&&vehicles.some(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58);b.textContent=activeVehicle?"EXIT":nearby?"ENTER":"INTERACT";}
