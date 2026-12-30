@@ -613,7 +613,7 @@
   freewayTraffic.splice(0,freewayTraffic.length);
   for(let n=0;n<8;n++){
     const dir=n%2===0?1:-1;
-    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?678:702,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?608:632,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -1983,7 +1983,7 @@
     }
   }
 
-  // Elevated freeway occupies a raised visual plane; street traffic remains at y=750.
+  // Elevated freeway occupies a raised visual plane; street traffic remains at y=750, with full sprite clearance.
   // Hand-inked non-photorealistic contours, using original city geometry and palette.
   function drawNprArchitectureAccents(){
     buildings.forEach(b=>{
@@ -2004,7 +2004,7 @@
   }
 
   function drawElevatedHighway(){
-    const y=690,top=y-31,bottom=y+31;
+    const y=620,top=y-31,bottom=y+31;
     if(y<camera.y-150||y>camera.y+height/CAMERA_PITCH+150)return;
     const shadow=ctx.createLinearGradient(0,bottom-2,0,790);
     shadow.addColorStop(0,"#02040a99");shadow.addColorStop(.55,"#02040a55");shadow.addColorStop(1,"#02040a00");
@@ -3067,7 +3067,7 @@
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
-    // The raised deck stays above the street plane; only its underside fascia and piers overlap actors.
+    // The raised deck is separated vertically from street actors; the underside fascia and piers form the foreground bridge structure.
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
     vehicleShots.forEach(s=>{
@@ -3209,7 +3209,7 @@
   // Draw only the bridge underside fascia and piers over street-level actors.
   // Never repaint the elevated road surface across the underpass.
   function drawHighwayOverpassDepthPass(){
-    const underside=721,streetY=750;
+    const underside=651,streetY=750;
     if(streetY<camera.y-120||streetY>camera.y+height/CAMERA_PITCH+120)return;
     ctx.save();
     const fascia=ctx.createLinearGradient(0,underside-2,0,underside+15);
