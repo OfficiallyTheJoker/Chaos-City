@@ -705,7 +705,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:10,nextVehicleId,homePropertyId,ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0}))};
+      const snapshot = {version:11,nextVehicleId,homePropertyId,ownedPropertyIds:properties.filter(p=>p.owned).map(p=>p.id),ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -716,7 +716,7 @@
       if (!data || typeof data !== "object") return;
       if (Number.isFinite(data.x)) player.x = clamp(data.x, 20, WORLD.w - 20);
       if (Number.isFinite(data.y)) player.y = clamp(data.y, 20, WORLD.h - 20);
-      if(typeof data.homePropertyId==="string"&&properties.some(p=>p.id===data.homePropertyId)){homePropertyId=data.homePropertyId;const home=properties.find(p=>p.id===homePropertyId);home.owned=true;safehouse=houseEntrance(home);interiorHome=home;player.x=safehouse.x;player.y=safehouse.y;}
+      if(Array.isArray(data.ownedPropertyIds)){properties.forEach(p=>{p.owned=data.ownedPropertyIds.includes(p.id);});}if(typeof data.homePropertyId==="string"&&properties.some(p=>p.id===data.homePropertyId)){homePropertyId=data.homePropertyId;const home=properties.find(p=>p.id===homePropertyId);home.owned=true;safehouse=houseEntrance(home);interiorHome=home;player.x=safehouse.x;player.y=safehouse.y;}
       // Preserve the unlock for players who completed the old Industrial drop contract.
       specialUnlocked = !!data.specialUnlocked || (Number.isInteger(data.missionIndex) && data.missionIndex >= 3);
       specialReadyAt = Number.isFinite(data.specialReadyAt)?data.specialReadyAt:0;
