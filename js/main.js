@@ -800,6 +800,14 @@
   }
   // Police cruisers use a road-only pursuit graph. The city grid has 300-unit blocks
   // and 92-unit roads; cruisers stay inside the central 44-unit road corridors.
+  function policeCruiserBlocked(car,x,y){
+    if(x<24||y<24||x>WORLD.w-24||y>WORLD.h-24)return true;
+    if(buildings.some(b=>circleRect(x,y,24,b)))return true;
+    if(vehicles.some(v=>v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
+    if(cityTraffic.some(v=>Math.hypot(v.x-x,v.y-y)<48))return true;
+    if(policeVehicles.some(v=>v!==car&&v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
+    return false;
+  }
   function policeRoadPoint(x,y){
     const vx=Math.round(x/WORLD.block)*WORLD.block;
     const hy=Math.round(y/WORLD.block)*WORLD.block;
@@ -888,7 +896,7 @@
     const ny=car.y+Math.sin(car.roadHeading)*step;
     const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=23||
       Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=23;
-    if(onRoad&&!buildings.some(b=>circleRect(nx,ny,24,b))){
+    if(onRoad&&!policeCruiserBlocked(car,nx,ny)){
       car.x=nx;car.y=ny;car.roadStuckTime=0;return true;
     }
     car.roadStuckTime=(car.roadStuckTime||0)+dt;
@@ -968,10 +976,18 @@
           movePoliceCruiser(car,target,76,dt);
         }
       }else{
-        const limit=car.vertical?WORLD.h:WORLD.w;
-        car[car.vertical?"y":"x"]+=car.dir*car.speed*dt;
-        if(car[car.vertical?"y":"x"]< -30)car[car.vertical?"y":"x"]=limit+25;
-        if(car[car.vertical?"y":"x"]>limit+30)car[car.vertical?"y":"x"]=-25;
+        const axis=car.vertical?"y":"x",limit=car.vertical?WORLD.h:WORLD.w;
+        const step=car.dir*car.speed*dt;
+        const nx=car.x+(car.vertical?0:step),ny=car.y+(car.vertical?step:0);
+        if(!policeCruiserBlocked(car,nx,ny)){
+          car[axis]+=step;
+          if(car[axis]< -30||car[axis]>limit+30){
+            const spawn=car[axis]<0?limit+25:-25;
+            const sx=car.vertical?car.x:spawn,sy=car.vertical?spawn:car.y;
+            if(!policeCruiserBlocked(car,sx,sy))car[axis]=spawn;
+            else car[axis]=car[axis]<0?-29:limit+29;
+          }
+        }
         car.angle=car.vertical?(car.dir>0?Math.PI/2:-Math.PI/2):(car.dir>0?0:Math.PI);
       }
     });
@@ -1167,7 +1183,7 @@
       return a.dir>0?bv-av:av-bv;
     });
     const parked=[
-      ...vehicles.filter(v=>v.health>0&&v!==activeVehicle),
+      ...vehicles.filter(v=>v.health>0),
       ...policeVehicles.filter(v=>v.health>0)
     ];
     cars.forEach(v=>{
@@ -1181,7 +1197,7 @@
       }
       const nx=v.x+(v.vertical?0:step),ny=v.y+(v.vertical?step:0);
       const crossingTraffic=cars.filter(other=>other!==v&&other.vertical!==v.vertical);
-      const blockedByCar=[...parked,...crossingTraffic].some(other=>Math.hypot(nx-other.x,ny-other.y)<31);
+      const blockedByCar=[...parked,...crossingTraffic].some(other=>Math.hypot(nx-other.x,ny-other.y)<48);
       if(!blockedByCar){
         v[axis]+=step;
         const next=v[axis];
@@ -2651,8 +2667,11 @@
     showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
   function vehicleBlocked(x,y,v){
-    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||buildings.some(b=>circleRect(x,y,25,b))||
-      vehicles.some(o=>o!==v&&Math.hypot(o.x-x,o.y-y)<46);
+    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
+      buildings.some(b=>circleRect(x,y,25,b))||
+      vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
+      policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
+      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<48);
   }
   // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
   // Player-owned wrecks are towed back to the home garage instead of being lost.
