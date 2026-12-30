@@ -321,7 +321,7 @@ assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated
 console.log("PASS multi-direction traffic, elevated freeway, rail station and active train");
 
 assert.match(main,/drawAmbientDepthSorted\(\);[\s\S]*?drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach\(v=>drawTrafficCar\(v\)\)/,"street actors must render beneath the raised deck while freeway cars render above it");
-assert.match(main,/const y=620,top=y-31,bottom=y\+31/,"The freeway deck must have clear vertical separation from street-level actors");
+assert.match(main,/const y=620,top=y-55,bottom=y\+55/,"The widened freeway deck must carry four separated lanes");
 assert.match(main,/const underside=675,streetY=750/,"The widened bridge fascia must preserve an open underpass at street level");
 assert.match(main,/drawElevatedHighway\(\);\s*drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach/,"The bridge deck must occlude street-level actors before upper-deck traffic is rendered");
 assert.match(main,/function drawNprArchitectureAccents\(\)/,"Buildings need an original hand-inked NPR contour pass");
