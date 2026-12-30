@@ -36,6 +36,8 @@
   // Stage 6 ambient city simulation: background pedestrians and non-combat traffic.
   const pedestrians=[];
   const cityTraffic=[];
+  const freewayTraffic=[];
+  const cityTrain={x:-170,y:1500,direction:1,speed:118,length:3};
   let cityClock=0;
   const territories=[
     {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:1200,h:900,control:72},
@@ -608,6 +610,11 @@
     pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,facing:vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),walking:true,accessory:i%4===0,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
   }
   resetCityTraffic();
+  freewayTraffic.splice(0,freewayTraffic.length);
+  for(let n=0;n<8;n++){
+    const dir=n%2===0?1:-1;
+    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?738:762,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+  }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
   // Promote the nearest existing building at each district anchor so garage access is guaranteed.
@@ -1273,63 +1280,73 @@
       if(a.laneKey!==b.laneKey)return a.laneKey.localeCompare(b.laneKey);
       return (b[a.vertical?"y":"x"]-a[a.vertical?"y":"x"])*a.dir;
     });
-    const obstacles=[
-      ...vehicles.filter(v=>v.health>0),
-      ...policeVehicles.filter(v=>v.health>0)
-    ];
+    const obstacles=[...vehicles.filter(v=>v.health>0),...policeVehicles.filter(v=>v.health>0)];
     cars.forEach(v=>{
-      const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w;
-      const pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
-      let step=v.dir*cruise*dt;
-      let reason="cruise";
-      // Reasonable following distance: a car never closes to less than 76 units.
+      const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w,pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
+      let step=v.dir*cruise*dt,reason="cruise";
       for(const lead of cityTraffic){
         if(lead===v||lead.laneKey!==v.laneKey)continue;
         const gap=(lead[axis]-pos)*v.dir;
-        if(gap>0&&gap<96){
-          step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));
-          reason="following";
-        }
+        if(gap>0&&gap<96){step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));reason="following";}
       }
-      // Obstructions in the same lane cause a controlled stop, not a pile-up.
       for(const other of obstacles){
         const lateral=Math.abs((v.vertical?other.x:other.y)-(v.vertical?v.x:v.y));
         const gap=((v.vertical?other.y:other.x)-pos)*v.dir;
-        if(lateral<31&&gap>0&&gap<78){
-          step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-48));
-          reason="obstacle";
+        if(lateral<31&&gap>0&&gap<78){step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-48));reason="obstacle";}
+      }
+      const nextIntersection=v.dir>0?(Math.floor(pos/WORLD.block)+1)*WORLD.block:(Math.ceil(pos/WORLD.block)-1)*WORLD.block;
+      let distance=Infinity;
+      if(nextIntersection>0&&nextIntersection<limit){
+        distance=(nextIntersection-pos)*v.dir;
+        if(distance<=68&&!trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y)){
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));reason="red-light";
+        }else if(distance<=68){
+          const occupied=cityTraffic.some(o=>o!==v&&o.vertical!==v.vertical&&Math.hypot(o.x-nextIntersection,o.y-nextIntersection)<31);
+          if(occupied){step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));reason="intersection";}
         }
       }
-      // Stop at red signals before entering the intersection; perpendicular traffic
-      // already occupying the junction gets clearance before a green-phase car enters.
-      const nextIntersection=v.dir>0?(Math.floor(pos/WORLD.block)+1)*WORLD.block:(Math.ceil(pos/WORLD.block)-1)*WORLD.block;
-      if(nextIntersection>0&&nextIntersection<limit){
-        const distance=(nextIntersection-pos)*v.dir;
-        if(distance<=68&&!trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y)){
-          step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));
-          reason="red-light";
-        }else if(distance<=68){
-          const occupied=cityTraffic.some(other=>other!==v&&other.vertical!==v.vertical&&Math.hypot(other.x-nextIntersection,other.y-nextIntersection)<31);
-          if(occupied){
-            step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));
-            reason="intersection";
+      if(reason!=="blocked"){
+        v[axis]+=step;v.currentSpeed=dt>0?Math.abs(step/dt):0;
+        v.braking=reason==="red-light"||reason==="obstacle"||reason==="intersection"||(reason==="following"&&v.currentSpeed<cruise*.62);
+      }
+      // Re-route a portion of cars at green junctions so the street grid is a network,
+      // not six isolated straight-line loops.
+      if(distance<=Math.abs(step)+1&&distance>=-1&&reason!=="red-light"&&reason!=="intersection"){
+        const ix=v.vertical?v.roadIndex*WORLD.block:nextIntersection;
+        const iy=v.vertical?nextIntersection:v.roadIndex*WORLD.block;
+        const key=Math.round(ix)+":"+Math.round(iy);
+        if(v.lastTurnNode!==key){
+          v.lastTurnNode=key;
+          const roll=Math.abs(Math.sin(v.id*91.7+ix*.017+iy*.031)*10000)%1;
+          if(roll<.24){
+            const newDir=roll<.12?v.dir:-v.dir;
+            if(v.vertical){
+              v.vertical=false;v.dir=newDir;v.roadIndex=Math.round(iy/WORLD.block);
+              v.x=ix;v.y=iy+(newDir>0?17:-17);v.lane=newDir>0?17:-17;
+            }else{
+              v.vertical=true;v.dir=newDir;v.roadIndex=Math.round(ix/WORLD.block);
+              v.x=ix+(newDir>0?-17:17);v.y=iy;v.lane=newDir>0?-17:17;
+            }
+            v.laneKey=(v.vertical?"v":"h")+v.roadIndex+":"+v.lane+":"+v.dir;
+            v.lastTurnNode=null;
           }
         }
       }
-      const nx=v.x+(v.vertical?0:step),ny=v.y+(v.vertical?step:0);
-      if(reason==="cruise"||reason==="following"||reason==="red-light"||reason==="intersection"||reason==="obstacle"){
-        v[axis]+=step;
-        v.currentSpeed=dt>0?Math.abs(step/dt):0;
-        v.braking=reason==="red-light"||reason==="obstacle"||reason==="intersection"||(reason==="following"&&v.currentSpeed<cruise*.62);
-      }
-      // Wrap only when the same lane's entry zone is clear; preserve spacing at the seam.
-      if(v[axis]< -35||v[axis]>limit+35){
-        const spawn=v[axis]<0?limit+30:-30;
-        const clear=!cityTraffic.some(other=>other!==v&&other.laneKey===v.laneKey&&Math.abs(other[axis]-spawn)<100);
-        if(clear){v[axis]=spawn;v.currentSpeed=0;}
-        else v[axis]=v[axis]<0?-34:limit+34;
+      const currentAxis=v.vertical?"y":"x",currentLimit=v.vertical?WORLD.h:WORLD.w;
+      if(v[currentAxis]<-35||v[currentAxis]>currentLimit+35){
+        const spawn=v[currentAxis]<0?currentLimit+30:-30;
+        const clear=!cityTraffic.some(o=>o!==v&&o.laneKey===v.laneKey&&Math.abs(o[currentAxis]-spawn)<100);
+        if(clear){v[currentAxis]=spawn;v.currentSpeed=0;}else v[currentAxis]=v[currentAxis]<0?-34:currentLimit+34;
       }
     });
+  }
+  function updateFreewayTraffic(dt){
+    freewayTraffic.forEach(car=>{car.x+=car.dir*car.speed*dt;if(car.x>WORLD.w+110)car.x=-110;if(car.x< -110)car.x=WORLD.w+110;});
+  }
+  function updateCityTrain(dt){
+    cityTrain.x+=cityTrain.direction*cityTrain.speed*dt;
+    if(cityTrain.x>WORLD.w+180){cityTrain.x=WORLD.w+180;cityTrain.direction=-1;}
+    if(cityTrain.x< -180){cityTrain.x=-180;cityTrain.direction=1;}
   }
   function updateCityLife(dt){
     cityClock+=dt;
@@ -1348,6 +1365,8 @@
       }else p.walking=false;
     });
     updateCityTraffic(dt);
+    updateFreewayTraffic(dt);
+    updateCityTrain(dt);
   }
   function update(dt) {
     if (paused||progressionPanelOpen||interiorGarage) return;
@@ -1503,6 +1522,7 @@
     vehicles.forEach(v=>{if(v.health>0)carLights(v,46,12,104,25,"#ffe7b2");});
     policeVehicles.forEach(v=>{if(v.health>0)carLights(v,46,12,104,25,v.responding&&Math.floor(now*7)%2?"#4da6ff":"#f04444");});
     cityTraffic.forEach(v=>carLights(v,46,12,96,23,"#f7e2b5"));
+    freewayTraffic.forEach(v=>carLights(v,46,12,110,24,"#f7e2b5"));
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height+100)return;
       const pulse=.88+.12*Math.sin(now*1.35+b.id*.7);
@@ -1541,6 +1561,7 @@
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
     // Utility masts are redrawn only when an actor passes behind their ground anchor.
     // This completes pole/actor depth ordering without adding collision or navigation.
     const utilityPoles=new Map(),poleStep=WORLD.block,poleHalf=WORLD.road/2;
@@ -1660,6 +1681,7 @@
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:25});});
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
+    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
     buildings.forEach(b=>{
       const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const dx=Math.round(height*.62),dy=Math.round(height*.42);
@@ -1948,6 +1970,51 @@
     }
   }
 
+  function drawElevatedHighway(){
+    const y=750,top=y-31,bottom=y+31;
+    if(y<camera.y-130||y>camera.y+height/CAMERA_PITCH+130)return;
+    ctx.fillStyle="#02040a88";ctx.fillRect(0,bottom+12,WORLD.w,24);
+    for(let x=170;x<WORLD.w;x+=300){
+      ctx.fillStyle="#05080e99";ctx.fillRect(x-13,bottom-2,26,112);
+      const pier=ctx.createLinearGradient(x-12,0,x+12,0);pier.addColorStop(0,"#202b38");pier.addColorStop(.5,"#687482");pier.addColorStop(1,"#18212d");
+      ctx.fillStyle=pier;ctx.fillRect(x-10,bottom-4,20,112);ctx.fillStyle="#aab5c044";ctx.fillRect(x-8,bottom-4,2,108);ctx.fillStyle="#111923";ctx.fillRect(x-19,bottom+102,38,8);
+    }
+    const deck=ctx.createLinearGradient(0,top,0,bottom);deck.addColorStop(0,"#697584");deck.addColorStop(.16,"#343e4c");deck.addColorStop(1,"#171f2b");
+    ctx.fillStyle=deck;ctx.fillRect(0,top,WORLD.w,bottom-top);ctx.fillStyle="#0b111b";ctx.fillRect(0,top+5,WORLD.w,bottom-top-10);
+    ctx.strokeStyle="#aab7c855";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,top);ctx.lineTo(WORLD.w,top);ctx.moveTo(0,bottom);ctx.lineTo(WORLD.w,bottom);ctx.stroke();
+    ctx.strokeStyle="#e5c47a66";ctx.lineWidth=2;ctx.setLineDash([24,20]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD.w,y);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle="#dce4ed22";ctx.lineWidth=1;for(let x=0;x<WORLD.w;x+=90){ctx.beginPath();ctx.moveTo(x,top+4);ctx.lineTo(x,bottom-4);ctx.stroke();}
+    ctx.fillStyle="#252f3c";ctx.beginPath();ctx.moveTo(0,y-30);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,y+30);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(WORLD.w,y-30);ctx.lineTo(WORLD.w-210,y-17);ctx.lineTo(WORLD.w-210,y+17);ctx.lineTo(WORLD.w,y+30);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  EAST / WEST",camera.x+28,y-38);
+  }
+  function drawRailwayStation(){
+    const y=1500;if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
+    ctx.fillStyle="#171d26";ctx.fillRect(0,y-23,WORLD.w,46);ctx.fillStyle="#090e15";ctx.fillRect(0,y-18,WORLD.w,36);
+    for(let x=0;x<WORLD.w;x+=24){ctx.fillStyle="#755d46";ctx.fillRect(x,y-17,13,34);ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-15,2,30);}
+    [-10,10].forEach(o=>{ctx.fillStyle="#424b56";ctx.fillRect(0,y+o-2,WORLD.w,4);ctx.fillStyle="#b7c3cc";ctx.fillRect(0,y+o-1,WORLD.w,1.4);ctx.fillStyle="#101720";ctx.fillRect(0,y+o+1,WORLD.w,1);});
+    ctx.fillStyle="#02050a99";ctx.fillRect(1030,y-57,340,25);ctx.fillStyle="#4b5662";ctx.fillRect(1030,y-62,340,22);ctx.fillStyle="#9da8b3";ctx.fillRect(1030,y-62,340,3);ctx.fillStyle="#e6b94b";ctx.fillRect(1034,y-43,332,3);
+    ctx.fillStyle="#202a37";ctx.fillRect(1082,y-116,236,48);ctx.fillStyle="#526173";ctx.fillRect(1088,y-112,224,39);ctx.fillStyle="#0e1928";ctx.fillRect(1097,y-105,206,26);ctx.fillStyle="#162c3d";ctx.fillRect(1104,y-101,192,19);
+    ctx.fillStyle="#8edcff";ctx.globalAlpha=.65;for(let x=1110;x<1295;x+=31)ctx.fillRect(x,y-98,19,13);ctx.globalAlpha=1;
+    ctx.fillStyle="#e6b94b";ctx.font="900 12px Inter";ctx.textAlign="center";ctx.shadowColor="#e6b94b";ctx.shadowBlur=9;ctx.fillText("CHAOS CITY  ·  CENTRAL STATION",1200,y-121);ctx.shadowBlur=0;
+    ctx.fillStyle="#111a26";ctx.fillRect(1064,y-70,272,5);ctx.fillStyle="#8293a5";ctx.fillRect(1064,y-72,272,2);
+    [1072,1135,1265,1328].forEach(x=>{ctx.fillStyle="#687889";ctx.fillRect(x,y-70,4,24);ctx.fillStyle="#c5d0d8";ctx.fillRect(x,y-70,1,24);});
+    ctx.fillStyle="#f4d995";ctx.shadowColor="#f4d995";ctx.shadowBlur=8;[1080,1320].forEach(x=>{ctx.beginPath();ctx.arc(x,y-65,3,0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;
+  }
+  function drawCityTrain(){
+    const t=cityTrain;if(t.x<-220||t.x>WORLD.w+220||t.y<camera.y-90||t.y>camera.y+height/CAMERA_PITCH+90)return;
+    ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.direction,1);
+    [0,-62,-124].forEach((offset,i)=>{
+      const x=offset;ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(x+3,12,43,17,0,0,Math.PI*2);ctx.fill();
+      const shell=ctx.createLinearGradient(0,-15,0,16);shell.addColorStop(0,i===0?"#8298ad":"#566a80");shell.addColorStop(.22,i===0?"#d3e0eb":"#a7b8c8");shell.addColorStop(1,"#263443");
+      ctx.fillStyle=shell;ctx.strokeStyle="#d6e3ee";ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x-34,-15,68,30,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#102337";ctx.fillRect(x-25,-10,47,12);
+      for(let w=0;w<4;w++){ctx.fillStyle="#7ddcff";ctx.fillRect(x-22+w*12,-8,8,8);ctx.fillStyle="#d7f3ff55";ctx.fillRect(x-22+w*12,-8,8,1);}
+      ctx.fillStyle="#f6d995";ctx.shadowColor="#ffe5a1";ctx.shadowBlur=8;ctx.fillRect(x+29,-9,3,5);ctx.fillRect(x+29,4,3,5);ctx.shadowBlur=0;
+      ctx.fillStyle="#101923";ctx.fillRect(x-29,11,58,3);[-22,22].forEach(wx=>{ctx.fillStyle="#090d13";ctx.beginPath();ctx.arc(x+wx,16,4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9caab8";ctx.beginPath();ctx.arc(x+wx,16,1.5,0,Math.PI*2);ctx.fill();});
+    });
+    ctx.restore();
+  }
   function drawWorld() {
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
@@ -2949,6 +3016,8 @@
       ctx.beginPath();ctx.arc(0,0,15+Math.sin(performance.now()/240)*3,0,Math.PI*2);ctx.stroke();
       ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("FIXER",0,-23);ctx.restore();
     }
+    drawElevatedHighway();
+    drawRailwayStation();
     drawTerritories();
     drawHomeGarageMarker();
     drawWorldEventMarkers();
@@ -3093,6 +3162,8 @@
   function drawAmbientDepthSorted(){
     const queue=[];
     cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
+    freewayTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
+    queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
     vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
     policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
