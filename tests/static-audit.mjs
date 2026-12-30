@@ -141,7 +141,6 @@ console.log("PASS raised 2.5D traffic signals and synchronized lamp phases");
 
 
 // 2.5D foot grounding: independent sole contacts must stay under each animated actor.
-const art=await (await import("node:fs/promises")).readFile(new URL("../js/art.js",import.meta.url),"utf8");
 assert.match(art,/function footContacts\(c,feet,accent\)/,"Actors need a shared per-foot contact renderer");
 assert.match(art,/footContacts\(c,\[\[-13\+\(moving\|\|0\),5\+\(moving\|\|0\)\],\[-13-\(moving\|\|0\),11-\(moving\|\|0\)\]\]/,"Player soles must follow the alternating stride");
 assert.match(art,/footContacts\(c,\[\[-12\+step,6\+step\],\[-12-step,12-step\]\]/,"Hostile soles must follow the alternating stride");
