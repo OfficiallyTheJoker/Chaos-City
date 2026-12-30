@@ -1601,7 +1601,7 @@
         ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(5,7,8,4,.12,0,Math.PI*2);ctx.fill();
         ctx.strokeStyle="#18212b";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-30);ctx.stroke();
         ctx.strokeStyle="#83909e";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-1,2);ctx.lineTo(-1,-29);ctx.stroke();
-        ctx.translate(0,-34);ctx.rotate(h.angle);
+        ctx.translate(0,-34); // Keep every signal housing and lamp stack vertically upright.
         ctx.fillStyle="#090e16";ctx.strokeStyle="#64717e";ctx.lineWidth=1;
         ctx.beginPath();ctx.roundRect(-6,-11,12,23,3);ctx.fill();ctx.stroke();
         const lamps=[{y:-6,color:"#f04444",on:!h.green&&!h.amber},{y:0,color:"#f0b94a",on:h.amber},{y:6,color:"#39d879",on:h.green}];
