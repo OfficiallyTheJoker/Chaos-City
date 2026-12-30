@@ -3004,6 +3004,16 @@
     ctx.fillStyle=glass;ctx.fillRect(-7,-8,16,16);
     ctx.strokeStyle="#ffffff66";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-6,-7);ctx.lineTo(1,-7);ctx.stroke();
     ctx.fillStyle="#ffffff33";ctx.fillRect(-19,-9,35,1.5);
+    // Small exterior trim makes each traffic car read as a finished road vehicle.
+    ctx.strokeStyle="#07101b99";ctx.lineWidth=.75;ctx.beginPath();
+    ctx.moveTo(-1,-11);ctx.lineTo(-1,11);ctx.moveTo(12,-11);ctx.lineTo(12,11);ctx.stroke();
+    ctx.fillStyle="#d9e3eb99";ctx.fillRect(3,-10.5,4,1.1);ctx.fillRect(3,9.4,4,1.1);
+    [-1,1].forEach(side=>{
+      ctx.fillStyle="#111b29";ctx.beginPath();ctx.roundRect(4,side*11,5,3,1.2);ctx.fill();
+      ctx.fillStyle="#9db3c4";ctx.fillRect(5,side*11.5,3,1);
+    });
+    ctx.fillStyle="#d9e1e8";ctx.fillRect(20.5,-2.3,2.2,4.6);ctx.fillRect(-23,-2.3,2.2,4.6);
+    ctx.fillStyle="#435363";ctx.fillRect(21,-1.5,1,3);ctx.fillRect(-22.5,-1.5,1,3);
     // Lamp housings sit at the nose and tail in local car coordinates;
     // the parent rotation keeps them aligned through every traffic turn.
     ctx.fillStyle="#fff0c8";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=7;
@@ -3419,6 +3429,16 @@
     ctx.moveTo(roofLength*.12,half-4);ctx.lineTo(roofLength*.34,half-4);ctx.stroke();
     ctx.fillStyle="#ffffff22";ctx.fillRect(-roofLength*.22,-1,roofLength*.44,2);
     ctx.fillStyle="#dce8f0";ctx.fillRect(length*.18,-half+3,7,2);ctx.fillRect(length*.18,half-5,7,2);
+    // Side mirrors, door shut-lines, handles and registration plates add scale cues.
+    ctx.strokeStyle="#080d16bb";ctx.lineWidth=.8;ctx.beginPath();
+    ctx.moveTo(-1,-half+1);ctx.lineTo(-1,half-1);ctx.moveTo(length*.2,-half+1);ctx.lineTo(length*.2,half-1);ctx.stroke();
+    ctx.fillStyle="#b8c7d4";ctx.fillRect(1,-half+2,4,1.2);ctx.fillRect(1,half-3.2,4,1.2);
+    [-1,1].forEach(side=>{
+      ctx.fillStyle="#111a27";ctx.beginPath();ctx.roundRect(5,side*(half+1),6,3.5,1.5);ctx.fill();
+      ctx.strokeStyle="#aebdca";ctx.lineWidth=.7;ctx.stroke();
+    });
+    ctx.fillStyle="#d9e1e8";ctx.fillRect(length/2-5,-2.5,4,5);ctx.fillRect(-length/2+1,-2.5,4,5);
+    ctx.fillStyle="#435363";ctx.fillRect(length/2-4,-1.5,2,3);ctx.fillRect(-length/2+2,-1.5,2,3);
     if(!wrecked){
       ctx.fillStyle="#f8d88b";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=8;
       ctx.fillRect(length/2-4,-half+3,4,6);ctx.fillRect(length/2-4,half-9,4,6);ctx.shadowBlur=0;
