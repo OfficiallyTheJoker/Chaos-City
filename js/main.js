@@ -3885,6 +3885,7 @@
   document.getElementById("restart-run-btn").addEventListener("click", () => window.location.reload());
   document.getElementById("pause-btn").addEventListener("click", () => togglePause());
   document.getElementById("camera-btn").addEventListener("click",()=>setCameraMode(cameraMode==="shoulder"?"city":"shoulder"));
+  setCameraMode(cameraMode,false);
   document.getElementById("resume-btn").addEventListener("click", () => togglePause(false));
   document.getElementById("reset-save-btn").addEventListener("click", () => {
     const confirmed = window.confirm("Wipe all CHAOS CITY save data on this device and start a completely new game? This cannot be undone.");
