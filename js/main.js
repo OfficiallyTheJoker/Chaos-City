@@ -2054,6 +2054,61 @@
           ctx.fillStyle="#d7e3ed44";ctx.fillRect(wx,fy-8,ww,1);
         }
       }
+      // Street-level entrance portals and projecting shop canopies add readable 2.5D scale.
+      // Deterministic placement keeps the facade stable and all details remain outside collision bounds.
+      if(b.w>64){
+        const entrySeed=seeded(b.id*307+41),doorW=Math.max(15,Math.min(24,b.w*.13));
+        const doorX=b.x+b.w*(.43+entrySeed*.12),doorY=b.y+b.h+depthY*.34,doorH=Math.max(18,Math.min(27,b.h*.24));
+        const faceSkew=depthX*.055,faceDrop=depthY*.24;
+        // Recessed doorway with a deep jamb, threshold and warm interior spill.
+        ctx.fillStyle="#02050b";ctx.beginPath();
+        ctx.moveTo(doorX-3,doorY-2);ctx.lineTo(doorX+doorW+3,doorY-2);
+        ctx.lineTo(doorX+doorW+3+faceSkew,doorY+doorH+faceDrop);
+        ctx.lineTo(doorX-3+faceSkew,doorY+doorH+faceDrop);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#101a28";ctx.beginPath();
+        ctx.moveTo(doorX,doorY);ctx.lineTo(doorX+doorW,doorY);
+        ctx.lineTo(doorX+doorW+faceSkew,doorY+doorH+faceDrop);
+        ctx.lineTo(doorX+faceSkew,doorY+doorH+faceDrop);ctx.closePath();ctx.fill();
+        ctx.fillStyle=b.type==="industrial"?"#536171":"#d6a76b";
+        ctx.globalAlpha=b.type==="industrial"?.62:.78;
+        ctx.beginPath();ctx.moveTo(doorX+3,doorY+3);ctx.lineTo(doorX+doorW-3,doorY+3);
+        ctx.lineTo(doorX+doorW-3+faceSkew*.7,doorY+doorH*.55+faceDrop*.55);
+        ctx.lineTo(doorX+3+faceSkew*.7,doorY+doorH*.55+faceDrop*.55);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+        ctx.strokeStyle="#c5d0dc99";ctx.lineWidth=1;ctx.beginPath();
+        ctx.moveTo(doorX+doorW*.5,doorY+2);ctx.lineTo(doorX+doorW*.5+faceSkew*.5,doorY+doorH+faceDrop);ctx.stroke();
+        ctx.fillStyle="#e8c47b";ctx.beginPath();ctx.arc(doorX+doorW*.78,doorY+doorH*.58,1.4,0,Math.PI*2);ctx.fill();
+        // Canopy top, dark underside and two slim supports make the entrance project into space.
+        const canopyY=doorY-5,canopyOut=Math.max(10,depthY*.38),canopyW=doorW+16;
+        ctx.fillStyle="#02040a88";ctx.beginPath();
+        ctx.moveTo(doorX-9,canopyY+2);ctx.lineTo(doorX+doorW+9,canopyY+2);
+        ctx.lineTo(doorX+doorW+9+canopyOut*.22,canopyY+canopyOut*.52+3);
+        ctx.lineTo(doorX-9+canopyOut*.22,canopyY+canopyOut*.52+3);ctx.closePath();ctx.fill();
+        ctx.fillStyle=b.type==="industrial"?"#d39b37":b.neon;
+        ctx.globalAlpha=.78;ctx.beginPath();
+        ctx.moveTo(doorX-9,canopyY-3);ctx.lineTo(doorX+doorW+9,canopyY-3);
+        ctx.lineTo(doorX+doorW+9+canopyOut*.22,canopyY+canopyOut*.52);
+        ctx.lineTo(doorX-9+canopyOut*.22,canopyY+canopyOut*.52);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+        ctx.strokeStyle="#dce5edaa";ctx.lineWidth=1;ctx.beginPath();
+        ctx.moveTo(doorX-7,canopyY-3);ctx.lineTo(doorX-7,doorY+doorH*.12);
+        ctx.moveTo(doorX+doorW+7,canopyY-3);ctx.lineTo(doorX+doorW+7,doorY+doorH*.12);ctx.stroke();
+        ctx.strokeStyle=b.neon;ctx.lineWidth=1.5;ctx.beginPath();
+        ctx.moveTo(doorX-8,canopyY-3);ctx.lineTo(doorX+doorW+8,canopyY-3);ctx.stroke();
+        // Lit display panes flank the entry on wider storefronts.
+        if(b.w>100){
+          for(const side of [-1,1]){
+            const wx=side<0?doorX-29:doorX+doorW+12,wy=doorY+4,ww=17,wh=doorH*.58;
+            ctx.fillStyle="#050b14";ctx.fillRect(wx-2,wy-2,ww+4,wh+4);
+            ctx.fillStyle=b.neon+"55";ctx.fillRect(wx,wy,ww,wh);
+            ctx.fillStyle="#e8c47b66";ctx.fillRect(wx+3,wy+3,ww-6,2);
+            ctx.strokeStyle="#b8c6d477";ctx.lineWidth=1;ctx.strokeRect(wx-.5,wy-.5,ww+1,wh+1);
+          }
+        }
+        // Contact shadow visually seats the stoop against the sidewalk.
+        ctx.fillStyle="#02040a66";ctx.beginPath();
+        ctx.ellipse(doorX+doorW*.5+faceSkew,doorY+doorH+faceDrop+3,doorW*.95,4,.04,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#8b98a7";ctx.fillRect(doorX-4,doorY+doorH+faceDrop,doorW+10,3);
+        ctx.fillStyle="#d7e0e855";ctx.fillRect(doorX-2,doorY+doorH+faceDrop,doorW+6,1);
+      }
       // Cantilevered balconies with railings and under-deck shadows.
       if(b.w>78){
         const balconyCount=b.w>155?3:2;
