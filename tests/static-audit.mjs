@@ -278,7 +278,7 @@ assert.match(main,/x:segment\*WORLD\.block\+along,y:road\*WORLD\.block\+side\*48
 assert.match(main,/for\(const along of \[118,190\]\)/,"Parking bays must stay clear of intersection approaches");
 assert.match(main,/function assignCityParking\(\)/,"City cars must be assigned to marked curbside spawn positions");
 assert.match(main,/cityTraffic\.some\(t=>Math\.hypot\(t\.x-p\.x,t\.y-p\.y\)<52\)/,"Parked cars must not spawn on top of moving traffic");
-assert.match(main,/!buildings\.some\(b=>circleRect\(p\.x,p\.y,23,b\)/,"Parked cars must clear building footprints");
+assert.match(main,/if\(buildings\.some\(b=>circleRect\(p\.x,p\.y,25,b\)\)\)return false/,"Parked cars must clear building footprints through the centralized parking validator");
 assert.match(main,/assignCityParking\(\);\s*saveGame\(\);/,"Parking migration must run after saved vehicles load and persist safe spawn positions");
 assert.match(main,/cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<27\)/,"A parked curbside vehicle must be able to pull out without the oversized traffic proximity lock");
 assert.match(main,/\{id:16,x:60,y:600/,"The ambient drivable fleet must include additional city cars");
