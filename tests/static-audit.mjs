@@ -328,7 +328,7 @@ assert.match(main,/const verticalStreetNames=\[/,"The north-south grid needs nam
 assert.match(main,/const horizontalStreetNames=\[/,"The east-west grid needs named avenues");
 assert.match(main,/function drawStreetNameSigns\(\)/,"Named street blades must render at city intersections");
 assert.match(main,/drawStreetNameSigns\(\);/,"Street-name signs must be part of the world render");
-assert.match(main,/function raisedBox\(x,y,w,h,rise,front,side,top,accent\)/,"Attraction booths and portals need raised 2.5D geometry");
+assert.match(main,/const raisedBox=/,"Attraction booths and portals need raised 2.5D geometry");
 assert.match(main,/Perimeter fence is a raised wall with visible curb face/,"Carnival and circus grounds must be rendered as 2.5D environments");
 assert.match(main,/Ferris wheel: A-frame legs, elevated rim, hub, radial spokes and hanging gondolas/,"Carnival ferris wheel must have visible 3D support and gondolas");
 assert.match(main,/Striped big-top canopy rises to a central mast and finial/,"Circus tent must have a volumetric silhouette");
