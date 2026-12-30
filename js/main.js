@@ -595,7 +595,7 @@
     return moved;
   }
 
-  // Pedestrians stay on the 18-unit sidewalk strips. Their only road
+  // Pedestrians stay on the widened sidewalk strips. Their only road
   // transitions are straight, marked crosswalks at block intersections.
   // Sidewalk centre lines are 55 units from each road centre.
   function makePedestrianRoute(vertical,laneIndex,side){
@@ -2136,7 +2136,7 @@
       ctx.fillStyle=edgeA;ctx.fillRect(0,top-WORLD.sidewalk,WORLD.w,WORLD.sidewalk);
       const edgeB=ctx.createLinearGradient(0,bottom,0,bottom+WORLD.sidewalk);
       edgeB.addColorStop(0,"#59616a");edgeB.addColorStop(.42,"#343a43");edgeB.addColorStop(1,"#111820");
-      ctx.fillStyle=edgeB;ctx.fillRect(0,bottom,WORLD.sidewalk,WORLD.sidewalk);
+      ctx.fillStyle=edgeB;ctx.fillRect(0,bottom,WORLD.w,WORLD.sidewalk);
       ctx.fillStyle="#090d13";ctx.fillRect(0,top-1,WORLD.w,2);ctx.fillRect(0,bottom-1,WORLD.w,2);
       ctx.strokeStyle="#b9c3ce24";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(0,top-16);ctx.lineTo(WORLD.w,top-16);ctx.moveTo(0,bottom+15);ctx.lineTo(WORLD.w,bottom+15);ctx.stroke();
