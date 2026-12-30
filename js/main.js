@@ -3151,9 +3151,11 @@
       // Performers are adult, fully clothed dancers; the display remains non-explicit.
       if(b.type==="stripClub"){
         const t=performance.now()/1000;
-        const bayCount=b.w>150?3:2;
+        // Narrow storefront parcels can be smaller than the old fixed two-bay layout.
+        // Keep every stage and glow radius positive so Canvas never throws IndexSizeError.
+        const bayCount=b.w>150?3:(b.w>72?2:1);
         const bayGap=8;
-        const bayW=(b.w-20-(bayCount-1)*bayGap)/bayCount;
+        const bayW=Math.max(16,(b.w-20-(bayCount-1)*bayGap)/bayCount);
         const bayH=Math.min(46,Math.max(36,b.h*.22));
         const bayY=b.y+b.h*.69;
         for(let i=0;i<bayCount;i++){
@@ -3170,7 +3172,8 @@
           ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+bayW*.17,y);ctx.lineTo(x+bayW*.12,y+bayH);ctx.lineTo(x,y+bayH);ctx.fill();
           ctx.beginPath();ctx.moveTo(x+bayW,y);ctx.lineTo(x+bayW*.83,y);ctx.lineTo(x+bayW*.88,y+bayH);ctx.lineTo(x+bayW,y+bayH);ctx.fill();
           ctx.globalAlpha=1;
-          const glow=ctx.createRadialGradient(cx,y+bayH*.43,2,cx,y+bayH*.43,bayW*.65);
+          const glowRadius=Math.max(3,bayW*.65);
+          const glow=ctx.createRadialGradient(cx,y+bayH*.43,2,cx,y+bayH*.43,glowRadius);
           glow.addColorStop(0,"#ff75d755");glow.addColorStop(1,"#ff3caa00");
           ctx.fillStyle=glow;ctx.fillRect(x,y,bayW,bayH);
           ctx.strokeStyle="#ff63c8";ctx.lineWidth=1.7;ctx.shadowColor="#ff42bb";ctx.shadowBlur=13;ctx.strokeRect(x,y,bayW,bayH);ctx.shadowBlur=0;
