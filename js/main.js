@@ -3025,8 +3025,9 @@
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
-    // Street-level actors pass beneath the near-side girder; freeway cars stay on the upper deck.
-    drawHighwayOverpassDepthPass();
+    // Repaint the complete elevated deck and its supports over street-level actors.
+    // This masks their bodies where the bridge crosses the street; freeway traffic is then drawn above it.
+    drawElevatedHighway();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
