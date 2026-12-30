@@ -3219,16 +3219,29 @@
     ctx.fillStyle=fascia;ctx.fillRect(0,underside+1,WORLD.w,11);
     ctx.fillStyle="#d4dee888";ctx.fillRect(0,underside+1,WORLD.w,1.5);
     ctx.fillStyle="#070d16";ctx.fillRect(0,underside+12,WORLD.w,4);
-    for(let x=170;x<WORLD.w;x+=300){
+    // Piers sit in the sidewalk corner zones beside the underpass, never in
+    // the travel lanes or inside the building parcels. Each block crossing has
+    // paired supports on both sides of the street.
+    const pierSites=[];
+    for(let nodeX=WORLD.block;nodeX<WORLD.w;nodeX+=WORLD.block){
+      for(const dx of [-65,65])for(const groundY of [685,815]){
+        const x=nodeX+dx;
+        const blocked=buildings.some(b=>x+14>b.x&&x-14<b.x+b.w&&groundY+14>b.y&&groundY-14<b.y+b.h);
+        const inRoad=groundY>streetY-WORLD.road/2-8&&groundY<streetY+WORLD.road/2+8;
+        if(!blocked&&!inRoad)pierSites.push({x,groundY});
+      }
+    }
+    pierSites.forEach(({x,groundY})=>{
+      const topY=underside+9,span=Math.max(18,groundY-topY);
       const pier=ctx.createLinearGradient(x-13,0,x+13,0);
       pier.addColorStop(0,"#121c29");pier.addColorStop(.28,"#657383");pier.addColorStop(.55,"#354252");pier.addColorStop(1,"#111a26");
-      ctx.fillStyle="#02040a99";ctx.fillRect(x-17,underside+9,34,streetY-underside+48);
-      ctx.fillStyle=pier;ctx.fillRect(x-10,underside+9,20,streetY-underside+48);
-      ctx.fillStyle="#c0ccd755";ctx.fillRect(x-8,underside+10,2,streetY-underside+43);
-      ctx.fillStyle="#0a111b";ctx.fillRect(x-18,streetY+44,36,8);
-      ctx.fillStyle="#8997a688";ctx.fillRect(x-16,streetY+44,32,2);
-      ctx.fillStyle="#263443";ctx.beginPath();ctx.moveTo(x-10,underside+9);ctx.lineTo(x-25,underside+22);ctx.lineTo(x+25,underside+22);ctx.lineTo(x+10,underside+9);ctx.closePath();ctx.fill();
-    }
+      ctx.fillStyle="#02040a99";ctx.fillRect(x-17,topY,34,span+8);
+      ctx.fillStyle=pier;ctx.fillRect(x-10,topY,20,span);
+      ctx.fillStyle="#c0ccd755";ctx.fillRect(x-8,topY+1,2,Math.max(1,span-5));
+      ctx.fillStyle="#0a111b";ctx.fillRect(x-18,groundY-3,36,8);
+      ctx.fillStyle="#8997a688";ctx.fillRect(x-16,groundY-3,32,2);
+      ctx.fillStyle="#263443";ctx.beginPath();ctx.moveTo(x-10,topY);ctx.lineTo(x-25,topY+13);ctx.lineTo(x+25,topY+13);ctx.lineTo(x+10,topY);ctx.closePath();ctx.fill();
+    });
     const bounce=ctx.createLinearGradient(0,underside+14,0,streetY+22);
     bounce.addColorStop(0,"#111c2a44");bounce.addColorStop(.6,"#0b142055");bounce.addColorStop(1,"#02050a00");
     ctx.fillStyle=bounce;ctx.fillRect(0,underside+14,WORLD.w,streetY-underside+20);
