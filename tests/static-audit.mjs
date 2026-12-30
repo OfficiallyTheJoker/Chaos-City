@@ -116,6 +116,13 @@ assert.match(main,/cop\.routeIndex=\(cop\.routeIndex\+1\)%cop\.route\.length/,"F
 assert.match(main,/cop\.stuckTime>\.8/,"Foot officers must rebuild their route after a stall");
 assert.match(main,/releasePoliceToPatrol\(\);saveGame\(\)/,"Bounty clearance must also restore patrol routes");
 console.log("PASS persistent hostile and police patrol loops, pursuit return, and stall recovery");
+assert.match(main,/function drawTrafficSignals\(\)/,"Raised 2.5D traffic signals must render");
+assert.match(main,/trafficSignalGreen\(true,ix,iy\)/,"Vertical signal lamps must match traffic AI phases");
+assert.match(main,/trafficSignalGreen\(false,ix,iy\)/,"Horizontal signal lamps must match traffic AI phases");
+assert.match(main,/const verticalAmber=phase>=8\.8&&phase<10\.2/,"Vertical signal must show amber clearance");
+assert.match(main,/const horizontalAmber=phase>=19/,"Horizontal signal must show amber clearance");
+assert.match(main,/drawTrafficSignals\(\);/,"Traffic signal assemblies must be included in world rendering");
+console.log("PASS raised 2.5D traffic signals and synchronized lamp phases");
 
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
