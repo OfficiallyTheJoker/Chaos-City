@@ -2308,9 +2308,11 @@
       ctx.fillRect(x,y+50,20,1.5);
     }
     ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  ELEVATED",camera.x+28,y-39);
-    // Opaque underside occlusion plate, independent of the decorative deck details.
+    // Reinforce only the lower fascia edge. The old full-width plate was
+    // painted over the driving surface and erased lane markings and ramp merges.
     ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle="#111a25";
-    ctx.fillRect(0,top+6,WORLD.w,bottom-top-12);
+    ctx.fillRect(0,bottom-3,WORLD.w,5);
+    ctx.fillStyle="#9eabb8";ctx.fillRect(0,bottom-3,WORLD.w,1.5);
     ctx.restore();
   }
   function drawRailwayStation(){
@@ -4015,15 +4017,19 @@
     return best;
   }
   function vehicleBlocked(x,y,v){
-    const ramp=freewayRampPaths.some(r=>rampDistance(x,y,r).distance<43);
+    const rampHit=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
+      .filter(q=>q.p.distance<43).sort((a,b)=>a.p.distance-b.p.distance)[0];
+    const ramp=rampHit?.p.progress<.10;
     const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
     const freewayLaneSafe=y>=578&&y<=662&&!(y>614&&y<626);
+    const elevatedRamp=!!rampHit&&rampHit.p.progress>.10&&rampHit.p.progress<.98;
     const attraction=attractionZones.some(z=>x+25>z.x&&x-25<z.x+z.w&&y+25>z.y&&y-25<z.y+z.h);
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
       buildings.some(b=>circleRect(x,y,25,b))||
       attraction||
-      (raisedDeck&&!v?.onFreeway&&!ramp)||
-      (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!ramp)||
+      (elevatedRamp&&!v?.onRamp&&!v?.onFreeway)||
+      (raisedDeck&&!v?.onFreeway&&!ramp&&!v?.onRamp)||
+      (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!rampHit)||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27)||
@@ -4087,6 +4093,14 @@
       if(Math.abs(v.speed)>72)damageVehicle(v,Math.min(24,Math.abs(v.speed)*.065));
       v.speed*=-.22;
     }
+    // Acquire the lower ramp throat from street level; elevated spans are
+    // solid to ordinary traffic and traversable only while this vehicle is on them.
+    const rampAtVehicle=freewayRampPaths.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
+      .filter(q=>q.p.distance<40).sort((a,b)=>a.p.distance-b.p.distance)[0];
+    if(!v.onFreeway&&!v.onRamp&&rampAtVehicle&&rampAtVehicle.p.progress<.13&&Math.abs(v.speed)>18){
+      const p=rampAtVehicle.p,alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+      if(alignment>.48)v.onRamp=true;
+    }
     // Assist steering along the curved ramp so mobile controls can follow its bend.
     const nearbyRamp=freewayRampPaths.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
       .filter(q=>q.p.distance<46&&q.p.progress>.06&&q.p.progress<.98)
@@ -4105,7 +4119,7 @@
         const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
         return p.distance<38&&p.progress>.94&&alignment>.72;
       });
-      if(ramp){v.x=ramp.x2;v.y=ramp.laneY;v.angle=ramp.dir>0?0:Math.PI;v.onFreeway=true;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
+      if(ramp){v.x=ramp.x2;v.y=ramp.laneY;v.angle=ramp.dir>0?0:Math.PI;v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
     }
     // Leave only by reversing onto a real ramp; guardrails block arbitrary deck exits.
     if(v.onFreeway&&Math.abs(v.speed)>18){
@@ -4113,7 +4127,11 @@
         const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
         return p.distance<42&&p.progress<.985&&alignment<-.68;
       });
-      if(exitRamp){v.onFreeway=false;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
+      if(exitRamp){v.onFreeway=false;v.onRamp=true;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
+    }
+    if(v.onRamp){
+      const q=freewayRampPaths.map(r=>rampDistance(v.x,v.y,r)).sort((a,b)=>a.distance-b.distance)[0];
+      if(q&&q.progress<.035&&q.distance<48){v.onRamp=false;showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");}
     }
     // Police cruisers have their own hull and can be disabled by a high-speed ram.
     policeVehicles.forEach(car=>{
