@@ -257,6 +257,10 @@ console.log("PASS directional brake lamps and deceleration glow");
 
 
 assert.match(main,/v\.turnSignal=Math\.abs\(turn\)>.08\?Math\.sign\(turn\):0/,"Player steering must select the corresponding turn-signal side");
+assert.match(main,/Front and rear glass, slim pillars and wiper arms clarify the cabin orientation/,"Vehicle cabins need distinct front and rear glazing");
+assert.match(main,/ctx\.roundRect\(roofLength\/2-3,-half\+4,4,half\*2-8,1\.5\)/,"Front windshield must span the cabin width");
+assert.match(main,/ctx\.moveTo\(roofLength\/2-2\.5,-half\+5\);ctx\.lineTo\(roofLength\/2-\.2,-1\)/,"Front glass needs subtle wiper arms");
+console.log("PASS front and rear windshield glazing");
 assert.match(main,/Side mirrors, door shut-lines, handles and registration plates add scale cues/,"Player cars need restrained exterior trim details");
 assert.match(main,/Small exterior trim makes each traffic car read as a finished road vehicle/,"Ambient traffic cars need matching exterior detail");
 assert.match(main,/ctx\.roundRect\(5,side\*\(half\+1\),6,3\.5,1\.5\)/,"Player side mirrors must project beyond the body shell");
