@@ -777,32 +777,55 @@ html.touch-device .mobile-controls{display:block!important}
   }
 }
 
-/* Wide-landscape HUD spacing: keep objectives in the left HUD lane,
-   below threat status and above the joystick's active area. The minimap stays
-   in its own right-hand lane; neither HUD panel may cover it. */
+/* Wide-phone landscape HUD: explicitly switch out of the desktop flex row.
+   The HUD cards occupy a compact left column; minimap owns the upper-right;
+   objectives end well above the left joystick's touch zone. */
 @media(orientation:landscape) and (max-height:600px){
-  html.touch-device .hud{z-index:2!important}
-  html.touch-device .hud .location-card{top:0!important;left:0!important;right:auto!important}
+  html.touch-device #viewport{position:relative!important;isolation:isolate!important}
+  html.touch-device .hud{
+    display:block!important;position:absolute!important;
+    top:8px!important;left:8px!important;right:8px!important;
+    z-index:2!important;pointer-events:none!important;
+  }
+  html.touch-device .hud .location-card{
+    display:block!important;position:absolute!important;
+    top:0!important;left:0!important;right:auto!important;
+    width:max-content!important;max-width:calc(100% - 124px)!important;
+    min-width:0!important;box-sizing:border-box!important;
+  }
   html.touch-device .hud .combat-card{
-    top:58px!important;left:0!important;right:auto!important;
-    width:max-content!important;max-width:min(260px,calc(100vw - 150px))!important;
+    display:flex!important;position:absolute!important;
+    top:48px!important;left:0!important;right:auto!important;
+    width:max-content!important;max-width:calc(100% - 124px)!important;
+    min-width:0!important;box-sizing:border-box!important;
   }
   html.touch-device .hud .objective-card{
-    position:absolute!important;top:104px!important;left:0!important;right:auto!important;
-    margin:0!important;width:auto!important;max-width:min(180px,calc(100vw - 140px))!important;
-    max-height:76px!important;overflow:hidden!important;z-index:auto!important;
+    display:block!important;position:absolute!important;
+    top:88px!important;left:0!important;right:auto!important;
+    width:min(220px,calc(100% - 124px))!important;
+    min-width:0!important;max-width:calc(100% - 124px)!important;
+    height:64px!important;min-height:0!important;max-height:64px!important;
+    box-sizing:border-box!important;overflow:hidden!important;margin:0!important;
   }
+  html.touch-device .hud .objective-card .objective-heading{min-height:18px!important}
+  html.touch-device .hud .objective-card .objective-progress{margin-top:4px!important}
   html.touch-device .hud .objective-card>span:last-of-type{
     display:-webkit-box!important;-webkit-box-orient:vertical!important;
-    -webkit-line-clamp:2!important;overflow:hidden!important;line-height:1.2!important;
+    -webkit-line-clamp:1!important;overflow:hidden!important;
+    line-height:1.15!important;max-width:100%!important;
   }
   html.touch-device.objectives-collapsed .hud .objective-card,
   html.touch-device .hud .objective-card.collapsed{
-    top:104px!important;left:0!important;right:auto!important;
+    top:88px!important;left:0!important;right:auto!important;
     width:116px!important;max-width:116px!important;min-width:0!important;
     height:42px!important;max-height:42px!important;
   }
-  html.touch-device .map-frame{z-index:3!important}
+  html.touch-device .map-frame{
+    position:absolute!important;top:8px!important;right:8px!important;
+    left:auto!important;bottom:auto!important;z-index:3!important;
+    width:102px!important;box-sizing:border-box!important;
+  }
+  html.touch-device .map-frame canvas{width:92px!important;height:69px!important}
 }
 /* Wide-phone landscape: iPhone landscape width can exceed the portrait
    700px breakpoint, so explicitly preserve the vertical action-button stack. */
