@@ -120,7 +120,7 @@ assert.match(main,/function drawTrafficSignals\(\)/,"Raised 2.5D traffic signals
 assert.match(main,/trafficSignalGreen\(true,ix,iy\)/,"Vertical signal lamps must match traffic AI phases");
 assert.match(main,/trafficSignalGreen\(false,ix,iy\)/,"Horizontal signal lamps must match traffic AI phases");
 assert.match(main,/const verticalAmber=phase>=8\.8&&phase<10\.2/,"Vertical signal must show amber clearance");
-assert.match(main,/const horizontalAmber=phase>=19/,"Horizontal signal must show amber clearance");
+assert.match(main,/horizontalAmber=phase>=19/,"Horizontal signal must show amber clearance");
 assert.match(main,/drawTrafficSignals\(\);/,"Traffic signal assemblies must be included in world rendering");
 console.log("PASS raised 2.5D traffic signals and synchronized lamp phases");
 
