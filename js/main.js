@@ -487,7 +487,8 @@
 
   // Municipal and critical-infrastructure campus across the newly added southeast blocks.
   // Facilities reuse real generated parcels, preserving sidewalks, setbacks and collisions.
-  {id:"hospital",name:"CHAOS CITY MEDICAL CENTER",x:3660,y:3060,kind:"HOSPITAL",color:"#65d9e8",type:"glass"},
+  const civicFacilities=[
+    {id:"hospital",name:"CHAOS CITY MEDICAL CENTER",x:3660,y:3060,kind:"HOSPITAL",color:"#65d9e8",type:"glass"},
     {id:"police-hq",name:"CHAOS CITY POLICE HEADQUARTERS",x:3960,y:3060,kind:"POLICE HQ",color:"#4da6ff",type:"tower"},
     {id:"fire-east",name:"EAST DISTRICT FIRE & RESCUE",x:3660,y:3360,kind:"FIRE DEPARTMENT",color:"#f06b4f",type:"industrial"},
     {id:"fire-central",name:"CENTRAL FIRE STATION",x:3960,y:3360,kind:"FIRE DEPARTMENT",color:"#f06b4f",type:"industrial"},
