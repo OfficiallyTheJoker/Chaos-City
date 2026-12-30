@@ -3025,6 +3025,9 @@
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
+    // Street-level actors pass beneath the near-side girder; freeway cars stay on the upper deck.
+    drawHighwayOverpassDepthPass();
+    freewayTraffic.forEach(v=>drawTrafficCar(v));
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -3159,10 +3162,27 @@
       ctx.restore();
     });
   }
+  // The near-side bridge girder is a foreground layer: street actors remain visible below it,
+  // while freeway traffic is drawn afterward on the elevated deck.
+  function drawHighwayOverpassDepthPass(){
+    const y=750,top=y-31,bottom=y+31;
+    if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
+    ctx.fillStyle="#02040ad9";ctx.fillRect(0,top+1,WORLD.w,9);
+    const girder=ctx.createLinearGradient(0,top+2,0,top+13);
+    girder.addColorStop(0,"#9aa7b4");girder.addColorStop(.22,"#566372");girder.addColorStop(1,"#182330");
+    ctx.fillStyle=girder;ctx.fillRect(0,top+2,WORLD.w,10);
+    ctx.fillStyle="#c4d0dc88";ctx.fillRect(0,top+2,WORLD.w,1.5);
+    ctx.fillStyle="#0a111b";ctx.fillRect(0,top+12,WORLD.w,3);
+    ctx.strokeStyle="#d6e0e955";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,top+4);ctx.lineTo(WORLD.w,top+4);ctx.stroke();
+    for(let x=170;x<WORLD.w;x+=300){
+      ctx.fillStyle="#101925";ctx.fillRect(x-12,top+8,24,8);
+      ctx.fillStyle="#657383";ctx.fillRect(x-9,top+8,18,2);
+    }
+  }
   function drawAmbientDepthSorted(){
     const queue=[];
     cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
-    freewayTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
+    // Elevated-road vehicles render in their own upper layer after the underpass fascia.
     queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
     vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
