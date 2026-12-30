@@ -3481,6 +3481,7 @@
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
+    if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -3705,7 +3706,7 @@
     cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
     // Elevated-road vehicles render in their own upper layer after the underpass fascia.
     queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
-    vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
+    vehicles.forEach(v=>{if(!v.onFreeway)queue.push({depth:v.y+14,draw:()=>drawVehicle(v)});});
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
     policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
     enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
@@ -3932,7 +3933,8 @@
       buildings.some(b=>circleRect(x,y,25,b))||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
-      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27);
+      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27)||
+      (v?.onFreeway&&freewayTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<43));
   }
   // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
   // Player-owned wrecks are towed back to the home garage instead of being lost.
@@ -3992,6 +3994,12 @@
       if(Math.abs(v.speed)>72)damageVehicle(v,Math.min(24,Math.abs(v.speed)*.065));
       v.speed*=-.22;
     }
+    // Cars can join the elevated traffic stream only by following one of the two marked ramps.
+    const segmentDistance=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));};
+    const onMarkedRamp=segmentDistance(v.x,v.y,900,1000,1090,675)<43||segmentDistance(v.x,v.y,2100,1000,1910,675)<43;
+    if(onMarkedRamp)v.freewayApproach=true;
+    if(v.freewayApproach&&v.y<=675&&v.y>=550){v.onFreeway=true;v.freewayApproach=false;showToast("FREEWAY MERGE — JOINING ELEVATED TRAFFIC");}
+    if(v.onFreeway&&(v.y<550||v.y>700))v.onFreeway=false;
     // Police cruisers have their own hull and can be disabled by a high-speed ram.
     policeVehicles.forEach(car=>{
       if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
