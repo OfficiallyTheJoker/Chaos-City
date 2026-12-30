@@ -3277,11 +3277,22 @@
     pedestrians.forEach(p=>{
       if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
       const walk=Math.sin(cityClock*8+p.phase)*1.8;
-      ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#02030899";ctx.beginPath();ctx.ellipse(1,5,6,3,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=p.skin;ctx.lineWidth=2;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
-      ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-4,-4,8,9,2);ctx.fill();
-      ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(0,-7,3.2,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-8.4,3.3,Math.PI,Math.PI*2);ctx.fill();
+      ctx.save();ctx.translate(p.x,p.y);
+      // Grounded contact shadow and offset cast shadow reinforce the shared
+      // three-quarter camera pitch without enlarging the pedestrian hitbox.
+      const shadow=ctx.createRadialGradient(0,5,1,0,5,10);
+      shadow.addColorStop(0,"#020308c9");shadow.addColorStop(.58,"#02030888");shadow.addColorStop(1,"#02030800");
+      ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(0,5,10,4,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#02030855";ctx.beginPath();ctx.ellipse(-2,3,4,2,-.25,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#171a23";ctx.lineWidth=2.8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
+      ctx.strokeStyle=p.skin;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-2,1);ctx.lineTo(-3+walk,5);ctx.moveTo(2,1);ctx.lineTo(3-walk,5);ctx.stroke();
+      ctx.fillStyle="#080b12";ctx.beginPath();ctx.ellipse(0,-1,5.1,6.2,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-4,-5,8,10,2);ctx.fill();
+      ctx.fillStyle="#ffffff35";ctx.fillRect(-3.1,-4,1.15,7);
+      ctx.fillStyle="#080b12";ctx.fillRect(3,-3,1.1,6);
+      ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(0,-8,3.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-9.2,3.3,Math.PI,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#ffffff44";ctx.lineWidth=.7;ctx.beginPath();ctx.arc(-.8,-8.7,2.2,Math.PI*1.05,Math.PI*1.75);ctx.stroke();
       ctx.restore();
     });
   }
