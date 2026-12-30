@@ -2023,6 +2023,12 @@
   function drawElevatedHighway(){
     const y=620,top=y-31,bottom=y+31;
     if(y<camera.y-150||y>camera.y+height/CAMERA_PITCH+150)return;
+    // Isolate bridge rendering from leftover actor/neon canvas effects. The
+    // roadway slab must be fully opaque so street-level headlights and glow
+    // can never bleed through the freeway artwork.
+    ctx.save();
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+    ctx.shadowBlur=0;ctx.shadowColor="transparent";
     const shadow=ctx.createLinearGradient(0,bottom-2,0,790);
     shadow.addColorStop(0,"#02040a99");shadow.addColorStop(.55,"#02040a55");shadow.addColorStop(1,"#02040a00");
     ctx.fillStyle=shadow;ctx.fillRect(0,bottom,WORLD.w,72);
@@ -2045,6 +2051,10 @@
     ctx.beginPath();ctx.moveTo(0,y-30);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,y+30);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.moveTo(WORLD.w,y-30);ctx.lineTo(WORLD.w-210,y-17);ctx.lineTo(WORLD.w-210,y+17);ctx.lineTo(WORLD.w,y+30);ctx.closePath();ctx.fill();
     ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  ELEVATED",camera.x+28,y-39);
+    // Opaque underside occlusion plate, independent of the decorative deck details.
+    ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle="#111a25";
+    ctx.fillRect(0,top+6,WORLD.w,bottom-top-12);
+    ctx.restore();
   }
   function drawRailwayStation(){
     const y=1500;if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
