@@ -2243,7 +2243,10 @@
       left.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));right.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fill();
       // Raised retaining edges, metal guardrails, reflective posts and merge gore.
       [left,right].forEach((edge,side)=>{
-        ctx.strokeStyle="#080f18";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();
+        // Thick concrete retaining wall under the rail, with a lit coping edge.
+        ctx.strokeStyle="#050b13";ctx.lineWidth=15;ctx.lineCap="round";ctx.beginPath();
+        edge.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+        ctx.strokeStyle="#273747";ctx.lineWidth=10;ctx.beginPath();
         edge.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
         ctx.strokeStyle=side?"#8997a5":"#b4c0cb";ctx.lineWidth=3;ctx.beginPath();
         edge.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
@@ -2298,11 +2301,14 @@
     for(let x=100;x<WORLD.w;x+=240){
       for(const laneY of [y-34,y-10,y+10,y+34]){
         const dir=laneY<y?1:-1;
+        // The arrowhead is on the positive X axis; mirror it for westbound lanes.
+        // The previous path put its point on negative Y, so every marker looked northbound.
         ctx.save();ctx.translate(x,laneY);ctx.scale(dir,1);
-        ctx.fillStyle="#e9edf477";ctx.beginPath();
-        ctx.moveTo(0,-5);ctx.lineTo(8,0);ctx.lineTo(2,0);ctx.lineTo(2,5);
-        ctx.lineTo(-2,5);ctx.lineTo(-2,0);ctx.lineTo(-8,0);ctx.closePath();
-        ctx.fill();ctx.restore();
+        ctx.fillStyle="#f3f6f9b8";ctx.beginPath();
+        ctx.moveTo(10,0);ctx.lineTo(1,-6);ctx.lineTo(1,-2.4);
+        ctx.lineTo(-9,-2.4);ctx.lineTo(-9,2.4);ctx.lineTo(1,2.4);
+        ctx.lineTo(1,6);ctx.closePath();ctx.fill();
+        ctx.restore();
       }
     }
     // Shoulder rumble blocks and reflectors.
@@ -3714,6 +3720,12 @@
     ctx.fillStyle=fascia;ctx.fillRect(0,underside+1,WORLD.w,11);
     ctx.fillStyle="#d4dee888";ctx.fillRect(0,underside+1,WORLD.w,1.5);
     ctx.fillStyle="#070d16";ctx.fillRect(0,underside+12,WORLD.w,4);
+    // Recessed shadow pockets and service seams make the underside read as a
+    // real bridge soffit; the open span below remains clear for surface traffic.
+    for(let gx=48;gx<WORLD.w;gx+=96){
+      ctx.fillStyle="#02071088";ctx.fillRect(gx,underside+4,42,5);
+      ctx.fillStyle="#9aa8b622";ctx.fillRect(gx+2,underside+4,38,1);
+    }
     // Repeating underside girder plates give the overpass a readable structural
     // thickness in the 2.5D view without creating new collision geometry.
     for(let gx=72;gx<WORLD.w;gx+=144){
@@ -3748,12 +3760,18 @@
       const topY=underside+9,span=Math.max(18,groundY-topY);
       const pier=ctx.createLinearGradient(x-13,0,x+13,0);
       pier.addColorStop(0,"#121c29");pier.addColorStop(.28,"#657383");pier.addColorStop(.55,"#354252");pier.addColorStop(1,"#111a26");
-      ctx.fillStyle="#02040a99";ctx.fillRect(x-17,topY,34,span+8);
-      ctx.fillStyle=pier;ctx.fillRect(x-10,topY,20,span);
-      ctx.fillStyle="#c0ccd755";ctx.fillRect(x-8,topY+1,2,Math.max(1,span-5));
-      ctx.fillStyle="#0a111b";ctx.fillRect(x-18,groundY-3,36,8);
-      ctx.fillStyle="#8997a688";ctx.fillRect(x-16,groundY-3,32,2);
-      ctx.fillStyle="#263443";ctx.beginPath();ctx.moveTo(x-10,topY);ctx.lineTo(x-25,topY+13);ctx.lineTo(x+25,topY+13);ctx.lineTo(x+10,topY);ctx.closePath();ctx.fill();
+      // Wide pier cap transfers the deck load into a reinforced concrete column.
+      ctx.fillStyle="#050a12aa";ctx.fillRect(x-31,topY-3,62,span+12);
+      ctx.fillStyle="#263443";ctx.beginPath();ctx.moveTo(x-10,topY+2);ctx.lineTo(x-27,topY+16);ctx.lineTo(x+27,topY+16);ctx.lineTo(x+10,topY+2);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#738293";ctx.fillRect(x-29,topY-3,58,7);
+      ctx.fillStyle="#aebbc8";ctx.fillRect(x-27,topY-3,54,1.5);
+      ctx.fillStyle=pier;ctx.fillRect(x-10,topY+13,20,Math.max(8,span-13));
+      ctx.fillStyle="#c0ccd777";ctx.fillRect(x-8,topY+14,2,Math.max(1,span-18));
+      ctx.fillStyle="#111c29";ctx.fillRect(x-13,groundY-8,26,8);
+      ctx.fillStyle="#0a111b";ctx.fillRect(x-22,groundY-4,44,11);
+      ctx.fillStyle="#8997a6aa";ctx.fillRect(x-20,groundY-4,40,2);
+      ctx.fillStyle="#d5e0e822";for(let ry=topY+26;ry<groundY-16;ry+=34)ctx.fillRect(x-9,ry,18,1);
+      ctx.fillStyle="#263443";ctx.beginPath();ctx.moveTo(x-10,topY+13);ctx.lineTo(x-25,topY+24);ctx.lineTo(x+25,topY+24);ctx.lineTo(x+10,topY+13);ctx.closePath();ctx.fill();
     });
     const bounce=ctx.createLinearGradient(0,underside+14,0,streetY+22);
     bounce.addColorStop(0,"#111c2a44");bounce.addColorStop(.6,"#0b142055");bounce.addColorStop(1,"#02050a00");
