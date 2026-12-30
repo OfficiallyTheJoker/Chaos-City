@@ -257,6 +257,11 @@ console.log("PASS directional brake lamps and deceleration glow");
 
 
 assert.match(main,/v\.turnSignal=Math\.abs\(turn\)>.08\?Math\.sign\(turn\):0/,"Player steering must select the corresponding turn-signal side");
+assert.match(main,/Side mirrors, door shut-lines, handles and registration plates add scale cues/,"Player cars need restrained exterior trim details");
+assert.match(main,/Small exterior trim makes each traffic car read as a finished road vehicle/,"Ambient traffic cars need matching exterior detail");
+assert.match(main,/ctx\.roundRect\(5,side\*\(half\+1\),6,3\.5,1\.5\)/,"Player side mirrors must project beyond the body shell");
+assert.match(main,/ctx\.moveTo\(-1,-11\);ctx\.lineTo\(-1,11\)/,"Traffic car door seams must follow the body side");
+console.log("PASS player and ambient vehicle exterior trim");
 assert.match(main,/const blink=\(cityClock%1\)<\.56/,"Turn signals must flash at a steady visible cadence");
 assert.match(main,/const side=v\.turnSignal>0\?1:-1,signalY=side\*\(half-2\.5\)/,"Turn indicators must appear on the side matching steering direction");
 assert.match(main,/ctx\.fillRect\(length\/2-7,signalY-2,4,4\);\s*ctx\.fillRect\(-length\/2\+3,signalY-2,4,4\)/,"Front and rear amber turn indicators must illuminate together");
