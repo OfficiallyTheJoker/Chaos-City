@@ -16,7 +16,7 @@
   const WORLD = { w: 2400, h: 1800, block: 300, road: 92, sidewalk: 18 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
-  const CAMERA_PITCH=.90;
+  const CAMERA_PITCH=.86;
   const cameraOffsetY=()=>height*(1-CAMERA_PITCH)/2;
   const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
   const player = { x: 260, y: 260, r: ACTOR_RADIUS, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
