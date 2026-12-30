@@ -3599,12 +3599,11 @@
     }
     ctx.strokeStyle="#aebdca22";ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(0,underside+8);ctx.lineTo(WORLD.w,underside+8);ctx.stroke();
-    // Piers sit in the sidewalk corner zones beside the underpass, never in
-    // the travel lanes or inside the building parcels. Each block crossing has
-    // paired supports on both sides of the street.
+    // Piers sit beyond the widened cross-street carriageway, aligned to block corners.
+    // The near-side row is drawn only where the full footprint clears buildings and props.
     const pierSites=[];
     for(let nodeX=WORLD.block;nodeX<WORLD.w;nodeX+=WORLD.block){
-      for(const dx of [-60,60])for(const groundY of [685,815]){
+      for(const dx of [-106,106])for(const groundY of [850]){
         const x=nodeX+dx,halfW=14,halfH=18;
         // Include the visible 2.5D building extrusion, not just its ground footprint.
         const blockedByBuilding=buildings.some(b=>{
