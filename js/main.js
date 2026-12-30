@@ -2526,11 +2526,13 @@
       const carnival=z.type==="carnival",accent=carnival?"#ff5caa":"#e6b94b",cx=z.x+z.w*.5,cy=z.y+z.h*.39;
       ctx.fillStyle="#02040a99";ctx.beginPath();ctx.ellipse(z.x+z.w*.53,z.y+z.h*.58,z.w*.58,z.h*.48,.05,0,Math.PI*2);ctx.fill();
       ctx.fillStyle=carnival?"#34213a":"#202a37";ctx.fillRect(z.x,z.y,z.w,z.h);ctx.fillStyle=carnival?"#50304d":"#344253";ctx.fillRect(z.x+12,z.y+12,z.w-24,z.h-24);
+      // Perimeter fence is a raised wall with visible curb face, coping and gate piers.
       ctx.fillStyle="#111723";ctx.fillRect(z.x+8,z.y+8,z.w-16,12);ctx.fillRect(z.x+8,z.y+8,12,z.h-16);ctx.fillStyle="#596575";ctx.fillRect(z.x+8,z.y+8,z.w-16,3);ctx.fillRect(z.x+8,z.y+8,3,z.h-16);ctx.fillStyle="#171e2b";ctx.fillRect(z.x+8,z.y+z.h-18,z.w-16,10);ctx.fillRect(z.x+z.w-18,z.y+8,10,z.h-16);
       ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.strokeRect(z.x+9,z.y+9,z.w-18,z.h-18);ctx.strokeStyle="#e8edf044";ctx.lineWidth=2;ctx.setLineDash([12,9]);ctx.strokeRect(z.x+24,z.y+24,z.w-48,z.h-48);ctx.setLineDash([]);
       const gx=z.x+z.w*.4,gw=z.w*.2,gy=z.y-5;raisedBox(gx-9,gy,14,27,13,"#202b3b","#101824","#435269",accent);raisedBox(gx+gw-5,gy,14,27,13,"#202b3b","#101824","#435269",accent);
       ctx.fillStyle="#0b111b";ctx.fillRect(gx-7,gy-9,gw+14,14);ctx.fillStyle=accent;ctx.fillRect(gx-5,gy-7,gw+10,2);ctx.fillStyle="#f4edf4";ctx.font="900 9px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=9;ctx.fillText(carnival?"THE MIDWAY":"GRAND CIRCUS",gx+gw/2,gy+2);ctx.shadowBlur=0;
       if(carnival){
+        // Ferris wheel: A-frame legs, elevated rim, hub, radial spokes and hanging gondolas.
         ctx.strokeStyle="#151d2a";ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(cx-72,cy+150);ctx.lineTo(cx,cy+8);ctx.lineTo(cx+72,cy+150);ctx.stroke();ctx.strokeStyle="#9aa9b9";ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,112,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
         for(let n=0;n<12;n++){const a=n*Math.PI/6+cityClock*.22,px=cx+112*Math.cos(a),py=cy+112*Math.sin(a);ctx.strokeStyle="#d7e1ed";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#8b70d6"][n%4];ctx.fillRect(px-7,py-5,14,11);ctx.fillStyle="#111923";ctx.fillRect(px-5,py+5,10,5);}
         ctx.fillStyle="#dce5ed";ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.fill();ctx.fillStyle=accent;ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fill();
@@ -2539,6 +2541,7 @@
         for(let i=0;i<4;i++){const bx=z.x+30+i*96,by=z.y+z.h-78;raisedBox(bx,by,68,48,15,i%2?"#472b50":"#30263f","#171421","#5b4564",i%2?"#e6b94b":accent);ctx.fillStyle=i%2?"#e6b94b":accent;ctx.fillRect(bx+4,by+7,60,8);ctx.fillStyle="#f4e8ef";ctx.fillRect(bx+13,by+23,42,3);}
         const sx=z.x+z.w*.23,sy=z.y+z.h*.68;ctx.strokeStyle="#8c9aaa";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx,sy+42);ctx.lineTo(sx,sy-66);ctx.stroke();ctx.fillStyle=accent;ctx.beginPath();ctx.arc(sx,sy-67,12,0,Math.PI*2);ctx.fill();for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.7;ctx.strokeStyle="#d6dce5";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx,sy-67);ctx.lineTo(sx+44*Math.cos(a),sy-67+25*Math.sin(a));ctx.stroke();ctx.fillStyle="#e6b94b";ctx.fillRect(sx+42*Math.cos(a)-4,sy-67+24*Math.sin(a)-3,8,6);}
       }else{
+        // Striped big-top canopy rises to a central mast and finial above its dark skirt.
         ctx.fillStyle="#02040ac9";ctx.beginPath();ctx.ellipse(cx+8,cy+48,184,112,.03,0,Math.PI*2);ctx.fill();ctx.fillStyle="#0b111a";ctx.beginPath();ctx.ellipse(cx,cy+22,180,108,0,0,Math.PI*2);ctx.fill();
         for(let n=0;n<12;n++){const a=n*Math.PI/6;ctx.fillStyle=n%2?"#b52d48":"#e7d9c4";ctx.beginPath();ctx.moveTo(cx,cy-152);ctx.quadraticCurveTo(cx+60*Math.cos(a),cy-70+60*Math.sin(a),cx+180*Math.cos(a),cy+22+108*Math.sin(a));ctx.quadraticCurveTo(cx+80*Math.cos(a+Math.PI/12),cy+55+90*Math.sin(a+Math.PI/12),cx,cy-152);ctx.closePath();ctx.fill();}
         ctx.strokeStyle="#e7d9c4";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(cx,cy+22,180,108,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#8e9aa8";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx,cy-150);ctx.lineTo(cx,cy+28);ctx.stroke();ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(cx,cy-177);ctx.lineTo(cx+42,cy-162);ctx.lineTo(cx,cy-147);ctx.closePath();ctx.fill();
