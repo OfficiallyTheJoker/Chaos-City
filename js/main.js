@@ -3253,6 +3253,15 @@
     ctx.fillStyle=fascia;ctx.fillRect(0,underside+1,WORLD.w,11);
     ctx.fillStyle="#d4dee888";ctx.fillRect(0,underside+1,WORLD.w,1.5);
     ctx.fillStyle="#070d16";ctx.fillRect(0,underside+12,WORLD.w,4);
+    // Repeating underside girder plates give the overpass a readable structural
+    // thickness in the 2.5D view without creating new collision geometry.
+    for(let gx=72;gx<WORLD.w;gx+=144){
+      ctx.fillStyle="#080f19";ctx.fillRect(gx,underside+12,10,5);
+      ctx.fillStyle="#8997a655";ctx.fillRect(gx+1,underside+12,2,3);
+      ctx.fillStyle="#02060c88";ctx.fillRect(gx+8,underside+13,2,4);
+    }
+    ctx.strokeStyle="#aebdca22";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,underside+8);ctx.lineTo(WORLD.w,underside+8);ctx.stroke();
     // Piers sit in the sidewalk corner zones beside the underpass, never in
     // the travel lanes or inside the building parcels. Each block crossing has
     // paired supports on both sides of the street.
