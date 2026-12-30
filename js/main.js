@@ -3556,6 +3556,7 @@
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
+    if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
     ctx.restore();
     drawCinematicScreenGrade();
     // Screen-space vignette and restrained neon atmosphere frame the play area.
