@@ -325,9 +325,9 @@ assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lane
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
 assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
 assert.match(main,/id:"eastbound-on",role:"on",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610/,"Eastbound entrance ramp must curve up to the eastbound carriageway");
-assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1570,c2y:850,x2:1570,y2:1000/,"Eastbound exit ramp must peel away in the direction of traffic");
+assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1500,c2y:850,x2:1500,y2:1000/,"Eastbound exit ramp must terminate on the surface-street centerline");
 assert.match(main,/id:"westbound-on",role:"on"/,"Westbound entrance ramp must be a separate directional path");
-assert.match(main,/id:"westbound-off",role:"off"/,"Westbound exit ramp must peel away in the direction of traffic");
+assert.match(main,/id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1500,y2:850,x2:1500,y2:1000/,"Westbound exit ramp must terminate on the surface-street centerline");
 assert.match(main,/freewayRampPaths\.filter\(r=>r\.role==="on"\)/,"Only entrance ramps may acquire vehicles from surface streets");
 assert.match(main,/if\(r\.role!=="off"\)return false/,"Only direction-matched exit ramps may leave the freeway");
 assert.match(main,/q\.progress>\.965&&q\.distance<52/,"Vehicles must complete an off-ramp at its surface-street end");
@@ -353,6 +353,10 @@ assert.match(main,/ctx\.fillRect\(0,bottom-3,WORLD\.w,5\)/,"The final freeway oc
 assert.match(main,/attractionZones\.some\(z=>x\+25>z\.x/,"Vehicles must be physically excluded from pedestrian-only attraction grounds");
 assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus activities must be interactable with a cooldown");
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
+assert.match(main,/Residential and mixed-use blocks use side-by-side frontage lots/,"Residential lots must face the public street");
+assert.match(main,/function buildingStreetEntrance\(b\)/,"Available building interactions must align with the visible doorway");
+assert.match(main,/const rampSamples=freewayRampPaths\.flatMap/,"All ramp curves must have cleared right-of-way");
+assert.match(main,/b\.streetFront="south"/,"Building entrances must face the street");
 console.log("PASS multi-direction traffic, elevated freeway, pedestrian attractions and structured city blocks");
 
 assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300, road: 144, sidewalk: 24 \}/,"The expanded city perimeter must be 4,200 by 3,600 world units");
