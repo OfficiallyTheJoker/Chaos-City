@@ -735,7 +735,7 @@
   for(let n=0;n<8;n++){
     const dir=n%2===0?1:-1;
     const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
-    freewayTraffic.push({id:n,x:160+n*265,y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    freewayTraffic.push({id:n,x:160+n*((WORLD.w-320)/8),y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -1416,7 +1416,7 @@
     // Rebuild traffic on evenly distributed streets throughout the expanded grid.
     // Lane indices and spawn positions are derived from the new perimeter so no
     // vehicle remains trapped in the former 3,000 x 2,400 map footprint.
-    const verticalRoads=[2,4,6,8,10].filter(n=>n*WORLD.block<WORLD.w-90);
+    const verticalRoads=[2,4,6,8,10,11].filter(n=>n*WORLD.block<WORLD.w-90);
     const horizontalRoads=[1,2,5,7,9].filter(n=>n*WORLD.block<WORLD.h-90);
     const verticalPositions=[WORLD.h*.12,WORLD.h*.62];
     const horizontalPositions=[WORLD.w*.12,WORLD.w*.62];
