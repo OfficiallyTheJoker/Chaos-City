@@ -613,7 +613,7 @@
   freewayTraffic.splice(0,freewayTraffic.length);
   for(let n=0;n<8;n++){
     const dir=n%2===0?1:-1;
-    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?608:632,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    freewayTraffic.push({id:n,x:160+n*265,y:dir>0?738:762,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -784,8 +784,10 @@
     const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
     return (cx - nx) ** 2 + (cy - ny) ** 2 < r ** 2;
   }
+  function onElevatedFreewayDeck(y){return Math.abs(y-750)<38;}
   function blocked(x, y) {
     if (x < player.r || y < player.r || x > WORLD.w - player.r || y > WORLD.h - player.r) return true;
+    if(onElevatedFreewayDeck(y))return true; // Street-level actors cannot occupy the raised carriageway.
     return buildings.some(b => circleRect(x, y, player.r, b));
   }
   // If a saved position overlaps a newly sealed building, relocate to the nearest street.
@@ -1983,7 +1985,7 @@
     }
   }
 
-  // Elevated freeway occupies a raised visual plane; street traffic remains at y=750, with full sprite clearance.
+  // Elevated freeway occupies its own raised plane above the y=900 street-level underpass.
   // Hand-inked non-photorealistic contours, using original city geometry and palette.
   function drawNprArchitectureAccents(){
     buildings.forEach(b=>{
@@ -2004,7 +2006,7 @@
   }
 
   function drawElevatedHighway(){
-    const y=620,top=y-31,bottom=y+31;
+    const y=750,top=y-31,bottom=y+31;
     if(y<camera.y-150||y>camera.y+height/CAMERA_PITCH+150)return;
     const shadow=ctx.createLinearGradient(0,bottom-2,0,790);
     shadow.addColorStop(0,"#02040a99");shadow.addColorStop(.55,"#02040a55");shadow.addColorStop(1,"#02040a00");
@@ -3209,7 +3211,7 @@
   // Draw only the bridge underside fascia and piers over street-level actors.
   // Never repaint the elevated road surface across the underpass.
   function drawHighwayOverpassDepthPass(){
-    const underside=651,streetY=750;
+    const underside=781,streetY=900;
     if(streetY<camera.y-120||streetY>camera.y+height/CAMERA_PITCH+120)return;
     ctx.save();
     const fascia=ctx.createLinearGradient(0,underside-2,0,underside+15);
@@ -3435,7 +3437,7 @@
     showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
   function vehicleBlocked(x,y,v){
-    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
+    return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||onElevatedFreewayDeck(y)||
       buildings.some(b=>circleRect(x,y,25,b))||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
       policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
