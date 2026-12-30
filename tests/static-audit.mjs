@@ -125,6 +125,12 @@ assert.match(main,/drawTrafficSignals\(\);/,"Traffic signal assemblies must be i
 
 assert.match(main,/ctx\.translate\(0,-34\); \/\/ Keep every signal housing and lamp stack vertically upright\./,"All traffic signal heads must remain upright");
 assert.doesNotMatch(main,/ctx\.rotate\(h\.angle\)/,"Traffic signal heads must not rotate sideways by approach");
+
+assert.match(main,/Raised-looking intersection paint: stop bars and lane arrows/,"Intersections need dimensional road markings");
+assert.match(main,/arrow\(ix-17,iy-91,Math\.PI\)/,"Southbound lanes need direction arrows");
+assert.match(main,/arrow\(ix\+17,iy\+91,0\)/,"Northbound lanes need direction arrows");
+assert.match(main,/arrow\(ix-91,iy\+17,Math\.PI\/2\)/,"Eastbound lanes need direction arrows");
+assert.match(main,/arrow\(ix\+91,iy-17,-Math\.PI\/2\)/,"Westbound lanes need direction arrows");
 console.log("PASS raised 2.5D traffic signals and synchronized lamp phases");
 
 
