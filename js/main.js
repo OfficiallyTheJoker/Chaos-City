@@ -25,7 +25,7 @@
   const gameOverOverlay = document.getElementById("game-over-overlay");
   const saveState = document.getElementById("save-state");
 
-  const WORLD = { w: 2400, h: 1800, block: 300, road: 124, sidewalk: 22 };
+  const WORLD = { w: 2400, h: 1800, block: 300, road: 160, sidewalk: 22 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
   const CAMERA_PITCH=.86;
@@ -51,7 +51,7 @@
   const pedestrians=[];
   const cityTraffic=[];
   const freewayTraffic=[];
-  const cityTrain={x:-170,y:1500,direction:1,speed:118,length:3};
+  const cityTrain={x:-170,previousX:-170,y:1500,direction:1,speed:118,length:3};
   let cityClock=0;
   const territories=[
     {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:1200,h:900,control:72},
@@ -1331,7 +1331,7 @@
     const styles=["sedan","hatch","sport","muscle"];
     let id=0;
     const addLane=(vertical,roadIndex,dir,positions)=>{
-      const lane=vertical?(dir>0?-17:17):(dir>0?17:-17);
+      const lane=vertical?(dir>0?-17:17):(roadIndex===5?(dir>0?58:-58):(dir>0?17:-17));
       positions.forEach((along,n)=>{
         const x=vertical?roadIndex*WORLD.block+lane:along;
         const y=vertical?along:roadIndex*WORLD.block+lane;
@@ -1426,14 +1426,33 @@
     freewayTraffic.forEach(car=>{car.x+=car.dir*car.speed*dt;if(car.x>WORLD.w+110)car.x=-110;if(car.x< -110)car.x=WORLD.w+110;});
   }
   function updateCityTrain(dt){
-    cityTrain.x+=cityTrain.direction*cityTrain.speed*dt;
-    if(cityTrain.x>WORLD.w+180){cityTrain.x=WORLD.w+180;cityTrain.direction=-1;}
-    if(cityTrain.x< -180){cityTrain.x=-180;cityTrain.direction=1;}
+    const t=cityTrain;
+    t.previousX=t.x;
+    t.x+=t.direction*t.speed*dt;
+    if(t.x>WORLD.w+180){t.x=WORLD.w+180;t.direction=-1;}
+    if(t.x< -180){t.x=-180;t.direction=1;}
+    // Swept collision checks prevent a fast train from passing through a pedestrian
+    // between frames. All three cars share the same fatal rail corridor.
+    const offsets=[0,-84,-168];
+    pedestrians.forEach(p=>{
+      if(p.dead)return;
+      for(const offset of offsets){
+        const ax=t.previousX+offset,bx=t.x+offset;
+        const seg=bx-ax;
+        const u=seg?clamp((p.x-ax)/seg,0,1):0;
+        const nearestX=ax+seg*u;
+        if(Math.hypot(p.x-nearestX,p.y-t.y)<23){
+          p.dead=true;p.walking=false;p.deathAt=cityClock;
+          p.x=nearestX;p.y=t.y+(p.y<t.y?-7:7);
+          break;
+        }
+      }
+    });
   }
   function updateCityLife(dt){
     cityClock+=dt;
     pedestrians.forEach(p=>{
-      if(!p.route||!p.route.length)return;
+      if(p.dead||!p.route||!p.route.length)return;
       let target=p.route[p.targetIndex],dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
       if(d<3){
         p.x=target.x;p.y=target.y;
@@ -2125,6 +2144,29 @@
     ctx.fillStyle="#252f3c";
     ctx.beginPath();ctx.moveTo(0,y-30);ctx.lineTo(210,y-17);ctx.lineTo(210,y+17);ctx.lineTo(0,y+30);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.moveTo(WORLD.w,y-30);ctx.lineTo(WORLD.w-210,y-17);ctx.lineTo(WORLD.w-210,y+17);ctx.lineTo(WORLD.w,y+30);ctx.closePath();ctx.fill();
+    // Raised concrete barriers with reflective caps, expansion joints and light posts.
+    for(const edgeY of [top+5,bottom-10]){
+      ctx.fillStyle="#101923";ctx.fillRect(0,edgeY,WORLD.w,7);
+      ctx.fillStyle="#9eabb8";ctx.fillRect(0,edgeY,WORLD.w,2);
+      ctx.fillStyle="#d7e0e8";ctx.globalAlpha=.22;ctx.fillRect(0,edgeY+2,WORLD.w,1);ctx.globalAlpha=1;
+      for(let x=36;x<WORLD.w;x+=72){
+        ctx.fillStyle="#e6b94b";ctx.fillRect(x,edgeY+2,9,3);
+        ctx.fillStyle="#dce5ed";ctx.fillRect(x+1,edgeY-3,2,4);
+      }
+    }
+    // Overhead gantries and directional freeway boards add unmistakable highway scale.
+    [480,1200,1920].forEach((gx,i)=>{
+      ctx.fillStyle="#121b27";ctx.fillRect(gx-3,top-35,6,35);
+      ctx.fillStyle="#7f8d9b";ctx.fillRect(gx-1,top-34,2,32);
+      ctx.fillStyle="#111a28";ctx.fillRect(gx-48,top-51,96,18);
+      ctx.strokeStyle="#aebbc8";ctx.lineWidth=1;ctx.strokeRect(gx-48,top-51,96,18);
+      ctx.fillStyle=i===1?"#e6b94b":"#39d353";ctx.font="900 7px Inter";ctx.textAlign="center";
+      ctx.fillText(i===1?"DOWNTOWN · EXIT 3":"CHAOS FREEWAY",gx,top-39);
+      ctx.fillStyle="#e8edf3";ctx.font="bold 6px Inter";ctx.fillText(i===1?"LOCAL / EXPRESS":"KEEP RIGHT",gx,top-32);
+    });
+    // Lane reflectors and dashed shoulder markings.
+    ctx.strokeStyle="#f4f0df99";ctx.lineWidth=1.5;ctx.setLineDash([24,17]);
+    ctx.beginPath();ctx.moveTo(0,top+18);ctx.lineTo(WORLD.w,top+18);ctx.moveTo(0,bottom-18);ctx.lineTo(WORLD.w,bottom-18);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#e6b94b";ctx.font="900 11px Inter";ctx.textAlign="left";ctx.fillText("CHAOS FREEWAY  ·  ELEVATED",camera.x+28,y-39);
     // Opaque underside occlusion plate, independent of the decorative deck details.
     ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle="#111a25";
@@ -2143,18 +2185,71 @@
     ctx.fillStyle="#111a26";ctx.fillRect(1064,y-70,272,5);ctx.fillStyle="#8293a5";ctx.fillRect(1064,y-72,272,2);
     [1072,1135,1265,1328].forEach(x=>{ctx.fillStyle="#687889";ctx.fillRect(x,y-70,4,24);ctx.fillStyle="#c5d0d8";ctx.fillRect(x,y-70,1,24);});
     ctx.fillStyle="#f4d995";ctx.shadowColor="#f4d995";ctx.shadowBlur=8;[1080,1320].forEach(x=>{ctx.beginPath();ctx.arc(x,y-65,3,0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;
+    // Shared street corridor: paired trolley rails, dark ballast bed, sleepers and warning plates.
+    ctx.fillStyle="#0a1018";ctx.fillRect(0,y-19,WORLD.w,38);
+    for(let x=0;x<WORLD.w;x+=28){ctx.fillStyle="#705a43";ctx.fillRect(x,y-16,17,32);ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-14,2,28);}
+    [-10,10].forEach(offset=>{
+      ctx.fillStyle="#171f2a";ctx.fillRect(0,y+offset-4,WORLD.w,8);
+      ctx.fillStyle="#aebbc7";ctx.fillRect(0,y+offset-2,WORLD.w,2);
+      ctx.fillStyle="#e0e7ed";ctx.fillRect(0,y+offset-1,WORLD.w,1);
+      ctx.fillStyle="#080d14";ctx.fillRect(0,y+offset+2,WORLD.w,2);
+    });
+    ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;ctx.fillRect(0,y-22,WORLD.w,2);ctx.fillRect(0,y+20,WORLD.w,2);ctx.globalAlpha=1;
   }
   function drawCityTrain(){
-    const t=cityTrain;if(t.x<-220||t.x>WORLD.w+220||t.y<camera.y-90||t.y>camera.y+height/CAMERA_PITCH+90)return;
-    ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.direction,1);
-    [0,-62,-124].forEach((offset,i)=>{
-      const x=offset;ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(x+3,12,43,17,0,0,Math.PI*2);ctx.fill();
-      const shell=ctx.createLinearGradient(0,-15,0,16);shell.addColorStop(0,i===0?"#8298ad":"#566a80");shell.addColorStop(.22,i===0?"#d3e0eb":"#a7b8c8");shell.addColorStop(1,"#263443");
-      ctx.fillStyle=shell;ctx.strokeStyle="#d6e3ee";ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x-34,-15,68,30,7);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#102337";ctx.fillRect(x-25,-10,47,12);
-      for(let w=0;w<4;w++){ctx.fillStyle="#7ddcff";ctx.fillRect(x-22+w*12,-8,8,8);ctx.fillStyle="#d7f3ff55";ctx.fillRect(x-22+w*12,-8,8,1);}
-      ctx.fillStyle="#f6d995";ctx.shadowColor="#ffe5a1";ctx.shadowBlur=8;ctx.fillRect(x+29,-9,3,5);ctx.fillRect(x+29,4,3,5);ctx.shadowBlur=0;
-      ctx.fillStyle="#101923";ctx.fillRect(x-29,11,58,3);[-22,22].forEach(wx=>{ctx.fillStyle="#090d13";ctx.beginPath();ctx.arc(x+wx,16,4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#9caab8";ctx.beginPath();ctx.arc(x+wx,16,1.5,0,Math.PI*2);ctx.fill();});
+    const t=cityTrain;
+    if(t.x<-300||t.x>WORLD.w+300||t.y<camera.y-110||t.y>camera.y+height/CAMERA_PITCH+110)return;
+    ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.direction,1);ctx.scale(1,1/CAMERA_PITCH);
+    const cars=[{x:0,engine:true},{x:-84,engine:false},{x:-168,engine:false}];
+    // Couplers and hoses visibly connect the three rolling-stock sections.
+    ctx.strokeStyle="#111923";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-40,2);ctx.lineTo(-44,2);ctx.moveTo(-124,2);ctx.lineTo(-128,2);ctx.stroke();
+    cars.forEach((car,index)=>{
+      const x=car.x;
+      ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(x,19,47,13,0,0,Math.PI*2);ctx.fill();
+      // Bogies, axles and steel wheel faces.
+      [-25,25].forEach(wx=>{
+        ctx.fillStyle="#080d14";ctx.fillRect(x+wx-10,12,20,10);
+        [-6,6].forEach(ox=>{
+          ctx.fillStyle="#090d13";ctx.beginPath();ctx.arc(x+wx+ox,19,6.2,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#9aa8b7";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x+wx+ox,19,3.7,0,Math.PI*2);ctx.stroke();
+          ctx.fillStyle="#b9c5d0";ctx.beginPath();ctx.arc(x+wx+ox,19,1.3,0,Math.PI*2);ctx.fill();
+        });
+      });
+      const body=ctx.createLinearGradient(0,-17,0,15);
+      body.addColorStop(0,car.engine?"#e1e9ef":"#aebdca");
+      body.addColorStop(.18,car.engine?"#aebdca":"#71869a");
+      body.addColorStop(.72,car.engine?"#344b61":"#35495d");
+      body.addColorStop(1,"#111e2b");
+      ctx.fillStyle=body;ctx.strokeStyle="#d6e2ec";ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.roundRect(x-39,-16,78,32,car.engine?9:5);ctx.fill();ctx.stroke();
+      // Continuous dark window band with separate illuminated passenger windows.
+      ctx.fillStyle="#071725";ctx.fillRect(x-29,-12,53,11);
+      for(let w=0;w<5;w++){
+        const wx=x-26+w*10.2;
+        ctx.fillStyle=index===1?"#78d9f0":"#8fe6ff";
+        ctx.globalAlpha=.72+.12*Math.sin(cityClock*1.5+w+index);ctx.fillRect(wx,-10,7.5,7);
+        ctx.fillStyle="#e8fbff88";ctx.fillRect(wx,-10,7.5,1);
+      }
+      ctx.globalAlpha=1;
+      ctx.fillStyle=car.engine?"#263b50":"#25394b";ctx.fillRect(x-8,-15,3,29);
+      // Lower safety stripe and door seams.
+      ctx.fillStyle=car.engine?"#e6b94b":"#39a7c8";ctx.fillRect(x-36,8,70,3);
+      [-9,11].forEach(dx=>{ctx.strokeStyle="#d5e0e955";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+dx,-12);ctx.lineTo(x+dx,7);ctx.stroke();});
+      if(car.engine){
+        // Raised cab, sloped nose, windshield and twin forward lamps.
+        ctx.fillStyle="#1a2b3c";ctx.beginPath();ctx.moveTo(x+13,-15);ctx.lineTo(x+35,-10);ctx.lineTo(x+39,0);ctx.lineTo(x+34,13);ctx.lineTo(x+13,15);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#10283a";ctx.beginPath();ctx.moveTo(x+21,-11);ctx.lineTo(x+33,-8);ctx.lineTo(x+35,-1);ctx.lineTo(x+21,-1);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#f6d995";ctx.shadowColor="#ffe5a1";ctx.shadowBlur=13;
+        [-8,8].forEach(ly=>{ctx.beginPath();ctx.arc(x+36,ly,3.1,0,Math.PI*2);ctx.fill();});
+        ctx.shadowBlur=0;
+        ctx.fillStyle="#f04444";ctx.fillRect(x-39,-8,2.5,5);ctx.fillRect(x-39,4,2.5,5);
+        ctx.fillStyle="#111a26";ctx.fillRect(x-4,-18,11,4);ctx.fillStyle="#aebbc8";ctx.fillRect(x-1,-21,5,4);
+      }else{
+        ctx.fillStyle="#0a111a";ctx.fillRect(x-3,-17,6,3);
+        ctx.fillStyle="#dbe8f1";ctx.fillRect(x-2,-19,4,2);
+      }
+      ctx.fillStyle="#e4edf5";ctx.font="900 5px Inter";ctx.textAlign="center";
+      ctx.fillText(car.engine?"CC EXPRESS":"CHAOS CITY",x-7,6);
     });
     ctx.restore();
   }
@@ -3143,6 +3238,48 @@
         ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=9;ctx.fillRect(px-1.5,py-1.5,3,3);
       });
       ctx.shadowBlur=0;
+      // Residential conversion: pitched roof planes, chimney, dormer windows,
+      // front porch, steps and a small garden path make homes read as houses.
+      if(b.type==="house"){
+        const hx=b.x,hy=b.y,hw=b.w,hh=b.h,mid=hx+hw*.5;
+        ctx.save();
+        ctx.fillStyle="#080d13";ctx.beginPath();ctx.moveTo(hx+3,hy+17);ctx.lineTo(mid,hy+2);ctx.lineTo(hx+hw-3,hy+17);ctx.lineTo(hx+hw-3,hy+hh-8);ctx.lineTo(hx+3,hy+hh-8);ctx.closePath();ctx.fill();
+        const roofA=ctx.createLinearGradient(hx,hy,mid,hy+hh);
+        roofA.addColorStop(0,b.district==="carnival"?"#70465c":"#596878");roofA.addColorStop(1,"#222d3a");
+        ctx.fillStyle=roofA;ctx.beginPath();ctx.moveTo(hx+5,hy+17);ctx.lineTo(mid,hy+4);ctx.lineTo(mid,hy+hh-9);ctx.lineTo(hx+5,hy+hh-9);ctx.closePath();ctx.fill();
+        const roofB=ctx.createLinearGradient(mid,hy,hx+hw,hy+hh);
+        roofB.addColorStop(0,"#3c4b5b");roofB.addColorStop(1,"#131d29");
+        ctx.fillStyle=roofB;ctx.beginPath();ctx.moveTo(mid,hy+4);ctx.lineTo(hx+hw-5,hy+17);ctx.lineTo(hx+hw-5,hy+hh-9);ctx.lineTo(mid,hy+hh-9);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#c4d0dc88";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx+5,hy+17);ctx.lineTo(mid,hy+4);ctx.lineTo(hx+hw-5,hy+17);ctx.stroke();
+        ctx.strokeStyle="#d8e1ea22";ctx.lineWidth=1;
+        for(let sy=hy+23;sy<hy+hh-12;sy+=12){ctx.beginPath();ctx.moveTo(hx+8,sy);ctx.lineTo(mid-3,sy-7);ctx.moveTo(mid+3,sy-7);ctx.lineTo(hx+hw-8,sy);ctx.stroke();}
+        // Chimney with a cap and a small cast shadow.
+        const chimneyX=hx+hw*.72;
+        ctx.fillStyle="#080d14";ctx.fillRect(chimneyX-5,hy+8,13,17);
+        ctx.fillStyle="#8b6256";ctx.fillRect(chimneyX-4,hy+7,11,14);
+        ctx.fillStyle="#c39b82";ctx.fillRect(chimneyX-6,hy+6,15,3);
+        // Two dormer windows project from the roof plane.
+        [-1,1].forEach(side=>{
+          const wx=mid+side*hw*.22,wy=hy+hh*.37;
+          ctx.fillStyle="#111b28";ctx.fillRect(wx-7,wy-6,14,13);
+          ctx.fillStyle="#80c9dc";ctx.fillRect(wx-5,wy-4,10,9);
+          ctx.strokeStyle="#d8e2ec";ctx.lineWidth=1;ctx.strokeRect(wx-7,wy-6,14,13);
+          ctx.fillStyle="#243343";ctx.fillRect(wx-.7,wy-4,1.4,9);ctx.fillRect(wx-5,wy,10,1);
+        });
+        // Porch roof, posts and front steps.
+        const porchY=hy+hh-7,porchW=Math.min(52,hw*.56),porchX=mid-porchW/2;
+        ctx.fillStyle="#090e16";ctx.fillRect(porchX-5,porchY-10,porchW+10,5);
+        ctx.fillStyle=b.neon;ctx.globalAlpha=.72;ctx.fillRect(porchX-4,porchY-10,porchW+8,2);ctx.globalAlpha=1;
+        ctx.fillStyle="#b5c0cb";ctx.fillRect(porchX,porchY-7,3,12);ctx.fillRect(porchX+porchW-3,porchY-7,3,12);
+        ctx.fillStyle="#d2b28b";ctx.fillRect(mid-7,porchY-4,14,10);
+        ctx.fillStyle="#101a27";ctx.fillRect(mid-4,porchY-3,8,8);
+        ctx.fillStyle="#b6c2ce";ctx.fillRect(porchX-4,porchY+5,porchW+8,3);
+        ctx.fillStyle="#7e8c9b";ctx.fillRect(mid-12,porchY+8,24,3);
+        // Garden border and stepping stones stay outside the building collision footprint.
+        ctx.fillStyle="#254a39";ctx.fillRect(hx+4,hy+hh+5,hw-8,3);
+        ctx.fillStyle="#c5b99d";for(let step=0;step<4;step++)ctx.fillRect(mid-3,hy+hh+10+step*5,6,2);
+        ctx.restore();
+      }
     });
     // Stage 5 safehouse and garage waypoints.
     [[safehouse,homePropertyId?"OWNED HOME":"SAFEHOUSE","#39d353"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
@@ -3176,6 +3313,8 @@
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
+    // The train is a full rolling-stock actor and renders over pedestrians at the rail crossing.
+    drawCityTrain();
     // Foreground bridge occlusion: street-level actors and traffic pass underneath the deck.
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
@@ -3312,6 +3451,13 @@
   function drawPedestrians(){
     pedestrians.forEach(p=>{
       if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
+      if(p.dead){
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.22);
+        ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(1,4,12,5,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#171a23";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-7,1);ctx.lineTo(7,1);ctx.stroke();
+        ctx.fillStyle=p.color;ctx.fillRect(-5,-2,10,5);ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(9,0,3,0,Math.PI*2);ctx.fill();
+        ctx.restore();return;
+      }
       const walk=Math.sin(cityClock*8+p.phase)*1.8;
       ctx.save();ctx.translate(p.x,p.y);
       // Grounded contact shadow and offset cast shadow reinforce the shared
