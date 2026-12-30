@@ -25,7 +25,7 @@
   const gameOverOverlay = document.getElementById("game-over-overlay");
   const saveState = document.getElementById("save-state");
 
-  const WORLD = { w: 3000, h: 2400, block: 300, road: 144, sidewalk: 24 };
+  const WORLD = { w: 3600, h: 3000, block: 300, road: 144, sidewalk: 24 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
   // A clearly readable 22-degree downward 2.5D projection; actor art counter-scales upright.
@@ -56,10 +56,10 @@
   const cityTrain={x:-170,previousX:-170,previousDirection:1,y:1500,direction:1,speed:118,length:3};
   let cityClock=0;
   const territories=[
-    {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:1500,h:1200,control:72},
-    {id:"industrial",gang:"IRON SERPENTS",color:"#e6b94b",x:1500,y:0,w:1500,h:1200,control:78},
-    {id:"outskirts",gang:"DUST DEVILS",color:"#39d353",x:0,y:1200,w:1500,h:1200,control:66},
-    {id:"carnival",gang:"LAUGHING SKULLS",color:"#f04444",x:1500,y:1200,w:1500,h:1200,control:84}
+    {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:1800,h:1500,control:72},
+    {id:"industrial",gang:"IRON SERPENTS",color:"#e6b94b",x:1800,y:0,w:1800,h:1500,control:78},
+    {id:"outskirts",gang:"DUST DEVILS",color:"#39d353",x:0,y:1500,w:1800,h:1500,control:66},
+    {id:"carnival",gang:"LAUGHING SKULLS",color:"#f04444",x:1800,y:1500,w:1800,h:1500,control:84}
   ];
   let wantedLevel=0,policeHeat=0,lastCrimeReportAt=0,policeUnits=[],policeVehicles=[],encounter=null,nextEncounterAt=0;
   let wantedState="pursuit",lostSightTimer=0,lastKnownPlayer={x:260,y:260};
@@ -126,13 +126,13 @@
     attackCooldown: 0, attackFlash: 0, defeated: 0, gameOver: false
   };
   const enemies = [];
-  const patrolPoints = [
-    [{x:560,y:240},{x:760,y:240},{x:760,y:420},{x:560,y:420}],
-    [{x:1120,y:680},{x:1320,y:680},{x:1320,y:860},{x:1120,y:860}],
-    [{x:1740,y:1160},{x:1940,y:1160},{x:1940,y:1360},{x:1740,y:1360}],
-    [{x:430,y:1050},{x:620,y:1050},{x:620,y:1240},{x:430,y:1240}],
-    [{x:1460,y:300},{x:1660,y:300},{x:1660,y:470},{x:1460,y:470}]
-  ];
+  // Patrol loops are distributed across the expanded city grid, not the former map bounds.
+  const patrolBlockAnchors=[[1,1],[4,2],[8,1],[2,5],[6,6],[10,4],[3,8],[9,8]];
+  const patrolPoints=patrolBlockAnchors.map(([gx,gy])=>{
+    const x=gx*WORLD.block,y=gy*WORLD.block,pad=58;
+    return [{x:x+pad,y:y+pad},{x:x+WORLD.block-pad,y:y+pad},
+      {x:x+WORLD.block-pad,y:y+WORLD.block-pad},{x:x+pad,y:y+WORLD.block-pad}];
+  });
   patrolPoints.forEach((route,i)=>enemies.push({
     x:route[0].x,y:route[0].y,r:ACTOR_RADIUS,health:60,maxHealth:60,route,index:1,
     state:"patrol",facing:0,speed:68,alert:0,attackCooldown:0,hitFlash:0,id:i,
@@ -483,6 +483,29 @@
   freewayPierPlots.forEach(plot=>{
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],plot,8))buildings.splice(i,1);
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?22:p.type==="lamp"?18:10;if(p.x>=plot.x-r&&p.x<=plot.x+plot.w+r&&p.y>=plot.y-r&&p.y<=plot.y+plot.h+r)props.splice(i,1);}
+  });
+
+  // Municipal and critical-infrastructure campus across the newly added southeast blocks.
+  // Facilities reuse real generated parcels, preserving sidewalks, setbacks and collisions.
+  const civicFacilities=[
+    {id:"hospital",name:"CHAOS CITY MEDICAL CENTER",x:3060,y:2460,kind:"HOSPITAL",color:"#65d9e8",type:"glass"},
+    {id:"police-hq",name:"CHAOS CITY POLICE HEADQUARTERS",x:3360,y:2460,kind:"POLICE HQ",color:"#4da6ff",type:"tower"},
+    {id:"fire-east",name:"EAST DISTRICT FIRE & RESCUE",x:3060,y:2760,kind:"FIRE DEPARTMENT",color:"#f06b4f",type:"industrial"},
+    {id:"fire-central",name:"CENTRAL FIRE STATION",x:3360,y:2760,kind:"FIRE DEPARTMENT",color:"#f06b4f",type:"industrial"},
+    {id:"police-south",name:"SOUTH PRECINCT",x:3060,y:2160,kind:"POLICE STATION",color:"#4da6ff",type:"glass"},
+    {id:"grid-utility",name:"CITY ELECTRIC GRID OPERATIONS",x:3360,y:2160,kind:"ELECTRIC COMPANY",color:"#e6b94b",type:"industrial"},
+    {id:"telecom",name:"CITY TELECOMMUNICATIONS EXCHANGE",x:3060,y:1860,kind:"PHONE COMPANY",color:"#b18aff",type:"glass"},
+    {id:"water-works",name:"MUNICIPAL SERVICES DEPOT",x:3360,y:1860,kind:"PUBLIC WORKS",color:"#54b987",type:"industrial"}
+  ];
+  const civicUsed=new Set();
+  civicFacilities.forEach((facility,index)=>{
+    const candidates=buildings.filter(b=>!civicUsed.has(b)&&b.x>=facility.x-130&&b.x<=facility.x+130&&b.y>=facility.y-130&&b.y<=facility.y+130);
+    const b=candidates.sort((a,b)=>Math.hypot(a.x+a.w/2-facility.x,a.y+a.h/2-facility.y)-Math.hypot(b.x+b.w/2-facility.x,b.y+b.h/2-facility.y))[0];
+    if(!b)return;
+    civicUsed.add(b);b.id=90000+index;b.type=facility.type;b.label=facility.kind;b.facilityId=facility.id;
+    b.facilityName=facility.name;b.neon=facility.color;b.color=facility.type==="industrial"?"#252b35":"#1d2937";
+    b.roof=facility.type==="industrial"?"#3a414a":"#35475a";b.massHeight=facility.id==="hospital"?42:facility.id==="police-hq"?48:32;
+    b.civicFacility=true;
   });
 
   // Buildings stay sealed during this alpha. Enemy spawns and patrol nodes
@@ -1390,15 +1413,20 @@
           color:palette[id%palette.length],style:styles[id%styles.length],phase:id*.73});
       });
     };
-    // Three vertical and three horizontal streets, with two vehicles per direction.
-    // Each same-lane pair starts 900 world units apart instead of spawning in a pack.
-    [2,4,6].forEach(road=>{
-      addLane(true,road,1,[120,1020]);
-      addLane(true,road,-1,[780,1680]);
+    // Rebuild traffic on evenly distributed streets throughout the expanded grid.
+    // Lane indices and spawn positions are derived from the new perimeter so no
+    // vehicle remains trapped in the former 3,000 x 2,400 map footprint.
+    const verticalRoads=[2,4,6,8,10].filter(n=>n*WORLD.block<WORLD.w-90);
+    const horizontalRoads=[1,2,5,7,9].filter(n=>n*WORLD.block<WORLD.h-90);
+    const verticalPositions=[WORLD.h*.12,WORLD.h*.62];
+    const horizontalPositions=[WORLD.w*.12,WORLD.w*.62];
+    verticalRoads.forEach(road=>{
+      addLane(true,road,1,verticalPositions);
+      addLane(true,road,-1,[WORLD.h*.38,WORLD.h*.88]);
     });
-    [1,2,5].forEach(road=>{
-      addLane(false,road,1,[120,1020]);
-      addLane(false,road,-1,[780,1680]);
+    horizontalRoads.forEach(road=>{
+      addLane(false,road,1,horizontalPositions);
+      addLane(false,road,-1,[WORLD.w*.38,WORLD.w*.88]);
     });
   }
   function trafficSignalGreen(vertical,ix,iy){
