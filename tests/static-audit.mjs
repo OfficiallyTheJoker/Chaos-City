@@ -173,3 +173,8 @@ assert.match(main,/Compact curbside props sit within the sidewalk strip and cast
 assert.match(main,/Projected storefront awning and hanging blade sign add a readable street-facing layer/,"Nightlife and retail facades need projecting street-level signs and awnings");
 assert.match(main,/const awnY=doorY-doorH\*\.88/,"Awnings must be grounded relative to the entrance");
 assert.match(main,/const signX=doorX\+doorW\+13\+proj/,"Blade signs must project beside the doorway");
+
+assert.match(main,/Street-name and wayfinding posts occupy the sidewalk corners/);
+assert.match(main,/type:"streetSign"/);
+assert.match(main,/Slim reflective street-name blade on a raised post/);
+assert.match(main,/const behind=actors.some\(a=>Math\.abs\(a\.x-p\.x-2\)/);
