@@ -336,6 +336,15 @@
         }
       }
     }
+    // Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets.
+    for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
+      const fixtures=[
+        {x:x+WORLD.road/2+7,y:y+WORLD.block*.53,type:"bench",id:y*WORLD.w+x+1},
+        {x:x+WORLD.block-WORLD.road/2-15,y:y+WORLD.block*.29,type:"bin",id:y*WORLD.w+x+2},
+        {x:x+WORLD.block-WORLD.road/2-10,y:y+WORLD.block*.72,type:"utility",id:y*WORLD.w+x+3}
+      ];
+      fixtures.forEach(p=>{if(seeded(p.id*13.7)>.24)props.push(p);});
+    }
     // Street lamps sit on the curb corners and break up long, empty road runs.
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
       props.push({x:x+WORLD.road/2+10,y:y+WORLD.road/2+10,type:"lamp",id:y*WORLD.w+x});
@@ -1457,6 +1466,15 @@
         ctx.fillStyle="#171e2a";ctx.fillRect(p.x+2,p.y-21,9,5);
         ctx.fillStyle="#f2d995";ctx.shadowColor="#f2d995";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+7,p.y-18,2.5,0,Math.PI*2);ctx.fill();
         ctx.restore();
+      }else if(p.type==="bench"||p.type==="bin"||p.type==="utility"){
+        const center=p.x+(p.type==="bench"?8.5:7);
+        const behind=actors.some(a=>Math.abs(a.x-center)<(a.r||8)+8&&a.y<p.y+3&&a.y+(a.r||8)>p.y-14);
+        if(!behind)return;
+        ctx.save();
+        if(p.type==="bench"){ctx.fillStyle="#111923";ctx.fillRect(p.x-1,p.y-7,19,5);ctx.fillStyle="#986b45";ctx.fillRect(p.x,p.y-6,17,2);ctx.fillStyle="#596675";ctx.fillRect(p.x+2,p.y-2,2,6);ctx.fillRect(p.x+14,p.y-2,2,6);}
+        else if(p.type==="bin"){ctx.fillStyle="#172b32";ctx.fillRect(p.x+1,p.y-10,11,12);ctx.fillStyle="#354e57";ctx.fillRect(p.x,p.y-11,13,3);}
+        else{ctx.fillStyle="#111923";ctx.fillRect(p.x,p.y-13,15,15);ctx.fillStyle="#263746";ctx.fillRect(p.x+2,p.y-11,11,11);}
+        ctx.restore();
       }else if(p.type==="park"){
         const benches=[[p.x+p.w*.25,p.y+p.h*.43-7],[p.x+p.w*.75,p.y+p.h*.43+25],[p.x+p.w*.43-7,p.y+p.h*.25],[p.x+p.w*.43+25,p.y+p.h*.75]];
         benches.forEach(([bx,by])=>{
@@ -1781,6 +1799,21 @@
         ctx.strokeStyle="#55dfff";ctx.lineWidth=1.5;ctx.shadowColor="#55dfff";ctx.shadowBlur=8;ctx.beginPath();ctx.arc(fx,fy,6,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
         ctx.fillStyle="#b5e9e1";ctx.beginPath();ctx.arc(fx,fy,2,0,Math.PI*2);ctx.fill();
         [[p.x+10,p.y+10],[p.x+p.w-10,p.y+10],[p.x+10,p.y+p.h-10],[p.x+p.w-10,p.y+p.h-10]].forEach(([lx,ly])=>{ctx.fillStyle="#f1d995";ctx.shadowColor="#f1d995";ctx.shadowBlur=7;ctx.beginPath();ctx.arc(lx,ly,2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;});
+      }else if(p.type==="bench"||p.type==="bin"||p.type==="utility"){
+        // Compact curbside props sit within the sidewalk strip and cast grounded shadows.
+        ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(p.x+7,p.y+4,p.type==="bench"?13:8,4,0,0,Math.PI*2);ctx.fill();
+        if(p.type==="bench"){
+          ctx.fillStyle="#111923";ctx.fillRect(p.x-1,p.y-7,19,5);ctx.fillStyle="#986b45";ctx.fillRect(p.x,p.y-6,17,2);
+          ctx.fillStyle="#596675";ctx.fillRect(p.x+2,p.y-2,2,6);ctx.fillRect(p.x+14,p.y-2,2,6);
+          ctx.strokeStyle="#a9b6c588";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y-8);ctx.lineTo(p.x+17,p.y-8);ctx.stroke();
+        }else if(p.type==="bin"){
+          ctx.fillStyle="#172b32";ctx.fillRect(p.x+1,p.y-10,11,12);ctx.fillStyle="#354e57";ctx.fillRect(p.x,p.y-11,13,3);
+          ctx.fillStyle="#72c9bd";ctx.fillRect(p.x+3,p.y-8,2,7);ctx.fillStyle="#101a21";ctx.fillRect(p.x+5,p.y-8,5,7);
+        }else{
+          ctx.fillStyle="#111923";ctx.fillRect(p.x,p.y-13,15,15);ctx.fillStyle="#263746";ctx.fillRect(p.x+2,p.y-11,11,11);
+          ctx.strokeStyle="#8195a7";ctx.lineWidth=1;ctx.strokeRect(p.x+2.5,p.y-10.5,10,10);
+          ctx.fillStyle="#e6b94b";ctx.fillRect(p.x+4,p.y-8,7,1);ctx.fillRect(p.x+4,p.y-5,7,1);
+        }
       }else if(p.type==="lamp"){
         // 2.5D streetlamp pool: a soft warm ellipse sits on the pavement beneath
         // each fixed lamp, giving the pole a readable light source and ground contact.
