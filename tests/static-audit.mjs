@@ -106,6 +106,16 @@ assert.match(main, /steps=Math\.max\(1,Math\.ceil\(distance\/6\)\)/,"Enemy movem
 assert.match(main, /progress<Math\.min\(step\*\.35,2\)/,"Enemy navigation must detect blocked or stalled movement");
 assert.match(main, /if\(e\.stuckTime>\.45\)\{setEnemyNavigation\(e,player\.x,player\.y\)/,"Chasing enemies must re-path toward the live target when blocked");
 console.log("PASS expanded hostile patrol coverage and wall-stall recovery");
+assert.match(main,/e\.route=buildPatrolLoop\(safe,e\.r\)/,"Hostiles must start on generated closed patrol loops");
+assert.match(main,/e\.index=\(e\.index\+1\)%e\.route\.length/,"Hostiles must wrap to the first patrol waypoint");
+assert.match(main,/e\.stuckTime>\.8/,"Hostile patrols must rebuild their loop after a stall");
+assert.match(main,/function releasePoliceToPatrol\(\)/,"Police need a shared pursuit-release routine");
+assert.match(main,/releasePoliceToPatrol\(\);/,"Cleared pursuits must return police to patrol");
+assert.match(main,/cop\.route=makePoliceFootRoute\(cop\.x,cop\.y\)/,"Foot officers must restart a local patrol loop");
+assert.match(main,/cop\.routeIndex=\(cop\.routeIndex\+1\)%cop\.route\.length/,"Foot officers must cycle patrol waypoints");
+assert.match(main,/cop\.stuckTime>\.8/,"Foot officers must rebuild their route after a stall");
+assert.match(main,/releasePoliceToPatrol\(\);saveGame\(\)/,"Bounty clearance must also restore patrol routes");
+console.log("PASS persistent hostile and police patrol loops, pursuit return, and stall recovery");
 
 
 console.log("ALL STATIC AUDIT CHECKS PASSED");
