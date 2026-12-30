@@ -236,3 +236,10 @@ assert.match(main,/ctx\.fillRect\(edge-3,drainY-9,6,18\)/,"Vertical curb drains 
 assert.match(main,/ctx\.fillRect\(drainX-9,edge-3,18,6\)/,"Horizontal curb drains need recessed slot geometry");
 assert.match(main,/x<camera\.x-50\|\|x>camera\.x\+width\+50/,"Vertical curb details must be camera culled");
 console.log("PASS curbside gutter channels and drainage transitions");
+
+assert.match(main,/Layered chassis shadow: a soft contact pool, a darker sill and four tire contact patches/,"Full-size vehicles need layered ground contact shadows");
+assert.match(main,/const underShadow=ctx\.createRadialGradient\(-2,6,5,-2,6,length\*\.78\)/,"Vehicle underbody shadow must scale with chassis length");
+assert.match(main,/ctx\.ellipse\(wx\+1,wy\+2,6\.2,3\.4,0,0,Math\.PI\*2\)/,"Each full-size tire needs an independent contact patch");
+assert.match(main,/const shadow=ctx\.createRadialGradient\(1,5,3,1,5,33\)/,"Ambient traffic cars need a stronger ground shadow");
+assert.match(main,/ctx\.ellipse\(wx\+1,wy\+2,5\.8,3,0,0,Math\.PI\*2\)/,"Ambient traffic tires need independent contact patches");
+console.log("PASS 2.5D vehicle underbody and tire grounding");
