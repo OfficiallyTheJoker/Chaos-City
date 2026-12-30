@@ -539,8 +539,10 @@
     pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,facing:vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),walking:true,accessory:i%4===0,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
   }
   for(let i=0;i<16;i++){
-    const vertical=i%2===0,roadIndex=(i*3)%8,lane=(i%4<2?-17:17),dir=i%3===0?-1:1;
-    cityTraffic.push({x:vertical?roadIndex*WORLD.block+lane:((i*149+73)%WORLD.w),y:vertical?((i*113+41)%WORLD.h):roadIndex*WORLD.block+lane,vertical,dir,speed:48+(i%4)*13,color:["#7a8797","#9c4253","#326e80","#b18a4b","#51418d"][i%5],style:["sedan","hatch","sport"][i%3],phase:i*.8});
+    const vertical=i%2===0,roadIndex=(i*3)%8,dir=i%3===0?-1:1;
+    // Right-hand traffic: each direction owns its own side of the road.
+    const lane=vertical?(dir>0?-17:17):(dir>0?17:-17);
+    cityTraffic.push({id:i,x:vertical?roadIndex*WORLD.block+lane:((i*149+73)%WORLD.w),y:vertical?((i*113+41)%WORLD.h):roadIndex*WORLD.block+lane,vertical,roadIndex,lane,dir,laneKey:(vertical?"v":"h")+roadIndex+":"+lane+":"+dir,speed:48+(i%4)*13,color:["#7a8797","#9c4253","#326e80","#b18a4b","#51418d"][i%5],style:["sedan","hatch","sport"][i%3],phase:i*.8});
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -1156,6 +1158,42 @@
       ctx.fillStyle="#4da6ff";ctx.fillRect(cop.x-17,cop.y-32,34*(cop.health/cop.maxHealth),5);
     }
   }
+  function updateCityTraffic(dt){
+    // Advance cars only along their assigned road axis. Same-lane leaders
+    // enforce a fixed following distance; crossing traffic and parked cars
+    // block a move before the sprites can overlap.
+    const cars=cityTraffic.slice().sort((a,b)=>{
+      const av=a.vertical?a.y:a.x,bv=b.vertical?b.y:b.x;
+      return a.dir>0?bv-av:av-bv;
+    });
+    const parked=[
+      ...vehicles.filter(v=>v.health>0&&v!==activeVehicle),
+      ...policeVehicles.filter(v=>v.health>0)
+    ];
+    cars.forEach(v=>{
+      const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w;
+      const pos=v[axis],desired=v.dir*v.speed*dt;
+      let step=desired;
+      for(const other of cityTraffic){
+        if(other===v||other.laneKey!==v.laneKey)continue;
+        const gap=(other[axis]-pos)*v.dir;
+        if(gap>0&&gap<58)step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-48));
+      }
+      const nx=v.x+(v.vertical?0:step),ny=v.y+(v.vertical?step:0);
+      const crossingTraffic=cars.filter(other=>other!==v&&other.vertical!==v.vertical);
+      const blockedByCar=[...parked,...crossingTraffic].some(other=>Math.hypot(nx-other.x,ny-other.y)<31);
+      if(!blockedByCar){
+        v[axis]+=step;
+        const next=v[axis];
+        if(next< -35||next>limit+35){
+          const spawn=next<0?limit+30:-30;
+          const clear=!cityTraffic.some(other=>other!==v&&other.vertical===v.vertical&&other.roadIndex===v.roadIndex&&Math.abs(other[axis]-spawn)<58);
+          if(clear)v[axis]=spawn;
+          else v[axis]=next<0?-34:limit+34;
+        }
+      }
+    });
+  }
   function updateCityLife(dt){
     cityClock+=dt;
     pedestrians.forEach(p=>{
@@ -1172,11 +1210,7 @@
         p.facing=Math.atan2(dy,dx);p.walking=true;
       }else p.walking=false;
     });
-    cityTraffic.forEach(v=>{
-      const limit=v.vertical?WORLD.h:WORLD.w;v[v.vertical?"y":"x"]+=v.dir*v.speed*dt;
-      if(v[v.vertical?"y":"x"]< -35)v[v.vertical?"y":"x"]=limit+30;
-      if(v[v.vertical?"y":"x"]>limit+35)v[v.vertical?"y":"x"]=-30;
-    });
+    updateCityTraffic(dt);
   }
   function update(dt) {
     if (paused||progressionPanelOpen||interiorGarage) return;
