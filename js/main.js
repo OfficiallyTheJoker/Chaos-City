@@ -1599,6 +1599,24 @@
       ctx.fillStyle="#0c111c";
       ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+dx,b.y+dy);
       ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
+      // Stronger 2.5D corner read: a dark return seam, narrow lit arris and
+      // grounded plinth separate the front and side planes at street level.
+      const cornerAccent=b.district==="downtown"?"#9aabbd":b.district==="industrial"?"#d39b37":b.district==="carnival"?"#e45bb8":"#65b98a";
+      ctx.save();ctx.lineJoin="round";
+      ctx.strokeStyle="#02050bd9";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx,b.y+dy+2);ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy-1);ctx.stroke();
+      ctx.strokeStyle="#c5d3e044";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-2,b.y+dy+4);ctx.lineTo(b.x+b.w+dx-2,b.y+b.h+dy-3);ctx.stroke();
+      // The chamfer catches a small district-colored edge highlight without
+      // changing the building footprint or its collision/navigation shape.
+      ctx.strokeStyle=cornerAccent+"88";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-1,b.y+b.h*.62+dy*.62);ctx.lineTo(b.x+b.w+dx-1,b.y+b.h+dy-5);ctx.stroke();
+      // Street-facing foundation seam ties the extruded wall into the sidewalk.
+      ctx.strokeStyle="#020308cc";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(b.x+dx+2,b.y+b.h+dy-2);ctx.lineTo(b.x+b.w+dx-2,b.y+b.h+dy-2);ctx.stroke();
+      ctx.strokeStyle=cornerAccent+"55";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+dx+5,b.y+b.h+dy-4);ctx.lineTo(b.x+b.w+dx-5,b.y+b.h+dy-4);ctx.stroke();
+      ctx.restore();
       // Beveled silhouette catches cool ambient light on exposed roof and side edges.
       ctx.save();ctx.lineJoin="round";
       ctx.strokeStyle="#b8c7dc38";ctx.lineWidth=1.25;
