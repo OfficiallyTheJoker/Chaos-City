@@ -355,7 +355,7 @@ assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
 console.log("PASS multi-direction traffic, elevated freeway, pedestrian attractions and structured city blocks");
 
-assert.match(main,/const WORLD = \{ w: 3600, h: 3000, block: 300, road: 144, sidewalk: 24 \}/,"The expanded city perimeter must be 3,600 by 3,000 world units");
+assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300, road: 144, sidewalk: 24 \}/,"The expanded city perimeter must be 4,200 by 3,600 world units");
 assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Surface traffic must include the expanded eastern perimeter streets");
 assert.match(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"Surface traffic must be distributed through the expanded southern street grid");
 assert.match(main,/x:160\+n\*\(\(WORLD\.w-320\)\/8\)/,"Freeway traffic must be respawned across the full widened freeway");
