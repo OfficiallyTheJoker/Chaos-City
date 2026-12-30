@@ -3165,6 +3165,13 @@
     drawBuildingProjectionOcclusion();
     drawAtmosphericLighting();
     drawCinematicDepthPass();
+    // FINAL elevated-structure occlusion: all screen/world-space neon and
+    // vehicle light passes have now completed. Repaint the bridge slab and
+    // underside after them so underpass headlights, taillights and glow cannot
+    // bleed through the deck. Elevated traffic is deliberately redrawn above it.
+    drawElevatedHighway();
+    drawHighwayOverpassDepthPass();
+    freewayTraffic.forEach(v=>drawTrafficCar(v));
     ctx.restore();
     drawCinematicScreenGrade();
     // Screen-space vignette and restrained neon atmosphere frame the play area.
