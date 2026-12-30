@@ -122,6 +122,9 @@ assert.match(main,/trafficSignalGreen\(false,ix,iy\)/,"Horizontal signal lamps m
 assert.match(main,/const verticalAmber=phase>=8\.8&&phase<10\.2/,"Vertical signal must show amber clearance");
 assert.match(main,/horizontalAmber=phase>=19/,"Horizontal signal must show amber clearance");
 assert.match(main,/drawTrafficSignals\(\);/,"Traffic signal assemblies must be included in world rendering");
+
+assert.match(main,/ctx\.translate\(0,-34\); \/\/ Keep every signal housing and lamp stack vertically upright\./,"All traffic signal heads must remain upright");
+assert.doesNotMatch(main,/ctx\.rotate\(h\.angle\)/,"Traffic signal heads must not rotate sideways by approach");
 console.log("PASS raised 2.5D traffic signals and synchronized lamp phases");
 
 
