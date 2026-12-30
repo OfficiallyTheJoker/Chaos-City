@@ -1357,6 +1357,14 @@
     const phase=((cityClock+(ix/WORLD.block)*2.3+(iy/WORLD.block)*3.1)%20+20)%20;
     return vertical?(phase<8.8):(phase>=10.2&&phase<19);
   }
+  function railCrossingActive(x){
+    const t=cityTrain;
+    // The crossing stays closed while any carriage occupies it, and in the
+    // approach zone ahead of the locomotive. It reopens only after the rear clears.
+    return t.direction>0
+      ? x>=t.x-207&&x<=t.x+260
+      : x<=t.x+207&&x>=t.x-260;
+  }
   function updateCityTraffic(dt){
     const cars=cityTraffic.slice().sort((a,b)=>{
       if(a.laneKey!==b.laneKey)return a.laneKey.localeCompare(b.laneKey);
@@ -1387,9 +1395,19 @@
           if(occupied){step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));reason="intersection";}
         }
       }
+      // Vertical traffic must stop before the trolley/train corridor. Cars
+      // already committed to the crossing are allowed to clear instead of
+      // freezing on the rails.
+      if(v.vertical&&v.roadIndex>0&&v.roadIndex< WORLD.w/WORLD.block&&railCrossingActive(v.roadIndex*WORLD.block)){
+        const crossingDistance=(1500-pos)*v.dir;
+        if(crossingDistance>58&&crossingDistance<=130){
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,crossingDistance-58));
+          reason="rail-crossing";
+        }
+      }
       if(reason!=="blocked"){
         v[axis]+=step;v.currentSpeed=dt>0?Math.abs(step/dt):0;
-        v.braking=reason==="red-light"||reason==="obstacle"||reason==="intersection"||(reason==="following"&&v.currentSpeed<cruise*.62);
+        v.braking=reason==="red-light"||reason==="rail-crossing"||reason==="obstacle"||reason==="intersection"||(reason==="following"&&v.currentSpeed<cruise*.62);
       }
       // Re-route a portion of cars at green junctions so the street grid is a network,
       // not six isolated straight-line loops.
@@ -2195,6 +2213,45 @@
       ctx.fillStyle="#080d14";ctx.fillRect(0,y+offset+2,WORLD.w,2);
     });
     ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;ctx.fillRect(0,y-22,WORLD.w,2);ctx.fillRect(0,y+20,WORLD.w,2);ctx.globalAlpha=1;
+  }
+  function drawRailCrossingSignals(){
+    const y=1500,flash=Math.sin(cityClock*9)>0;
+    for(let road=1;road<WORLD.w/WORLD.block;road++){
+      const x=road*WORLD.block,active=railCrossingActive(x);
+      [-1,1].forEach(side=>{
+        const stopY=y+side*62;
+        // Heavy signal mast and striped crossing arm sit outside the travel lane.
+        const postX=x-WORLD.road/2-8;
+        ctx.save();ctx.translate(postX,stopY);
+        ctx.fillStyle="#080d14";ctx.fillRect(-5,-5,10,10);
+        ctx.fillStyle="#667482";ctx.fillRect(-3,-5,6,8);
+        ctx.fillStyle="#aab6c2";ctx.fillRect(-1,-5,2,8);
+        ctx.translate(0,-5);ctx.rotate(active?0:-Math.PI/2.7);
+        ctx.fillStyle="#111923";ctx.fillRect(0,-3, WORLD.road+8,6);
+        for(let stripe=7;stripe<WORLD.road+8;stripe+=18){
+          ctx.fillStyle="#f0d27a";ctx.fillRect(stripe,-3,8,6);
+        }
+        ctx.fillStyle="#dce5ed";ctx.fillRect(0,-1,WORLD.road+8,1);
+        ctx.restore();
+        // Twin red warning lamps, crossbuck and a small green clear indication.
+        ctx.save();ctx.translate(x+WORLD.road/2+8,stopY);
+        ctx.fillStyle="#111923";ctx.fillRect(-5,-19,10,38);
+        ctx.fillStyle="#e6b94b";ctx.fillRect(-3,-17,6,34);
+        ctx.fillStyle="#f04444";ctx.shadowColor="#f04444";ctx.shadowBlur=active&&flash?14:0;
+        ctx.beginPath();ctx.arc(0,-11,4,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(0,1,4,0,Math.PI*2);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle=active?"#29313b":"#39d353";
+        ctx.beginPath();ctx.arc(0,13,3,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#f3f5f7";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(-10,-24);ctx.lineTo(10,-14);ctx.moveTo(-10,-14);ctx.lineTo(10,-24);ctx.stroke();
+        ctx.restore();
+      });
+      if(active){
+        ctx.save();ctx.fillStyle="#f04444";ctx.shadowColor="#f04444";ctx.shadowBlur=12;
+        ctx.font="900 8px Inter";ctx.textAlign="center";
+        ctx.fillText("TRAIN",x, y-79);ctx.restore();
+      }
+    }
   }
   function drawCityTrain(){
     const t=cityTrain;
@@ -3306,6 +3363,7 @@
     drawNprArchitectureAccents();
     drawElevatedHighway();
     drawRailwayStation();
+    drawRailCrossingSignals();
     drawTerritories();
     drawHomeGarageMarker();
     drawWorldEventMarkers();
