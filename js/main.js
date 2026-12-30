@@ -717,6 +717,9 @@
   });
 
   function resize() {
+    // Touch capability, not viewport width, determines whether the touch HUD stays enabled.
+    const touchDevice=(navigator.maxTouchPoints||0)>0||window.matchMedia("(pointer: coarse)").matches;
+    document.documentElement.classList.toggle("touch-device",touchDevice);
     const rect = viewport.getBoundingClientRect();
     width = Math.max(320, rect.width);
     height = Math.max(320, rect.height);
