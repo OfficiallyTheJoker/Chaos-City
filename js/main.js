@@ -1679,6 +1679,63 @@
     });
   }
 
+  // Foreground architectural pass: projecting balconies and wall-mounted fire escapes
+  // are redrawn over actors occupying the far side of their building planes.
+  function drawBuildingProjectionOcclusion(){
+    const actors=[];
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
+    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
+    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
+    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
+    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    buildings.forEach(b=>{
+      if(b.x+b.w<camera.x-70||b.x>camera.x+width+70)return;
+      const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
+      const depthY=Math.round(height*.42),frontY=b.y+b.h+depthY;
+      // Projecting balcony decks and rails occupy the front building elevation.
+      if(b.w>78){
+        const balconyCount=b.w>155?3:2;
+        for(let bi=0;bi<balconyCount;bi++){
+          const bw=Math.min(34,(b.w-28)/balconyCount-5);
+          const bx=b.x+14+bi*((b.w-28)/balconyCount),by=frontY+2;
+          const behind=actors.some(a=>a.x+a.r>bx-3&&a.x-a.r<bx+bw+3&&a.y+a.r<by+5&&a.y+a.r>by-18);
+          if(!behind)continue;
+          ctx.save();
+          ctx.fillStyle="#020308aa";ctx.fillRect(bx+3,by+5,bw,5);
+          ctx.fillStyle="#202a37";ctx.fillRect(bx,by,bw,4);
+          ctx.fillStyle="#81909e";ctx.fillRect(bx,by-5,2,7);ctx.fillRect(bx+bw-2,by-5,2,7);
+          ctx.strokeStyle="#aebdca";ctx.lineWidth=1.2;ctx.beginPath();
+          ctx.moveTo(bx,by-4);ctx.lineTo(bx+bw,by-4);
+          for(let rail=1;rail<5;rail++){const rx=bx+bw*rail/5;ctx.moveTo(rx,by-4);ctx.lineTo(rx,by+1);}
+          ctx.stroke();ctx.strokeStyle=b.neon+"88";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx+2,by+2);ctx.lineTo(bx+bw-2,by+2);ctx.stroke();
+          ctx.restore();
+        }
+      }
+      // Industrial and tower fire escapes sit on the exposed right-hand elevation.
+      if(b.type==="industrial"||b.type==="tower"){
+        const fx=b.x+b.w-13,top=b.y+b.h*.34,bottom=frontY+4;
+        const behind=actors.some(a=>Math.abs(a.x-fx)<(a.r||8)+18&&a.y+a.r>top-5&&a.y-a.r<bottom&&a.y+a.r<frontY+8);
+        if(behind){
+          ctx.save();
+          ctx.strokeStyle="#101923";ctx.lineWidth=4;ctx.beginPath();
+          ctx.moveTo(fx-5,top);ctx.lineTo(fx-5,bottom);ctx.moveTo(fx+5,top);ctx.lineTo(fx+5,bottom);ctx.stroke();
+          ctx.strokeStyle="#a9b6c2";ctx.lineWidth=1.2;ctx.beginPath();
+          ctx.moveTo(fx-5,top);ctx.lineTo(fx-5,bottom);ctx.moveTo(fx+5,top);ctx.lineTo(fx+5,bottom);
+          for(let rung=top+5;rung<bottom;rung+=7){ctx.moveTo(fx-5,rung);ctx.lineTo(fx+5,rung);}ctx.stroke();
+          for(let landing=0;landing<2;landing++){
+            const ly=top+(bottom-top)*(landing+.5)/2;
+            ctx.fillStyle="#263442";ctx.fillRect(fx-13,ly,26,3);
+            ctx.strokeStyle="#aab8c5";ctx.lineWidth=1;ctx.strokeRect(fx-13,ly-4,26,7);
+          }
+          ctx.restore();
+        }
+      }
+    });
+  }
+
   // Wet asphalt reflection layer: restrained neon and streetlamp reflections,
   // generated from the fixed city grid so the pattern stays stable between frames.
   function drawWetRoadReflections(){
@@ -2804,6 +2861,7 @@
     // Final foreground pass lets building mass correctly cover actors behind it.
     drawBuildingOcclusion();
     drawBuildingFixtureOcclusion();
+    drawBuildingProjectionOcclusion();
     drawAtmosphericLighting();
     drawCinematicDepthPass();
     ctx.restore();
