@@ -716,7 +716,7 @@ html.touch-device .mobile-controls{display:block!important}
   html.touch-device .mobile-controls #dodge-btn{right:14px!important;left:auto!important;bottom:74px!important}
   html.touch-device .mobile-controls #interact-btn{right:74px!important;left:auto!important;bottom:74px!important}
   html.touch-device .mobile-controls #run-btn{right:14px!important;left:auto!important;bottom:14px!important}
-  html.touch-device .mobile-controls #flag-fire-btn{right:134px!important;left:auto!important;bottom:14px!important}
+  html.touch-device .mobile-controls #flag-fire-btn{right:74px!important;left:auto!important;bottom:14px!important}
   html.touch-device .mobile-controls #vehicle-fire-btn{right:14px!important;left:auto!important;bottom:14px!important}
   html.touch-device #viewport.vehicle-mode .mobile-controls #attack-btn,
   html.touch-device #viewport.vehicle-mode .mobile-controls #dodge-btn{display:none!important}
@@ -737,7 +737,7 @@ html.touch-device .mobile-controls{display:block!important}
   html.touch-device .mobile-controls #dodge-btn{right:12px!important;bottom:54px!important;width:42px!important;height:42px!important}
   html.touch-device .mobile-controls #interact-btn{right:64px!important;bottom:54px!important;width:42px!important;height:42px!important}
   html.touch-device .mobile-controls #run-btn{right:12px!important;bottom:6px!important;width:42px!important;height:42px!important}
-  html.touch-device .mobile-controls #flag-fire-btn{right:112px!important;bottom:6px!important;width:42px!important;height:42px!important}
+  html.touch-device .mobile-controls #flag-fire-btn{right:64px!important;bottom:6px!important;width:42px!important;height:42px!important}
   html.touch-device .mobile-controls #vehicle-fire-btn{right:12px!important;bottom:6px!important;width:42px!important;height:42px!important}
   html.touch-device #viewport.vehicle-mode .mobile-controls #vehicle-fire-btn{right:12px!important;bottom:54px!important}
   html.touch-device #viewport.vehicle-mode .mobile-controls #interact-btn{right:64px!important;bottom:54px!important}
