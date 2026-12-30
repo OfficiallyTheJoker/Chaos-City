@@ -751,3 +751,15 @@ html.touch-device .mobile-controls{display:block!important}
   html.touch-device.objectives-collapsed .hud .objective-card,
   html.touch-device .hud .objective-card.collapsed{width:104px!important;max-width:104px!important}
 }
+
+
+/* Wide-phone landscape: iPhone landscape width can exceed the portrait
+   700px breakpoint, so explicitly preserve the vertical action-button stack. */
+@media(orientation:landscape) and (max-height:600px){
+  html.touch-device .mobile-controls{position:absolute!important;inset:auto 0 max(6px,env(safe-area-inset-bottom)) 0!important;height:150px!important;z-index:10!important}
+  html.touch-device .mobile-controls #dodge-btn{position:absolute!important;right:12px!important;left:auto!important;bottom:54px!important;top:auto!important;width:42px!important;height:42px!important}
+  html.touch-device .mobile-controls #run-btn{position:absolute!important;right:12px!important;left:auto!important;bottom:6px!important;top:auto!important;width:42px!important;height:42px!important}
+  html.touch-device .mobile-controls #interact-btn{position:absolute!important;right:64px!important;left:auto!important;bottom:54px!important;top:auto!important;width:42px!important;height:42px!important}
+  html.touch-device .mobile-controls #flag-fire-btn{position:absolute!important;right:64px!important;left:auto!important;bottom:6px!important;top:auto!important;width:42px!important;height:42px!important}
+  html.touch-device #viewport.vehicle-mode .mobile-controls #run-btn{right:64px!important;bottom:6px!important;top:auto!important}
+}
