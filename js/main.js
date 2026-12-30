@@ -1924,6 +1924,41 @@
       ctx.strokeStyle="#b9c3ce24";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(0,top-16);ctx.lineTo(WORLD.w,top-16);ctx.moveTo(0,bottom+15);ctx.lineTo(WORLD.w,bottom+15);ctx.stroke();
     }
+    // Road-edge gutter channels and curb drainage slots add a readable asphalt-to-curb transition.
+    // These marks are purely visual; they do not alter road width, lanes or vehicle paths.
+    for(let x=0;x<=WORLD.w;x+=WORLD.block){
+      if(x<camera.x-50||x>camera.x+width+50)continue;
+      const left=x-WORLD.road/2,right=left+WORLD.road;
+      for(let y=Math.max(0,Math.floor((camera.y-80)/WORLD.block)*WORLD.block);y<Math.min(WORLD.h,camera.y+height/CAMERA_PITCH+100);y+=WORLD.block){
+        ctx.strokeStyle="#070b10a8";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(left+4,y+8);ctx.lineTo(left+4,Math.min(WORLD.h,y+WORLD.block-8));ctx.moveTo(right-4,y+8);ctx.lineTo(right-4,Math.min(WORLD.h,y+WORLD.block-8));ctx.stroke();
+        ctx.strokeStyle="#9aa8b51c";ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(left+6,y+8);ctx.lineTo(left+6,Math.min(WORLD.h,y+WORLD.block-8));ctx.moveTo(right-6,y+8);ctx.lineTo(right-6,Math.min(WORLD.h,y+WORLD.block-8));ctx.stroke();
+        // Drain slots are kept away from intersection corners and crossing approaches.
+        for(const edge of [left+8,right-8]){
+          const drainY=y+WORLD.block*.5;
+          ctx.fillStyle="#080d13";ctx.fillRect(edge-3,drainY-9,6,18);
+          ctx.strokeStyle="#78869266";ctx.lineWidth=.7;
+          for(let slot=-5;slot<=5;slot+=5){ctx.beginPath();ctx.moveTo(edge-2,drainY+slot);ctx.lineTo(edge+2,drainY+slot);ctx.stroke();}
+        }
+      }
+    }
+    for(let y=0;y<=WORLD.h;y+=WORLD.block){
+      if(y<camera.y-50||y>camera.y+height/CAMERA_PITCH+50)continue;
+      const top=y-WORLD.road/2,bottom=top+WORLD.road;
+      for(let x=Math.max(0,Math.floor((camera.x-80)/WORLD.block)*WORLD.block);x<Math.min(WORLD.w,camera.x+width+100);x+=WORLD.block){
+        ctx.strokeStyle="#070b10a8";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(x+8,top+4);ctx.lineTo(Math.min(WORLD.w,x+WORLD.block-8),top+4);ctx.moveTo(x+8,bottom-4);ctx.lineTo(Math.min(WORLD.w,x+WORLD.block-8),bottom-4);ctx.stroke();
+        ctx.strokeStyle="#9aa8b51c";ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(x+8,top+6);ctx.lineTo(Math.min(WORLD.w,x+WORLD.block-8),top+6);ctx.moveTo(x+8,bottom-6);ctx.lineTo(Math.min(WORLD.w,x+WORLD.block-8),bottom-6);ctx.stroke();
+        for(const edge of [top+8,bottom-8]){
+          const drainX=x+WORLD.block*.5;
+          ctx.fillStyle="#080d13";ctx.fillRect(drainX-9,edge-3,18,6);
+          ctx.strokeStyle="#78869266";ctx.lineWidth=.7;
+          for(let slot=-5;slot<=5;slot+=5){ctx.beginPath();ctx.moveTo(drainX+slot,edge-2);ctx.lineTo(drainX+slot,edge+2);ctx.stroke();}
+        }
+      }
+    }
     // Crosswalk bars and corner tactile paving.
     for(let x=0;x<=WORLD.w;x+=WORLD.block)for(let y=0;y<=WORLD.h;y+=WORLD.block){
       ctx.fillStyle="#d7d9e02b";
