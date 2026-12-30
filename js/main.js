@@ -383,9 +383,11 @@
             buildings.push(makeBuilding(bx,by,lotW,bh,id));
             buildings.push(makeBuilding(bx+lotW+gap,by,lotW,bh,id+80));
           }else{
-            const gap=9,lotH=(bh-gap)/2;
-            buildings.push(makeBuilding(bx,by,bw,lotH,id));
-            buildings.push(makeBuilding(bx,by+lotH+gap,bw,lotH,id+80));
+            // Residential and mixed-use blocks use side-by-side frontage lots.
+            // Every entrance opens onto the public south-side sidewalk, not a rear-lot gap.
+            const gap=12,lotW=(bw-gap)/2;
+            buildings.push(makeBuilding(bx,by,lotW,bh,id));
+            buildings.push(makeBuilding(bx+lotW+gap,by,lotW,bh,id+80));
           }
         } else {
           // Dedicated park parcel; keep landscaping inside its own block.
@@ -465,9 +467,9 @@
   // freeway end so vehicles merge parallel to traffic instead of hitting it diagonally.
   const freewayRampPaths=[
     {id:"eastbound-on",role:"on",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
-    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1570,c2y:850,x2:1570,y2:1000,laneY:610,dir:1},
+    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1500,c2y:850,x2:1500,y2:1000,laneY:610,dir:1},
     {id:"westbound-on",role:"on",x1:2100,y1:1000,c1x:2100,c1y:850,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
-    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1430,c2y:850,x2:1430,y2:1000,laneY:630,dir:-1}
+    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1500,c2y:850,x2:1500,y2:1000,laneY:630,dir:-1}
   ];
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
   attractionZones.forEach(zone=>{
@@ -475,11 +477,18 @@
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?24:p.type==="lamp"?18:10;if(p.x>=zone.x-r&&p.x<=zone.x+zone.w+r&&p.y>=zone.y-r&&p.y<=zone.y+zone.h+r)props.splice(i,1);}
   });
   const freewayPierPlots=Array.from({length:14},(_,i)=>({x:150+i*300,y:710,w:84,h:72})).filter(p=>p.x<WORLD.w-80);
-  const freewayRampPlots=[{x:850,y:650,w:280,h:380},{x:1870,y:650,w:280,h:380}];
-  freewayRampPlots.forEach(plot=>{
-    for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],plot,6))buildings.splice(i,1);
-    for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?22:p.type==="lamp"?18:10;if(p.x>=plot.x-r&&p.x<=plot.x+plot.w+r&&p.y>=plot.y-r&&p.y<=plot.y+plot.h+r)props.splice(i,1);}
-  });
+  // Reserve a continuous curved right-of-way for all four ramps, not two crude rectangles.
+  const rampClearance=62;
+  const rampSamples=freewayRampPaths.flatMap(r=>Array.from({length:49},(_,i)=>rampPoint(r,i/48)));
+  const nearRamp=(x,y,radius=0)=>rampSamples.some(p=>Math.hypot(x-p.x,y-p.y)<rampClearance+radius);
+  for(let i=buildings.length-1;i>=0;i--){
+    const b=buildings[i],cx=clamp(b.x+b.w/2,b.x,b.x+b.w),cy=clamp(b.y+b.h/2,b.y,b.y+b.h);
+    if(nearRamp(cx,cy,Math.hypot(b.w,b.h)*.5))buildings.splice(i,1);
+  }
+  for(let i=props.length-1;i>=0;i--){
+    const p=props[i],radius=p.type==="tree"||p.parkTree?24:p.type==="lamp"?18:10;
+    if(nearRamp(p.x,p.y,radius))props.splice(i,1);
+  }
   freewayPierPlots.forEach(plot=>{
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],plot,8))buildings.splice(i,1);
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?22:p.type==="lamp"?18:10;if(p.x>=plot.x-r&&p.x<=plot.x+plot.w+r&&p.y>=plot.y-r&&p.y<=plot.y+plot.h+r)props.splice(i,1);}
@@ -747,7 +756,11 @@
   });
   const homeGarage=nearestOpenGround(390,260,player.r);
   const publicGarages=buildings.filter(b=>b.publicDealership);
-  function garageEntrance(b){return {x:b.x+b.w/2,y:b.y+b.h+24};}
+  function buildingStreetEntrance(b){
+    const entrySeed=seeded(b.id*307+41);
+    return {x:b.x+b.w*(.43+entrySeed*.12),y:b.y+b.h+26};
+  }
+  function garageEntrance(b){return buildingStreetEntrance(b);}
   const properties=[];
   const propertyAnchors=[{x:300,y:300},{x:900,y:300},{x:300,y:1200},{x:900,y:1500},{x:1500,y:300},{x:2100,y:300},{x:1500,y:1200},{x:2100,y:1500}];
   const propertySpecs=[["RIVER ROW HOUSE","STARTER HOME",1400,"#54b987"],["NEON COURT APARTMENT","CITY APARTMENT",2600,"#a45cff"],["SOUTH END BUNGALOW","STARTER HOME",1800,"#54b987"],["HILLSIDE RESIDENCE","EXECUTIVE HOME",6200,"#e6b94b"],["INDUSTRIAL LOFT","CITY APARTMENT",3200,"#e6b94b"],["NORTHSTAR ESTATE","EXECUTIVE HOME",7800,"#a45cff"],["CARNIVAL COTTAGE","STARTER HOME",2100,"#ff5caa"],["LAST LAUGH MANOR","EXECUTIVE HOME",9200,"#ff5caa"]];
@@ -755,13 +768,13 @@
     const b=buildings.filter(v=>!v.publicDealership&&!v.publicHome&&!v.gasStation&&v.w>70&&v.h>70).sort((a,b)=>Math.hypot(a.x+a.w/2-anchor.x,a.y+a.h/2-anchor.y)-Math.hypot(b.x+b.w/2-anchor.x,b.y+b.h/2-anchor.y))[0];
     if(!b)return;const spec=propertySpecs[i];b.publicHome=true;b.type="house";b.label="FOR SALE";b.neon=spec[3];b.color="#252630";b.roof="#303947";b.massHeight=20+(i%3)*3;properties.push({id:"home-"+(i+1),building:b,name:spec[0],tier:spec[1],price:spec[2],owned:false});
   });
-  function houseEntrance(p){return {x:p.building.x+p.building.w/2,y:p.building.y+p.building.h+26};}
+  function houseEntrance(p){return buildingStreetEntrance(p.building);}
   const gasStations=[];
   [{x:900,y:900},{x:1800,y:600},{x:300,y:1500},{x:2100,y:1500}].forEach((anchor,i)=>{
     const b=buildings.filter(v=>!v.publicDealership&&!v.publicHome&&!v.gasStation&&v.w>70&&v.h>70).sort((a,b)=>Math.hypot(a.x+a.w/2-anchor.x,a.y+a.h/2-anchor.y)-Math.hypot(b.x+b.w/2-anchor.x,b.y+b.h/2-anchor.y))[0];
     if(!b)return;b.gasStation=true;b.type="gasStation";b.label="CHAOS FUEL";b.neon="#e6b94b";b.color="#25252b";b.roof="#34343a";b.massHeight=24;gasStations.push({id:"fuel-"+(i+1),building:b,name:["DOWNTOWN FUEL","IRON DISTRICT GAS","SOUTH SIDE PETROL","CARNIVAL FUEL"][i],pricePerUnit:2});
   });
-  function gasStationPump(g){return {x:g.building.x+g.building.w/2+34,y:g.building.y+g.building.h+32};}
+  function gasStationPump(g){const door=buildingStreetEntrance(g.building);return {x:door.x+34,y:door.y+6};}
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   const flagGunDrop = nearestOpenGround(2250, 1200, player.r);
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
@@ -3043,6 +3056,7 @@
       if(b.w>64){
         const entrySeed=seeded(b.id*307+41),doorW=Math.max(15,Math.min(24,b.w*.13));
         const doorX=b.x+b.w*(.43+entrySeed*.12),doorY=b.y+b.h+depthY*.34,doorH=Math.max(18,Math.min(27,b.h*.24));
+        b.streetFront="south";
         const faceSkew=depthX*.055,faceDrop=depthY*.24;
         // Recessed doorway with a deep jamb, threshold and warm interior spill.
         ctx.fillStyle="#02050b";ctx.beginPath();
