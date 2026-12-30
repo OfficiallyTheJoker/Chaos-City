@@ -28,8 +28,8 @@
   const WORLD = { w: 2400, h: 1800, block: 300, road: 160, sidewalk: 22 };
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
-  // A 12-degree downward view: CAMERA_PITCH is cos(tilt), the ground-plane vertical projection factor.
-  const CAMERA_TILT=12*Math.PI/180;
+  // A clearly readable 22-degree downward 2.5D projection; actor art counter-scales upright.
+  const CAMERA_TILT=22*Math.PI/180;
   const CAMERA_PITCH=Math.cos(CAMERA_TILT);
   const cameraOffsetY=()=>height*(1-CAMERA_PITCH)/2;
   const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
