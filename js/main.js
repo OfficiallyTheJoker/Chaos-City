@@ -3268,6 +3268,7 @@
     const steer=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
     const mobileSteer=Math.abs(joystick.x)>.12?joystick.x:0;
     const turn=steer||mobileSteer;
+    v.turnSignal=Math.abs(turn)>.08?Math.sign(turn):0;
     const braking=keys.has("shift")||runTouch;
     v.braking=braking||throttle<0;
     if(braking)v.speed=Math.abs(v.speed)<520*dt?0:v.speed-Math.sign(v.speed)*520*dt;
@@ -3422,6 +3423,17 @@
       ctx.fillStyle="#f8d88b";ctx.shadowColor="#ffe6a4";ctx.shadowBlur=8;
       ctx.fillRect(length/2-4,-half+3,4,6);ctx.fillRect(length/2-4,half-9,4,6);ctx.shadowBlur=0;
       ctx.fillStyle="#f04444";ctx.fillRect(-length/2,-half+3,3,6);ctx.fillRect(-length/2,half-9,3,6);
+      // Active steering flashes the matching side's front and rear amber indicators.
+      if(v.turnSignal){
+        const blink=(cityClock%1)<.56;
+        if(blink){
+          const side=v.turnSignal>0?1:-1,signalY=side*(half-2.5);
+          ctx.fillStyle="#ffb43b";ctx.shadowColor="#ff9d24";ctx.shadowBlur=9;
+          ctx.fillRect(length/2-7,signalY-2,4,4);
+          ctx.fillRect(-length/2+3,signalY-2,4,4);
+          ctx.shadowBlur=0;
+        }
+      }
       ctx.fillStyle="#171c25";ctx.fillRect(-3,-half,6,half*2);
       if(v.style==="muscle"){ctx.fillStyle="#ffffff66";ctx.fillRect(-length/2+5,-2,length-10,2);}
       if(v.style==="sport"){ctx.fillStyle="#ffffff55";ctx.fillRect(-length/2+4,-half+2,3,half*2-4);}
