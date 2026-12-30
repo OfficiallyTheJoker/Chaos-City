@@ -317,7 +317,13 @@ assert.match(main,/ctx\.ellipse\(cx,cy\+12,176,104/,"The circus grounds must inc
 assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps must render from the same geometry used by vehicle routing");
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
-assert.match(main,/p\.progress>\.82&&alignment>\.58/,"A freeway merge requires reaching the ramp endpoint while travelling in the correct direction");
+assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
+assert.match(main,/c1x:900,c1y:850,c2x:990,c2y:610/,"The eastbound on/off ramp must use a curved approach with a flat merge throat");
+assert.match(main,/function rampPoint\(r,t\)/,"Curved ramp geometry must be shared by rendering, steering and collision checks");
+assert.match(main,/v\.onRamp=true/,"Vehicles must acquire the raised ramp plane before climbing");
+assert.match(main,/elevatedRamp&&!v\?\.onRamp&&!v\?\.onFreeway/,"Ground vehicles must collide with elevated ramp spans instead of passing through them");
+assert.match(main,/if\(exitRamp\)\{v\.onFreeway=false;v\.onRamp=true/,"Vehicles must transition onto a descending off-ramp from the freeway");
+assert.match(main,/OFF-RAMP COMPLETE/,"Vehicles must return to street level at the foot of the exit ramp");
 assert.match(main,/if\(activeVehicle\?\.onFreeway\)drawVehicle\(activeVehicle\)/,"The player's vehicle must render above the elevated freeway deck");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
@@ -330,7 +336,8 @@ assert.match(main,/function updateCityTrain\(dt\)/,"The train must move continuo
 assert.match(main,/function drawCityTrain\(\)/,"The active train needs a multi-car 2.5D rendering");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train rendering must participate in ambient depth sorting");
 assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated transport infrastructure must be integrated into the city render pass");
-assert.match(main,/raisedDeck&&!v\?\.onFreeway&&!ramp/,"Ground vehicles must not pass through the raised freeway deck outside the marked ramps");
+assert.match(main,/raisedDeck&&!v\?\.onFreeway&&!ramp&&!v\?\.onRamp/,"Ground vehicles must not pass through the raised freeway deck outside the marked ramps");
+assert.doesNotMatch(main,/ctx\.fillRect\(0,top\+6,WORLD\.w,bottom-top-12\)/,"The freeway render pass must not paint over and erase its own driving surface");
 assert.match(main,/attractionZones\.some\(z=>x\+25>z\.x/,"Vehicles must be physically excluded from pedestrian-only attraction grounds");
 assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus activities must be interactable with a cooldown");
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
