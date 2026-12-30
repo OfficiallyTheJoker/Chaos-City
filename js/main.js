@@ -345,6 +345,12 @@
       ];
       fixtures.forEach(p=>{if(seeded(p.id*13.7)>.24)props.push(p);});
     }
+    // Street-name and wayfinding posts occupy the sidewalk corners, not the traffic lanes.
+    for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
+      const signSeed=seeded((y*WORLD.w+x+17)*5.3);
+      if(signSeed>.72)continue;
+      props.push({x:x+WORLD.road/2+18,y:y+WORLD.road/2+17,type:"streetSign",id:y*WORLD.w+x+17,variant:Math.floor(signSeed*4)});
+    }
     // Street lamps sit on the curb corners and break up long, empty road runs.
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
       props.push({x:x+WORLD.road/2+10,y:y+WORLD.road/2+10,type:"lamp",id:y*WORLD.w+x});
@@ -1466,6 +1472,14 @@
         ctx.fillStyle="#171e2a";ctx.fillRect(p.x+2,p.y-21,9,5);
         ctx.fillStyle="#f2d995";ctx.shadowColor="#f2d995";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+7,p.y-18,2.5,0,Math.PI*2);ctx.fill();
         ctx.restore();
+      }else if(p.type==="streetSign"){
+        const behind=actors.some(a=>Math.abs(a.x-p.x-2)<(a.r||8)+8&&a.y<p.y+3&&a.y+(a.r||8)>p.y-25);
+        if(!behind)return;
+        ctx.save();ctx.strokeStyle="#202b38";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y+2);ctx.lineTo(p.x,p.y-24);ctx.stroke();
+        ctx.strokeStyle="#9ba9b8";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-1,p.y+1);ctx.lineTo(p.x-1,p.y-23);ctx.stroke();
+        const signColor=["#164b42","#254a68","#55416d","#6a5128"][p.variant%4];
+        ctx.fillStyle="#09121c";ctx.fillRect(p.x-10,p.y-25,25,9);ctx.fillStyle=signColor;ctx.fillRect(p.x-9,p.y-24,23,7);
+        ctx.fillStyle="#dce9ef";ctx.fillRect(p.x-6,p.y-22,15,1);ctx.fillStyle="#b8d6dd";ctx.fillRect(p.x-6,p.y-19,10,1);ctx.restore();
       }else if(p.type==="bench"||p.type==="bin"||p.type==="utility"){
         const center=p.x+(p.type==="bench"?8.5:7);
         const behind=actors.some(a=>Math.abs(a.x-center)<(a.r||8)+8&&a.y<p.y+3&&a.y+(a.r||8)>p.y-14);
@@ -1814,6 +1828,15 @@
           ctx.strokeStyle="#8195a7";ctx.lineWidth=1;ctx.strokeRect(p.x+2.5,p.y-10.5,10,10);
           ctx.fillStyle="#e6b94b";ctx.fillRect(p.x+4,p.y-8,7,1);ctx.fillRect(p.x+4,p.y-5,7,1);
         }
+      }else if(p.type==="streetSign"){
+        // Slim reflective street-name blade on a raised post with a cast ground shadow.
+        ctx.fillStyle="#02030877";ctx.beginPath();ctx.ellipse(p.x+2,p.y+3,7,3,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#202b38";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y+2);ctx.lineTo(p.x,p.y-24);ctx.stroke();
+        ctx.strokeStyle="#9ba9b8";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-1,p.y+1);ctx.lineTo(p.x-1,p.y-23);ctx.stroke();
+        const signColor=["#164b42","#254a68","#55416d","#6a5128"][p.variant%4];
+        ctx.fillStyle="#09121c";ctx.fillRect(p.x-10,p.y-25,25,9);ctx.fillStyle=signColor;ctx.fillRect(p.x-9,p.y-24,23,7);
+        ctx.fillStyle="#dce9ef";ctx.fillRect(p.x-6,p.y-22,15,1);ctx.fillStyle="#b8d6dd";ctx.fillRect(p.x-6,p.y-19,10,1);
+        ctx.fillStyle="#f2d995";ctx.fillRect(p.x+12,p.y-22,1,3);
       }else if(p.type==="lamp"){
         // 2.5D streetlamp pool: a soft warm ellipse sits on the pavement beneath
         // each fixed lamp, giving the pole a readable light source and ground contact.
