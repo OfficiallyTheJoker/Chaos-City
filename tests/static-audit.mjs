@@ -301,3 +301,7 @@ assert.match(main,/function drawCityTrain\(\)/,"The active train needs a multi-c
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train rendering must participate in ambient depth sorting");
 assert.match(main,/drawElevatedHighway\(\);\s*drawRailwayStation\(\);/,"Elevated transport infrastructure must be integrated into the city render pass");
 console.log("PASS multi-direction traffic, elevated freeway, rail station and active train");
+
+assert.match(main,/function drawHighwayOverpassDepthPass\(\)/,"overpass needs a foreground underpass depth pass");
+assert.match(main,/drawAmbientDepthSorted\(\);\s*\/\/ Street-level actors pass beneath[\s\S]*?drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach\(v=>drawTrafficCar\(v\)\)/,"street actors must render under the girder while freeway cars render above it");
+assert.doesNotMatch(main,/function drawAmbientDepthSorted\(\)\{[\s\S]*?freewayTraffic\.forEach\(v=>queue\.push/,"freeway traffic must not be mixed into street-level actor depth sorting");
