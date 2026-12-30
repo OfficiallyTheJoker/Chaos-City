@@ -731,6 +731,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange",()=>requestAnimationFrame(resize));
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",resize);
   resize();
 
   function showToast(message) {
