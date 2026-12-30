@@ -163,3 +163,9 @@ assert.match(main,/gap-76/,"Traffic must maintain a prudent following gap");
 assert.match(main,/reason="obstacle"/,"Traffic must yield to occupied road space");
 assert.match(main,/function updateCityTraffic\(dt\)/,"Traffic must use the managed update loop");
 console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
+
+assert.match(main,/Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets/);
+assert.match(main,/type:"bench"/);
+assert.match(main,/type:"bin"/);
+assert.match(main,/type:"utility"/);
+assert.match(main,/Compact curbside props sit within the sidewalk strip and cast grounded shadows/);
