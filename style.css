@@ -706,7 +706,7 @@ html.touch-device .mobile-controls{display:block!important}
   html.touch-device .hud .combat-card{position:absolute;top:72px!important;left:0!important;right:auto!important;max-width:calc(100% - 124px)!important}
   html.touch-device .hud .objective-card{position:absolute;top:142px!important;left:0!important;right:auto!important;width:auto!important;max-width:min(180px,calc(100vw - 140px))!important}
   html.touch-device.objectives-collapsed .hud .objective-card,
-  html.touch-device .hud .objective-card.collapsed{top:0!important;left:0!important;right:auto!important;width:116px!important;max-width:116px!important;min-width:0!important;height:42px!important;max-height:42px!important}
+  html.touch-device .hud .objective-card.collapsed{top:142px!important;left:0!important;right:auto!important;width:116px!important;max-width:116px!important;min-width:0!important;height:42px!important;max-height:42px!important}
   html.touch-device .map-frame{position:absolute!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;width:108px!important;padding:4px!important;transform:none!important;z-index:3!important}
   html.touch-device .map-frame canvas{width:98px!important;height:73.5px!important}
   html.touch-device.objectives-collapsed .map-frame{top:8px!important;right:8px!important;left:auto!important;bottom:auto!important}
@@ -729,7 +729,7 @@ html.touch-device .mobile-controls{display:block!important}
 @media(max-width:700px) and (orientation:landscape){
   html.touch-device .hud .objective-card{top:126px!important;max-height:92px!important;max-width:170px!important}
   html.touch-device.objectives-collapsed .hud .objective-card,
-  html.touch-device .hud .objective-card.collapsed{top:0!important;left:0!important}
+  html.touch-device .hud .objective-card.collapsed{top:126px!important;left:0!important}
   html.touch-device .map-frame{top:8px!important;width:98px!important}
   html.touch-device .map-frame canvas{width:88px!important;height:66px!important}
   html.touch-device .mobile-controls{height:150px!important;bottom:max(6px,env(safe-area-inset-bottom))!important}
