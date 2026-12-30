@@ -538,12 +538,7 @@
     if(targetIndex<0)targetIndex=0;
     pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,facing:vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),walking:true,accessory:i%4===0,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
   }
-  for(let i=0;i<16;i++){
-    const vertical=i%2===0,roadIndex=(i*3)%8,dir=i%3===0?-1:1;
-    // Right-hand traffic: each direction owns its own side of the road.
-    const lane=vertical?(dir>0?-17:17):(dir>0?17:-17);
-    cityTraffic.push({id:i,x:vertical?roadIndex*WORLD.block+lane:((i*149+73)%WORLD.w),y:vertical?((i*113+41)%WORLD.h):roadIndex*WORLD.block+lane,vertical,roadIndex,lane,dir,laneKey:(vertical?"v":"h")+roadIndex+":"+lane+":"+dir,speed:48+(i%4)*13,color:["#7a8797","#9c4253","#326e80","#b18a4b","#51418d"][i%5],style:["sedan","hatch","sport"][i%3],phase:i*.8});
-  }
+  resetCityTraffic();
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
   // Promote the nearest existing building at each district anchor so garage access is guaranteed.
@@ -1174,39 +1169,99 @@
       ctx.fillStyle="#4da6ff";ctx.fillRect(cop.x-17,cop.y-32,34*(cop.health/cop.maxHealth),5);
     }
   }
-  function updateCityTraffic(dt){
-    // Advance cars only along their assigned road axis. Same-lane leaders
-    // enforce a fixed following distance; crossing traffic and parked cars
-    // block a move before the sprites can overlap.
-    const cars=cityTraffic.slice().sort((a,b)=>{
-      const av=a.vertical?a.y:a.x,bv=b.vertical?b.y:b.x;
-      return a.dir>0?bv-av:av-bv;
+  // Reset ambient traffic into evenly spaced, collision-free lanes on every fresh load.
+  // The selected streets deliberately avoid the fixed curbside/mission vehicle spawn rows.
+  function resetCityTraffic(){
+    cityTraffic.splice(0,cityTraffic.length);
+    const palette=["#7a8797","#9c4253","#326e80","#b18a4b","#51418d","#477f91"];
+    const styles=["sedan","hatch","sport","muscle"];
+    let id=0;
+    const addLane=(vertical,roadIndex,dir,positions)=>{
+      const lane=vertical?(dir>0?-17:17):(dir>0?17:-17);
+      positions.forEach((along,n)=>{
+        const x=vertical?roadIndex*WORLD.block+lane:along;
+        const y=vertical?along:roadIndex*WORLD.block+lane;
+        cityTraffic.push({id:id++,x,y,vertical,roadIndex,lane,dir,
+          laneKey:(vertical?"v":"h")+roadIndex+":"+lane+":"+dir,
+          speed:58+(id%4)*6,cruiseSpeed:58+(id%4)*6,currentSpeed:0,
+          color:palette[id%palette.length],style:styles[id%styles.length],phase:id*.73});
+      });
+    };
+    // Three vertical and three horizontal streets, with two vehicles per direction.
+    // Each same-lane pair starts 900 world units apart instead of spawning in a pack.
+    [2,4,6].forEach(road=>{
+      addLane(true,road,1,[120,1020]);
+      addLane(true,road,-1,[780,1680]);
     });
-    const parked=[
+    [1,2,5].forEach(road=>{
+      addLane(false,road,1,[120,1020]);
+      addLane(false,road,-1,[780,1680]);
+    });
+  }
+  function trafficSignalGreen(vertical,ix,iy){
+    // Coordinated 20-second urban signal cycle with an all-red clearance interval.
+    const phase=((cityClock+(ix/WORLD.block)*2.3+(iy/WORLD.block)*3.1)%20+20)%20;
+    return vertical?(phase<8.8):(phase>=10.2&&phase<19);
+  }
+  function updateCityTraffic(dt){
+    const cars=cityTraffic.slice().sort((a,b)=>{
+      if(a.laneKey!==b.laneKey)return a.laneKey.localeCompare(b.laneKey);
+      return (b[a.vertical?"y":"x"]-a[a.vertical?"y":"x"])*a.dir;
+    });
+    const obstacles=[
       ...vehicles.filter(v=>v.health>0),
       ...policeVehicles.filter(v=>v.health>0)
     ];
     cars.forEach(v=>{
       const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w;
-      const pos=v[axis],desired=v.dir*v.speed*dt;
-      let step=desired;
-      for(const other of cityTraffic){
-        if(other===v||other.laneKey!==v.laneKey)continue;
-        const gap=(other[axis]-pos)*v.dir;
-        if(gap>0&&gap<58)step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-48));
+      const pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
+      let step=v.dir*cruise*dt;
+      let reason="cruise";
+      // Reasonable following distance: a car never closes to less than 76 units.
+      for(const lead of cityTraffic){
+        if(lead===v||lead.laneKey!==v.laneKey)continue;
+        const gap=(lead[axis]-pos)*v.dir;
+        if(gap>0&&gap<96){
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));
+          reason="following";
+        }
+      }
+      // Obstructions in the same lane cause a controlled stop, not a pile-up.
+      for(const other of obstacles){
+        const lateral=Math.abs((v.vertical?other.x:other.y)-(v.vertical?v.x:v.y));
+        const gap=((v.vertical?other.y:other.x)-pos)*v.dir;
+        if(lateral<31&&gap>0&&gap<78){
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-48));
+          reason="obstacle";
+        }
+      }
+      // Stop at red signals before entering the intersection; perpendicular traffic
+      // already occupying the junction gets clearance before a green-phase car enters.
+      const nextIntersection=v.dir>0?(Math.floor(pos/WORLD.block)+1)*WORLD.block:(Math.ceil(pos/WORLD.block)-1)*WORLD.block;
+      if(nextIntersection>0&&nextIntersection<limit){
+        const distance=(nextIntersection-pos)*v.dir;
+        if(distance<=68&&!trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y)){
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));
+          reason="red-light";
+        }else if(distance<=68){
+          const occupied=cityTraffic.some(other=>other!==v&&other.vertical!==v.vertical&&Math.hypot(other.x-nextIntersection,other.y-nextIntersection)<31);
+          if(occupied){
+            step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-43));
+            reason="intersection";
+          }
+        }
       }
       const nx=v.x+(v.vertical?0:step),ny=v.y+(v.vertical?step:0);
-      const crossingTraffic=cars.filter(other=>other!==v&&other.vertical!==v.vertical);
-      const blockedByCar=[...parked,...crossingTraffic].some(other=>Math.hypot(nx-other.x,ny-other.y)<48);
-      if(!blockedByCar){
+      if(reason==="cruise"||reason==="following"||reason==="red-light"||reason==="intersection"||reason==="obstacle"){
         v[axis]+=step;
-        const next=v[axis];
-        if(next< -35||next>limit+35){
-          const spawn=next<0?limit+30:-30;
-          const clear=!cityTraffic.some(other=>other!==v&&other.vertical===v.vertical&&other.roadIndex===v.roadIndex&&Math.abs(other[axis]-spawn)<58);
-          if(clear)v[axis]=spawn;
-          else v[axis]=next<0?-34:limit+34;
-        }
+        v.currentSpeed=dt>0?Math.abs(step/dt):0;
+      }
+      // Wrap only when the same lane's entry zone is clear; preserve spacing at the seam.
+      if(v[axis]< -35||v[axis]>limit+35){
+        const spawn=v[axis]<0?limit+30:-30;
+        const clear=!cityTraffic.some(other=>other!==v&&other.laneKey===v.laneKey&&Math.abs(other[axis]-spawn)<100);
+        if(clear){v[axis]=spawn;v.currentSpeed=0;}
+        else v[axis]=v[axis]<0?-34:limit+34;
       }
     });
   }
