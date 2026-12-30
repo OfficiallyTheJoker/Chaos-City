@@ -1409,6 +1409,17 @@
       ctx.fillStyle=spill;ctx.beginPath();
       ctx.moveTo(spillStart,-beamSpread*.42);ctx.lineTo(spillEnd,-beamSpread*1.2);
       ctx.lineTo(spillEnd,beamSpread*1.2);ctx.lineTo(spillStart,beamSpread*.42);ctx.closePath();ctx.fill();
+      // Narrow road glints sit beneath the headlight wash, suggesting polished
+      // asphalt without implying permanent wet-road or weather gameplay.
+      for(const side of [-1,1]){
+        const glintX=spillStart+beamLength*.34;
+        const glintY=side*bodyHalf*.78;
+        const glint=ctx.createLinearGradient(glintX,glintY,spillEnd,glintY+side*beamSpread*.22);
+        glint.addColorStop(0,headColor+"16");glint.addColorStop(.32,headColor+"0b");glint.addColorStop(1,headColor+"00");
+        ctx.fillStyle=glint;ctx.beginPath();
+        ctx.moveTo(glintX,glintY-1.1);ctx.lineTo(spillEnd,glintY+side*beamSpread*.22-1.8);
+        ctx.lineTo(spillEnd,glintY+side*beamSpread*.22+1.8);ctx.lineTo(glintX,glintY+1.1);ctx.closePath();ctx.fill();
+      }
       // Rear lamps glow and cast a short reflected red trail behind the vehicle,
       // never sideways; both the glow and trail rotate with the car body.
       const rearX=-bodyLength*.48;
