@@ -584,3 +584,7 @@ html.objectives-collapsed .map-frame{top:10px!important}
  html.objectives-collapsed .map-frame{top:60px!important;right:10px!important}
 }
 @media(max-width:380px){.hud .objective-card.collapsed{width:104px!important;max-width:104px!important}.objective-card.collapsed .objective-heading:after{font-size:7px}}
+
+.camera-btn{width:auto;min-width:76px;padding:0 9px;font-size:8px;font-weight:900;letter-spacing:.8px;color:#a8ffb5;border-color:#39d35388;white-space:nowrap}
+.camera-btn[aria-pressed="true"]{background:#15301e;color:#d5ffdc;box-shadow:inset 0 0 12px #39d35322,0 0 12px #39d35322}
+@media(max-width:700px){.top-actions{display:flex;align-items:center;gap:6px}.camera-btn{min-width:68px;padding:0 6px;font-size:7px}}
