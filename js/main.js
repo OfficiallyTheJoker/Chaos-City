@@ -3424,6 +3424,17 @@
     ctx.beginPath();ctx.roundRect(-roofLength/2,-half+3,roofLength,half*2-6,4);ctx.fill();ctx.stroke();
     ctx.fillStyle=wrecked?"#292323":"#8edcf0";ctx.globalAlpha=.62;
     ctx.fillRect(-roofLength/2+2,-half+4,roofLength-4,5);ctx.fillRect(-roofLength/2+2,2,roofLength-4,5);ctx.globalAlpha=1;
+    // Front and rear glass, slim pillars and wiper arms clarify the cabin orientation.
+    ctx.fillStyle=wrecked?"#211f21":"#172c3d";ctx.strokeStyle="#a8c7d988";ctx.lineWidth=.8;
+    ctx.beginPath();ctx.roundRect(roofLength/2-3,-half+4,4,half*2-8,1.5);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(-roofLength/2-1,-half+4,4,half*2-8,1.5);ctx.fill();ctx.stroke();
+    if(!wrecked){
+      ctx.strokeStyle="#d9f4ff99";ctx.lineWidth=.8;ctx.beginPath();
+      ctx.moveTo(roofLength/2-2.5,-half+5);ctx.lineTo(roofLength/2-.2,-1);
+      ctx.moveTo(roofLength/2-2.5,half-5);ctx.lineTo(roofLength/2-.2,1);ctx.stroke();
+      ctx.strokeStyle="#a9c7d477";ctx.beginPath();
+      ctx.moveTo(-roofLength/2+1,-half+5);ctx.lineTo(-roofLength/2+3,half-5);ctx.stroke();
+    }
     ctx.strokeStyle="#e7fbff88";ctx.lineWidth=1.2;ctx.beginPath();
     ctx.moveTo(-roofLength*.34,-half+4);ctx.lineTo(-roofLength*.12,-half+4);
     ctx.moveTo(roofLength*.12,half-4);ctx.lineTo(roofLength*.34,half-4);ctx.stroke();
