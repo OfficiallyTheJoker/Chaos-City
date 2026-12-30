@@ -777,9 +777,9 @@ html.touch-device .mobile-controls{display:block!important}
   }
 }
 
-/* Wide-phone landscape HUD: use three non-overlapping horizontal lanes.
-   Districts stay left, threat/objectives use the center lane, minimap stays right.
-   This keeps the objectives entirely clear of the lower-left joystick. */
+/* Wide-phone landscape HUD: objectives and threat share one compact row.
+   Objectives sit to the left of threat; neither panel occupies the center playfield
+   vertically or intrudes into the joystick/minimap lanes. */
 @media(orientation:landscape) and (max-height:600px){
   html.touch-device #viewport{position:relative!important;isolation:isolate!important}
   html.touch-device .hud{
@@ -793,19 +793,11 @@ html.touch-device .mobile-controls{display:block!important}
     width:max-content!important;max-width:calc(50% - 150px)!important;
     min-width:0!important;box-sizing:border-box!important;
   }
-  html.touch-device .hud .combat-card{
-    display:flex!important;position:absolute!important;
-    top:0!important;left:50%!important;right:auto!important;
-    transform:translateX(-50%)!important;
-    width:max-content!important;max-width:min(300px,calc(100vw - 260px))!important;
-    min-width:0!important;box-sizing:border-box!important;
-  }
   html.touch-device .hud .objective-card{
     display:block!important;position:absolute!important;
-    top:42px!important;left:50%!important;right:auto!important;
+    top:0!important;left:45%!important;right:auto!important;
     transform:translateX(-50%)!important;
-    width:min(220px,calc(100vw - 260px))!important;
-    min-width:0!important;max-width:min(220px,calc(100vw - 260px))!important;
+    width:180px!important;min-width:0!important;max-width:180px!important;
     height:62px!important;min-height:0!important;max-height:62px!important;
     box-sizing:border-box!important;overflow:hidden!important;margin:0!important;
   }
@@ -818,10 +810,17 @@ html.touch-device .mobile-controls{display:block!important}
   }
   html.touch-device.objectives-collapsed .hud .objective-card,
   html.touch-device .hud .objective-card.collapsed{
-    top:42px!important;left:50%!important;right:auto!important;
+    top:0!important;left:45%!important;right:auto!important;
     transform:translateX(-50%)!important;
     width:116px!important;max-width:116px!important;min-width:0!important;
     height:42px!important;max-height:42px!important;
+  }
+  html.touch-device .hud .combat-card{
+    display:flex!important;position:absolute!important;
+    top:0!important;left:72%!important;right:auto!important;
+    transform:translateX(-50%)!important;
+    width:max-content!important;max-width:190px!important;
+    min-width:0!important;box-sizing:border-box!important;
   }
   html.touch-device .map-frame{
     position:absolute!important;top:8px!important;right:8px!important;
@@ -829,6 +828,20 @@ html.touch-device .mobile-controls{display:block!important}
     width:102px!important;box-sizing:border-box!important;
   }
   html.touch-device .map-frame canvas{width:92px!important;height:69px!important}
+}
+/* Narrow landscape phones keep the same side-by-side order with tighter cards. */
+@media(orientation:landscape) and (max-height:600px) and (max-width:700px){
+  html.touch-device .hud .location-card{max-width:calc(32% - 18px)!important}
+  html.touch-device .hud .objective-card{
+    left:39%!important;width:148px!important;max-width:148px!important;
+  }
+  html.touch-device.objectives-collapsed .hud .objective-card,
+  html.touch-device .hud .objective-card.collapsed{left:39%!important}
+  html.touch-device .hud .combat-card{
+    left:68%!important;max-width:164px!important;
+  }
+  html.touch-device .map-frame{width:90px!important}
+  html.touch-device .map-frame canvas{width:80px!important;height:60px!important}
 }
 /* Wide-phone landscape: iPhone landscape width can exceed the portrait
    700px breakpoint, so explicitly preserve the vertical action-button stack. */
