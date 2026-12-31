@@ -4404,6 +4404,16 @@ function drawFreewaySupportPlots(){
     const now=performance.now();flagGunBlasts.push({x,y,at:now});if(window.ChaosAudio)window.ChaosAudio.sfx("hit");
     const struckBuilding=buildings.find(b=>window.ChaosGeometry.circleRect(x,y,58,b));
     if(struckBuilding)startCityIncident("fire",clamp(x,struckBuilding.x,struckBuilding.x+struckBuilding.w),clamp(y,struckBuilding.y,struckBuilding.y+struckBuilding.h),{building:struckBuilding});
+    // Nearby bystanders can be hurt by the blast; only accepted EMS calls mark
+    // them injured, so dispatch-capacity limits never leave unassigned patients.
+    const blastVictims=pedestrians.filter(p=>!p.dead&&!p.injured&&!p.roadRageId&&!p.evacuatingUntil&&Math.hypot(p.x-x,p.y-y)<=78)
+      .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).slice(0,2);
+    let blastInjuries=0;
+    blastVictims.forEach(victim=>{
+      const rescue=startCityIncident("medical",victim.x,victim.y,{patient:victim,reason:"FLAG GUN BLAST"});
+      if(rescue){rescue.cause="flag-gun-blast";blastInjuries++;}
+    });
+    if(blastInjuries){reportCrimeAt(x,y,"EXPLOSIVE ASSAULT");worldEventMessage="FLAG GUN BLAST · EMS DISPATCHED";}
     enemies.forEach(e=>{if(e.health>0&&Math.hypot(e.x-x,e.y-y)<=78){damageEnemy(e,28);if(e.health>0){e.state="chase";e.alert=4;}}});
     policeUnits.forEach(c=>{if(c.health>0&&Math.hypot(c.x-x,c.y-y)<=78)damageCop(c,28);});
     policeVehicles.forEach(car=>{if(car.health>0){const d=Math.hypot(car.x-x,car.y-y);if(d<=82)damagePoliceVehicle(car,Math.round(46*(1-d/100)));}});
