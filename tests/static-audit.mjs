@@ -530,11 +530,11 @@ assert.match(html, /rendering\.js\?v=20261231-wet-reflections-7/);
 assert.match(html, /main\.js\?v=20261231-wet-reflections-7/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
-assert.match(rendering, /function drawWetRoadReflections\\(data\\)/, "Wet-road reflections belong in rendering.js");
-assert.match(rendering, /const ripple=\\(cityClock\\*\\.22\\+phase\\*\\.13\\)%1/, "Animated puddle ripples must be preserved");
-assert.match(rendering, /const palette=\\["#55dfff","#b45aff","#f2d995","#ff63c8"\\]/, "Wet-road reflection palette must be preserved");
-assert.match(main, /ChaosRendering\\.drawWetRoadReflections\\(\\{ctx,camera,width,height,WORLD,cityClock,seeded\\}\\)/);
-assert.doesNotMatch(main, /const ripple=\\(cityClock\\*\\.22/, "Wet-road drawing internals must not remain in main.js");
-assert.match(html, /rendering\\.js\\?v=20261231-wet-reflections-7/);
-assert.match(html, /main\\.js\\?v=20261231-wet-reflections-7/);
+assert.ok(rendering.includes("function drawWetRoadReflections(data)"), "Wet-road reflections belong in rendering.js");
+assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Animated puddle ripples must be preserved");
+assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
+assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
+assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
+assert.ok(html.includes("rendering.js?v=20261231-wet-reflections-7"));
+assert.ok(html.includes("main.js?v=20261231-wet-reflections-7"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
