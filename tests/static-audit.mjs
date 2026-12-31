@@ -472,6 +472,12 @@ assert.match(main, /window\.ChaosRuntimeChecks/, "The game loop must connect to 
 assert.match(main, /validateWorld\(\{world:WORLD,buildings,props,vehicles,pedestrians,cityTraffic,freewayTraffic,policeUnits,enemies,attractionZones\}\)/);
 assert.match(main, /runtimeHalted=true/, "A fatal game-loop exception must stop simulation updates");
 assert.match(runtimeChecks, /function validateWorld\(data\)/);
+assert.match(runtimeChecks, /World dimensions do not align to the city block grid/);
+assert.match(runtimeChecks, /Road and sidewalk widths leave no usable city parcel/);
+assert.match(runtimeChecks, /has invalid width or height/);
+assert.match(runtimeChecks, /extends beyond world bounds/);
+assert.match(runtimeChecks, /has invalid dimensions/);
+assert.match(runtimeChecks, /missing its identity or type/);
 assert.match(runtimeChecks, /function sampleFrame\(dt, startedAt, canvas\)/);
 assert.match(runtimeChecks, /isContextLost/);
 assert.match(html, /js\/runtime-checks\.js/, "Runtime checks must load before the game loop");
