@@ -134,7 +134,7 @@
       ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
       // Stronger 2.5D corner read: a dark return seam, narrow lit arris and
       // grounded plinth separate the front and side planes at street level.
-      const cornerAccent=b.district==="downtown"?"#9aabbd":b.district==="industrial"?"#d39b37":b.district==="carnival"?"#e45bb8":"#65b98a";
+      const cornerAccent=b.district==="downtown"?"#9aabbd":b.district==="industrial"?"#d39b37":"#65b98a";
       ctx.save();ctx.lineJoin="round";
       ctx.strokeStyle="#02050bd9";ctx.lineWidth=4;
       ctx.beginPath();ctx.moveTo(b.x+b.w+dx,b.y+dy+2);ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy-1);ctx.stroke();
