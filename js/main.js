@@ -576,66 +576,79 @@
     return {x:WORLD.road/2+12,y:WORLD.road/2+12};
   }
 
-  // Curbside bays sit just beyond the travel lanes, parallel to the road and
-  // clear of junction approaches. Their outer edge uses the existing sidewalk strip.
+  // Legal curbside parking bays are generated only beside real city streets.
+  // Cars sit in the outer parking strip, aligned with the road and outside junction boxes.
   function buildCityParkingSlots(){
-    const slots=[];
-    let id=0;
-    for(let road=1;road<WORLD.w/WORLD.block;road++){
-      for(let segment=0;segment<WORLD.h/WORLD.block;segment++){
-        for(const along of [118,190])for(const side of [-1,1]){
-          slots.push({id:id++,x:road*WORLD.block+side*48,y:segment*WORLD.block+along,angle:Math.PI/2});
+    const slots=[];let id=0;
+    const alongPositions=[118,190];
+    for(let road=1;road<Math.ceil(WORLD.w/WORLD.block);road++){
+      if(trafficLaneCrossesAttraction(true,road))continue;
+      for(let segment=0;segment<Math.ceil(WORLD.h/WORLD.block);segment++){
+        for(const along of alongPositions)for(const side of [-1,1]){
+          slots.push({id:id++,x:road*WORLD.block+side*52,y:segment*WORLD.block+along,angle:Math.PI/2,road,segment,vertical:true});
         }
       }
     }
-    for(let road=1;road<WORLD.h/WORLD.block;road++){
-      for(let segment=0;segment<WORLD.w/WORLD.block;segment++){
-        for(const along of [118,190])for(const side of [-1,1]){
-          slots.push({id:id++,x:segment*WORLD.block+along,y:road*WORLD.block+side*48,angle:0});
+    for(let road=1;road<Math.ceil(WORLD.h/WORLD.block);road++){
+      if(trafficLaneCrossesAttraction(false,road))continue;
+      for(let segment=0;segment<Math.ceil(WORLD.w/WORLD.block);segment++){
+        for(const along of alongPositions)for(const side of [-1,1]){
+          slots.push({id:id++,x:segment*WORLD.block+along,y:road*WORLD.block+side*52,angle:0,road,segment,vertical:false});
         }
       }
     }
     return slots;
   }
   const cityParkingSlots=buildCityParkingSlots();
-  // A stable pseudo-random ordering spreads ambient drivable cars across the
-  // whole city instead of filling the first few curb bays in sequence.
+  // Deterministic spread across the whole map, rather than clustering at the start.
   const cityParkingOrder=cityParkingSlots.slice().sort((a,b)=>{
     const ha=seeded((a.id+1)*7919.37),hb=seeded((b.id+1)*7919.37);
     return ha-hb||a.id-b.id;
   });
-  function isCurbParkingPosition(v){
-    const onTravelLane=Array.from({length:Math.floor(WORLD.w/WORLD.block)-1},(_,i)=>(i+1)*WORLD.block)
-      .some(road=>Math.abs(Math.abs(v.x-road)-17)<27) ||
-      Array.from({length:Math.floor(WORLD.h/WORLD.block)-1},(_,i)=>(i+1)*WORLD.block)
-      .some(road=>Math.abs(Math.abs(v.y-road)-17)<27);
-    return !onTravelLane && !buildings.some(b=>circleRect(v.x,v.y,23,b));
-  }
-  function parkingSlotClear(p,v){
-    if(p.x<30||p.y<30||p.x>WORLD.w-30||p.y>WORLD.h-30)return false;
-    if(buildings.some(b=>circleRect(p.x,p.y,25,b)))return false;
-    // Keep parked cars clear of fixed sidewalk objects and landscaping.
+  function parkingSlotClear(p,v,ambientSet=new Set(),assigned=[]){
+    if(p.x<55||p.y<55||p.x>WORLD.w-55||p.y>WORLD.h-55)return false;
+    // A parked vehicle must remain outside attraction parcels and the freeway deck.
+    if(attractionZones.some(z=>p.x+30>z.x&&p.x-30<z.x+z.w&&p.y+30>z.y&&p.y-30<z.y+z.h))return false;
+    if(p.y>558&&p.y<682&&p.x>205&&p.x<WORLD.w-205)return false;
+    if(buildings.some(b=>circleRect(p.x,p.y,27,b)))return false;
     if(props.some(o=>{
-      if(o.type==="park")return p.x+25>o.x&&p.x-25<o.x+o.w&&p.y+25>o.y&&p.y-25<o.y+o.h;
-      const radius=o.type==="tree"||o.parkTree?24:o.type==="lamp"?22:o.type==="streetSign"?17:18;
-      return Math.hypot(p.x-o.x,p.y-o.y)<25+radius;
+      if(o.type==="park")return p.x+27>o.x&&p.x-27<o.x+o.w&&p.y+27>o.y&&p.y-27<o.y+o.h;
+      const radius=o.type==="tree"||o.parkTree?25:o.type==="lamp"?23:o.type==="streetSign"?18:19;
+      return Math.hypot(p.x-o.x,p.y-o.y)<27+radius;
     }))return false;
-    if(vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-p.x,o.y-p.y)<58))return false;
-    if(cityTraffic.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<52))return false;
-    if(policeVehicles.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<52))return false;
+    if(freewayRampPaths.some(r=>rampDistance(p.x,p.y,r).distance<52))return false;
+    // Only already seated cars and non-ambient vehicles reserve space. Old ambient
+    // positions are ignored during the rebuild so they cannot block their own relocation.
+    if(assigned.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<64))return false;
+    if(vehicles.some(o=>o!==v&&!ambientSet.has(o)&&o.health>0&&Math.hypot(o.x-p.x,o.y-p.y)<62))return false;
+    if(cityTraffic.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<54))return false;
+    if(policeVehicles.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<54))return false;
     return true;
   }
   function assignCityParking(){
-    const assigned=[];
-    // Re-seat ambient cars on startup, including old saved positions, so an
-    // earlier clustered layout cannot survive through the save file.
-    vehicles.filter(v=>!v.owned&&!v.parkedAtHome&&v.health>0).forEach(v=>{
-      const slot=cityParkingOrder.find(p=>
-        !assigned.includes(p.id)&&parkingSlotClear(p,v)
-      );
-      if(!slot)return;
-      v.x=slot.x;v.y=slot.y;v.angle=slot.angle;v.speed=0;v.occupied=false;
-      v.parkingSlot=slot.id;v._loadedPosition=true;assigned.push(slot.id);
+    const ambient=vehicles.filter(v=>!v.owned&&!v.parkedAtHome&&v.health>0&&!v.occupied);
+    const ambientSet=new Set(ambient),assigned=[];
+    // Clear legacy slot claims first, then deterministically redistribute every
+    // drivable ambient car. No vehicle is left behind at an invalid saved position.
+    ambient.forEach(v=>{delete v.parkingSlot;});
+    ambient.forEach(v=>{
+      const slot=cityParkingOrder.find(p=>parkingSlotClear(p,v,ambientSet,assigned));
+      if(!slot){
+        // A generous fallback scan covers every street segment if props or traffic
+        // temporarily occupy the preferred curb bays.
+        for(let road=1;road<Math.ceil(WORLD.w/WORLD.block)&&!v.parkingSlot;road++){
+          if(trafficLaneCrossesAttraction(true,road))continue;
+          for(let segment=0;segment<Math.ceil(WORLD.h/WORLD.block)&&!v.parkingSlot;segment++){
+            for(const side of [-1,1]){
+              const candidate={x:road*WORLD.block+side*52,y:segment*WORLD.block+150,angle:Math.PI/2};
+              if(parkingSlotClear(candidate,v,ambientSet,assigned)){Object.assign(v,candidate);v.parkingSlot="fallback-v-"+road+"-"+segment+"-"+side;assigned.push({x:v.x,y:v.y});break;}
+            }
+          }
+        }
+      }else{
+        v.x=slot.x;v.y=slot.y;v.angle=slot.angle;v.parkingSlot=slot.id;assigned.push({x:v.x,y:v.y});
+      }
+      if(v.parkingSlot){v.speed=0;v.occupied=false;v.onFreeway=false;v.onRamp=false;v._loadedPosition=true;}
     });
   }
   // Grid-based A*: every waypoint is walkable and diagonal steps cannot cut corners.
