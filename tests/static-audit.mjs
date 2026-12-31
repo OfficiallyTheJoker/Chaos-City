@@ -638,7 +638,7 @@ assert.match(main,/missionGuards\.some\(guard=>guard\.health>0\)/,"Security must
 assert.match(rendering,/if\(missionCarrier&&missionCarrier\.health>0\)/,"The minimap must mark the moving carrier");
 assert.match(rendering,/if\(contractCarrierDrop\)/,"The minimap must mark the recovered package");
 assert.match(rendering,/if\(activeNaturalDisaster\)[\s\S]*?mctx\.ellipse\(activeNaturalDisaster\.x\*sx,activeNaturalDisaster\.y\*sy,radius\*sx,radius\*sy/,"The minimap must show the active disaster exclusion perimeter");
-assert.match(main,/missionCarrier,contractCarrierDrop,missionGuards, activeNaturalDisaster/,"The minimap must receive the live disaster state");
+assert.match(main,/function drawMiniMap\(\)[\s\S]*?ChaosRendering\.drawMiniMap\(\{[\s\S]*?activeNaturalDisaster/,"The minimap must receive the live disaster state");
 assert.match(main,/cause==="lightning"&&cityClock>=\(call\.spreadAt\|\|Infinity\)/,"Storm lightning fires must be able to spread before fire crews contain them");
 assert.match(main,/!disaster\.aftershockDone&&cityClock>=disaster\.startedAt\+6/,"Earthquakes must trigger a secondary aftershock response");
 
