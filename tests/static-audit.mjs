@@ -401,8 +401,8 @@ assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Surface traffic
 assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Surface traffic must be distributed through the expanded southern street grid");
 assert.match(main,/rampId:entry\.id,rampProgress/,"Ambient freeway traffic must initialize on connected entrance ramps");
 assert.match(roadTraffic,/car\.rampProgress=clamp\(\(car\.rampProgress\|\|0\)\+Math\.max\(0,car\.speed\|\|0\)\*dt\/segment\.length,0,1\)/,"Ambient traffic must follow ramp arc length instead of moving along a straight line");
-assert.match(main,/ramp\.role==="on"/,"Ambient traffic must merge from entrance ramps onto the freeway deck");
-assert.match(main,/if\(ramp\.role==="on"\)/,"Ambient traffic must distinguish entrance ramps from exit ramps");
+assert.match(roadTraffic,/ramp\.role==="on"/,"Ambient traffic must merge from entrance ramps onto the freeway deck");
+assert.match(roadTraffic,/if\(ramp\.role==="on"\)/,"Ambient traffic must distinguish entrance ramps from exit ramps");
 assert.match(roadTraffic,/car\.hidden=true;car\.respawnTimer=2\.2/,"Traffic must leave the visible world at street level before new entrance traffic appears");
 assert.match(main,/exitEnabled:true/,"Ramp-fed traffic must remain eligible for the matching freeway exit");
 assert.match(roadTraffic,/car\.exitEnabled&&/,"Only traffic in the ramp-connected inner lane may take the exit");
