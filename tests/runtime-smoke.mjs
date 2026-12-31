@@ -60,6 +60,35 @@ try {
   assert.ok(Math.abs(roadProbe.projectionLateral-12)<5,"Road projection lateral offset was "+roadProbe.projectionLateral+" (expected approximately 12)");
   assert.equal(roadProbe.containsCenter,true,"Road surface containment rejected its centerline");
   assert.equal(roadProbe.containsOutside,false,"Road surface containment accepted a point outside the carriageway");
+  const cityRoadProbe = await page.evaluate(() => {
+    const city=window.ChaosCityRoads,segment=id=>city.segments[id];
+    const sample=(id,t)=>segment(id).sample(t);
+    return {
+      count:city.ramps.length,
+      eastOnStart:sample("eastbound-on",0),
+      eastOnEnd:sample("eastbound-on",1),
+      eastOffStart:sample("eastbound-off",0),
+      eastOffEnd:sample("eastbound-off",1),
+      westOnStart:sample("westbound-on",0),
+      westOnEnd:sample("westbound-on",1),
+      westOffStart:sample("westbound-off",0),
+      westOffEnd:sample("westbound-off",1),
+      elevations:["eastbound-on","westbound-on","eastbound-off","westbound-off"].map(id=>[segment(id).z0,segment(id).z1]),
+      lengths:["eastbound-on","westbound-on","eastbound-off","westbound-off"].map(id=>segment(id).length)
+    };
+  });
+  assert.equal(cityRoadProbe.count,4,"The live interchange must contain four independent ramp paths");
+  assert.ok(Math.abs(cityRoadProbe.eastOnStart.x-1217)<1&&Math.abs(cityRoadProbe.eastOnStart.y-1500)<1,"Eastbound entrance must meet its surface-road lane");
+  assert.ok(cityRoadProbe.eastOnStart.dy<-.98&&cityRoadProbe.eastOnEnd.dx>.98,"Eastbound entrance must turn smoothly north-to-east");
+  assert.ok(Math.abs(cityRoadProbe.eastOffStart.y-610)<1&&cityRoadProbe.eastOffStart.dx>.98,"Eastbound exit must leave the eastbound deck tangentially");
+  assert.ok(Math.abs(cityRoadProbe.eastOffEnd.x-1217)<1&&cityRoadProbe.eastOffEnd.dy<-.98,"Eastbound exit must rejoin the northbound surface lane");
+  assert.ok(Math.abs(cityRoadProbe.westOnStart.x-1817)<1&&cityRoadProbe.westOnStart.dy<-.98,"Westbound entrance must meet its independent surface lane");
+  assert.ok(cityRoadProbe.westOnEnd.dx<-.98&&Math.abs(cityRoadProbe.westOnEnd.y-630)<1,"Westbound entrance must merge westbound");
+  assert.ok(cityRoadProbe.westOffStart.dx<-.98&&Math.abs(cityRoadProbe.westOffStart.y-630)<1,"Westbound exit must leave the westbound deck tangentially");
+  assert.ok(Math.abs(cityRoadProbe.westOffEnd.x-1817)<1&&cityRoadProbe.westOffEnd.dy<-.98,"Westbound exit must rejoin the northbound surface lane");
+  assert.deepEqual(cityRoadProbe.elevations,[[0,24],[0,24],[24,0],[24,0]],"Entrance ramps must climb and exit ramps must descend");
+  assert.ok(cityRoadProbe.lengths.every(length=>length>250),"All four production ramps must have a gradual, usable length");
+
   
   const trafficProbe = await page.evaluate(() => {
     const api=window.ChaosRoadTraffic,network=window.ChaosRoadNetwork;

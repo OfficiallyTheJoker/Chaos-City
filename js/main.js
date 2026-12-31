@@ -465,6 +465,11 @@
     id:r.id,p0:{x:r.x1,y:r.y1},p1:{x:r.c1x,y:r.c1y},p2:{x:r.c2x,y:r.c2y},p3:{x:r.x2,y:r.y2},
     width:68,lanes:1,z0:r.role==="on"?0:24,z1:r.role==="on"?24:0,samples:192
   })]));
+  // Read-only production geometry surface for regression diagnostics.
+  window.ChaosCityRoads=Object.freeze({
+    ramps:Object.freeze(freewayRampPaths.map(r=>Object.freeze({...r}))),
+    segments:Object.freeze(Object.fromEntries(freewayRoadSegments))
+  });
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
   attractionZones.forEach(zone=>{
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],zone,12))buildings.splice(i,1);
