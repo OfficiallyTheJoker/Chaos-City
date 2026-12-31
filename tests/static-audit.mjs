@@ -387,6 +387,7 @@ assert.match(main,/w:2100,h:1800,control:72/,"Territory boundaries must scale wi
 assert.match(main,/const gangReputation=\{velvet:-5,serpents:-5,dust:-5\}/,"Each gang must start with independent reputation");
 assert.match(main,/gangReputation\[f\.id\]=clamp\(gangReputation\[f\.id\]-Math\.abs\(amount\)\*\.42/,"Helping one gang must cost standing with its rivals");
 assert.match(main,/function startGangSkirmish\(\)/,"Gangs must independently start territorial skirmishes");
+assert.match(main,/dispatchPoliceToIncident\(\(a\.x\+b\.x\)\/2,\(a\.y\+b\.y\)\/2,"GANG VIOLENCE"\)/,"Police must independently respond to gang skirmishes without raising player wanted level");
 assert.match(main,/e\.state==="gangCombat"/,"Gang members must have an independent combat state");
 assert.match(main,/gangStanding<=-35\|\|cityClock<\(e\.provokedUntil\|\|0\)/,"Gangs must attack the player only when hostile or provoked");
 assert.match(main,/gangReputation:\{\.\.\.gangReputation\}/,"Gang reputation must persist in the save game");
