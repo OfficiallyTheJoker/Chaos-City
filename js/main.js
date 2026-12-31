@@ -3587,16 +3587,8 @@ function drawFreewaySupportPlots(){
     if(v.hidden)return;
     if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height/CAMERA_PITCH+70)return;
     const angle=Number.isFinite(v.angle)?v.angle:(v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI));
-    const elevation=clamp(Number(v.elevation)||0,0,24);
-    // The tire shadow stays at street level; the vehicle body follows the ramp's
-    // sampled height so ambient traffic and the player share one road plane.
-    if(elevation>1){
-      ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);
-      const groundShadow=ctx.createRadialGradient(1,5,3,1,5,33);
-      groundShadow.addColorStop(0,"#020308b8");groundShadow.addColorStop(.62,"#02030870");groundShadow.addColorStop(1,"#02030800");
-      ctx.fillStyle=groundShadow;ctx.beginPath();ctx.ellipse(1,5,32,19,0,0,Math.PI*2);ctx.fill();ctx.restore();
-    }
-    ctx.save();ctx.translate(v.x,v.y-elevation);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(angle));
+    // Ramp XY coordinates are already projected; preserve tire contact with the road.
+    ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(angle));
     const shadow=ctx.createRadialGradient(1,5,3,1,5,33);
     shadow.addColorStop(0,"#020308d8");shadow.addColorStop(.62,"#02030899");shadow.addColorStop(1,"#02030800");
     ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(1,5,32,19,0,0,Math.PI*2);ctx.fill();
@@ -4288,16 +4280,9 @@ function drawFreewaySupportPlots(){
     const length=46; // Shared chassis footprint: every civilian car uses the same world scale.
     const half=12;
     const roofLength=19;
-    const roadElevation=clamp(vehicleRoadElevation(v),0,24);
-    // Keep the contact shadow anchored to the ground while lifting the chassis
-    // into the elevated road plane. The car's own underside shadow then follows it.
-    if(roadElevation>1){
-      ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);
-      const groundShadow=ctx.createRadialGradient(0,5,3,0,5,length*.78);
-      groundShadow.addColorStop(0,"#020308b8");groundShadow.addColorStop(.58,"#02030870");groundShadow.addColorStop(1,"#02030800");
-      ctx.fillStyle=groundShadow;ctx.beginPath();ctx.ellipse(0,5,length*.72,half*1.5,0,0,Math.PI*2);ctx.fill();ctx.restore();
-    }
-    ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y-roadElevation);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(v.angle));
+    // Ramp XY coordinates already describe the projected climb to the deck.
+    // Keep the chassis on that surface; elevation controls road logic and render layer.
+    ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(v.angle));
     if(!wrecked){
       const beam=ctx.createLinearGradient(length*.35,0,length*2.1,0);
       beam.addColorStop(0,"#ffe6a422");beam.addColorStop(1,"#ffe6a400");
