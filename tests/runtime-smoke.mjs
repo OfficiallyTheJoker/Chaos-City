@@ -44,7 +44,14 @@ try {
       worldChecked: checks?.worldChecked || false,
       issues: checks?.issues || [],
       sampledPixel: sample ? Array.from(sample) : null,
-      diagnosticsVisible: !!document.getElementById("chaos-runtime-diagnostics")
+      diagnosticsVisible: !!document.getElementById("chaos-runtime-diagnostics"),
+      guardProbe: window.ChaosRuntimeChecks.validateWorld({
+        world: { w: 100, h: 100, block: 30, road: 40, sidewalk: 40 },
+        buildings: [{ id: "bad-building", x: 90, y: 90, w: 20, h: 20 }],
+        props: [{ x: 1, y: 1, w: -1, h: 2 }],
+        vehicles: [], pedestrians: [], cityTraffic: [], freewayTraffic: [],
+        policeUnits: [], enemies: [], attractionZones: [{ x: 0, y: 0, w: 20, h: 20 }]
+      })
     };
   });
 
@@ -52,6 +59,9 @@ try {
   assert.ok(result.canvasWidth > 0 && result.canvasHeight > 0, "Game canvas has no drawable size");
   assert.ok(result.frameSamples >= 30, "Game loop did not continue rendering for the smoke-test window");
   assert.equal(result.diagnosticsVisible, true, "Debug diagnostics panel did not render");
+  assert.ok(result.guardProbe.some(issue => issue.includes("city block grid")), "Runtime guard missed invalid block-grid geometry");
+  assert.ok(result.guardProbe.some(issue => issue.includes("extends beyond world bounds")), "Runtime guard missed out-of-bounds building geometry");
+  assert.ok(result.guardProbe.some(issue => issue.includes("invalid dimensions")), "Runtime guard missed invalid prop dimensions");
   assert.ok(result.sampledPixel && result.sampledPixel[3] > 0, "Canvas did not paint a frame");
   assert.deepEqual(result.issues.filter(issue => issue.severity === "error" || issue.severity === "fatal"), [],
     "World integrity or runtime diagnostics reported an error");
