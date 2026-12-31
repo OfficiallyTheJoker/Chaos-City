@@ -107,7 +107,23 @@ try {
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
       cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
     }));
-    return { treeBehind, treeInFront, buildingBehind, buildingInFront };
+    const treeVehicleBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
+      ctx, activeVehicle: { x: 50, y: 30 }, player: { x: 0, y: 0 }, enemies: [],
+      policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
+      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+    }));
+    const treePedestrianBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
+      ctx, activeVehicle: null, player: { x: 0, y: 0 }, enemies: [], policeUnits: [],
+      policeVehicles: [], vehicles: [], pedestrians: [{ x: 50, y: 30 }], CIVILIAN_RADIUS: 7,
+      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+    }));
+    const treeTrafficBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
+      ctx, activeVehicle: null, player: { x: 0, y: 0 }, enemies: [], policeUnits: [],
+      policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
+      cityTraffic: [{ x: 50, y: 30 }], props: [{ type: "tree", x: 50, y: 35 }]
+    }));
+    return { treeBehind, treeInFront, treeVehicleBehind, treePedestrianBehind,
+      treeTrafficBehind, buildingBehind, buildingInFront };
   });
   assert.notDeepEqual(depthProbe.buildingBehind.after, depthProbe.buildingBehind.before,
     "Building front face must visually cover an actor behind its ground plane");
@@ -117,7 +133,15 @@ try {
     "Foreground tree must visually cover an actor behind its ground anchor");
   assert.deepEqual(depthProbe.treeInFront.after, depthProbe.treeInFront.before,
     "Foreground tree must not cover an actor standing in front of its ground anchor");
-  console.log("PASS foreground tree and building occlusion respect actor depth");
+  for (const [name, probe] of Object.entries({
+    vehicle: depthProbe.treeVehicleBehind,
+    pedestrian: depthProbe.treePedestrianBehind,
+    ambientTraffic: depthProbe.treeTrafficBehind
+  })) {
+    assert.notDeepEqual(probe.after, probe.before,
+      `Foreground tree must cover a ${name} behind its ground anchor`);
+  }
+  console.log("PASS foreground tree and building occlusion respect player, vehicle, pedestrian and traffic depth");
 
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
