@@ -2128,7 +2128,8 @@
         }
         p.emergencyYieldUntil=0;p.emergencyYieldTarget=null;
       }
-      // Civilians flee nearby gang violence, road-rage brawls and fresh explosions.
+      // Civilians flee nearby gang violence, road-rage brawls, fresh explosions
+      // and the active danger zone around a storm or earthquake.
       if(p.violencePanicUntil){
         if(cityClock<p.violencePanicUntil&&p.violencePanicTarget){
           const dx=p.violencePanicTarget.x-p.x,dy=p.violencePanicTarget.y-p.y,d=Math.hypot(dx,dy);
@@ -2145,6 +2146,11 @@
       }
       if(!p.roadRageId&&cityClock>=(p.violencePanicCooldownUntil||0)){
         let threat=null,threatDistance=158;
+        if(activeNaturalDisaster){
+          const disasterDistance=Math.hypot(p.x-activeNaturalDisaster.x,p.y-activeNaturalDisaster.y);
+          const dangerRadius=activeNaturalDisaster.type==="earthquake"?220:185;
+          if(disasterDistance<dangerRadius){threat=activeNaturalDisaster;threatDistance=disasterDistance;}
+        }
         enemies.forEach(e=>{
           if(e.health<=0||e.state!=="gangCombat")return;
           const d=Math.hypot(p.x-e.x,p.y-e.y);
