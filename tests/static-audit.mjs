@@ -417,6 +417,14 @@ assert.match(main,/!e\.playerSupportRewarded/,"A rival elimination reputation re
 assert.match(main,/gangReputation\[f\.id\]=clamp\(gangReputation\[f\.id\]-Math\.abs\(amount\)\*\.42/,"Helping one gang must cost standing with its rivals");
 assert.match(main,/function startGangSkirmish\(\)/,"Gangs must independently start territorial skirmishes");
 assert.match(main,/dispatchPoliceToIncident\(\(a\.x\+b\.x\)\/2,\(a\.y\+b\.y\)\/2,"GANG VIOLENCE"\)/,"Police must independently respond to gang skirmishes without raising player wanted level");
+
+assert.match(main,/function breakUpGangFightAt\(call\)/,"Police must actively intervene in gang clashes");
+assert.match(main,/call\.reason!==\"GANG VIOLENCE\"\|\|call\.gangIntervention/,"Gang intervention must be limited to gang-violence calls and run once");
+assert.match(main,/member\.state=\"policeFlee\";member\.gangTargetId=null/,"Gang combatants must disengage when police arrive");
+assert.match(main,/member\.policeFleeUntil=cityClock\+6\.5/,"Dispersed gang members must flee temporarily");
+assert.match(main,/if\(e\.policeFleeUntil\)[\s\S]*?followEnemyNavigation\(e,dt,\(e\.chaseSpeed\|\|96\)\*1\.35\)/,"Gang members must actually navigate away from police intervention");
+assert.match(main,/breakUpGangFightAt\(call\)/,"Both foot officers and cruisers must trigger gang intervention at the scene");
+
 assert.match(main,/startCityIncident\("medical",rival\.x,rival\.y,\{patient:rival,gangCasualty:true\}\)/,"Gang casualties must trigger EMS independently of the player");
 assert.match(main,/if\(incident\.gangCasualty\)\{incident\.patient\.health=Math\.max\(1,Math\.round\(incident\.patient\.maxHealth\*\.35\)\)/,"EMS must stabilize and return surviving gang casualties to the world");
 assert.match(main,/e\.state==="gangCombat"/,"Gang members must have an independent combat state");
