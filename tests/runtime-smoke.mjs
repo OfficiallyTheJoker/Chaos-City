@@ -51,7 +51,8 @@ try {
     angle: window.ChaosRendering.projectCameraAngle(Math.PI / 4),
     minimapRendererReady: typeof window.ChaosRendering.drawMiniMap === "function",
     screenGradeRendererReady: typeof window.ChaosRendering.drawCinematicScreenGrade === "function",
-    atmosphericLightingReady: typeof window.ChaosRendering.drawAtmosphericLighting === "function"
+    atmosphericLightingReady: typeof window.ChaosRendering.drawAtmosphericLighting === "function",
+    buildingOcclusionReady: typeof window.ChaosRendering.drawBuildingOcclusion === "function"
   }));
   assert.ok(projectionProbe.pitch > 0.92 && projectionProbe.pitch < 0.94, "Camera pitch should match the 22-degree projection");
   assert.ok(projectionProbe.offset > 20 && projectionProbe.offset < 23, "Camera vertical offset should match viewport height");
@@ -59,6 +60,7 @@ try {
   assert.equal(projectionProbe.minimapRendererReady, true, "Shared minimap renderer did not initialize");
   assert.equal(projectionProbe.screenGradeRendererReady, true, "Shared screen-grade renderer did not initialize");
   assert.equal(projectionProbe.atmosphericLightingReady, true, "Shared atmospheric lighting renderer did not initialize");
+  assert.equal(projectionProbe.buildingOcclusionReady, true, "Shared building occlusion renderer did not initialize");
 
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
