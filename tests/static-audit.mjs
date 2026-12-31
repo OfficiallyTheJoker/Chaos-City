@@ -489,7 +489,7 @@ const mainScriptIndex = html.indexOf('src="js/main.js?');
 assert.ok(geometryScriptIndex >= 0 && mainScriptIndex > geometryScriptIndex,
   "Shared geometry must load before main.js");
 assert.match(html, /geometry-cache-fix-2/, "Geometry script cache key must be refreshed");
-assert.match(html, /render-projection-2/, "Main script cache key must be refreshed");
+assert.match(html, /minimap-renderer-3/, "Main script cache key must be refreshed");
 assert.match(html, /ChaosGeometry\.circleRect/, "HTML must verify shared geometry initialization before main.js");
 
 assert.match(rendering, /const CAMERA_PITCH/);
@@ -499,6 +499,12 @@ assert.match(main, /ChaosRendering\.CAMERA_PITCH/);
 assert.match(main, /ChaosRendering\.cameraOffsetY\(height\)/);
 assert.match(main, /ChaosRendering\.projectCameraAngle/);
 assert.doesNotMatch(main, /const CAMERA_TILT/);
-assert.match(html, /rendering\.js\?v=20261231-camera-projection-2/);
-assert.match(html, /main\.js\?v=20261231-render-projection-2/);
+assert.match(html, /rendering\.js\?v=20261231-minimap-renderer-3/);
+assert.match(html, /main\.js\?v=20261231-minimap-renderer-3/);
 console.log("PASS shared camera projection and render module integration");
+
+assert.match(rendering, /function drawMiniMap\(data\)/, "Minimap drawing belongs in the rendering module");
+assert.match(rendering, /window\.ChaosRendering = Object\.freeze\([\s\S]*drawMiniMap/);
+assert.match(main, /window\.ChaosRendering\.drawMiniMap\(\{/);
+assert.doesNotMatch(main, /const sx=w\/WORLD\.w,sy=h\/WORLD\.h/, "Minimap drawing internals must not remain in main.js");
+console.log("PASS extracted minimap rendering and explicit render-state contract");
