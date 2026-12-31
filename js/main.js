@@ -2226,109 +2226,17 @@
     ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;ctx.fillRect(0,y-22,WORLD.w,2);ctx.fillRect(0,y+20,WORLD.w,2);ctx.globalAlpha=1;
   }
   function drawRailCrossingSignals(){
-    const y=1500,flash=Math.sin(cityClock*9)>0;
-    for(let road=1;road<WORLD.w/WORLD.block;road++){
-      const x=road*WORLD.block,active=railCrossingActive(x);
-      [-1,1].forEach(side=>{
-        const stopY=y+side*62;
-        // Heavy signal mast and striped crossing arm sit outside the travel lane.
-        const postX=x-WORLD.road/2-8;
-        ctx.save();ctx.translate(postX,stopY);
-        ctx.fillStyle="#080d14";ctx.fillRect(-5,-5,10,10);
-        ctx.fillStyle="#667482";ctx.fillRect(-3,-5,6,8);
-        ctx.fillStyle="#aab6c2";ctx.fillRect(-1,-5,2,8);
-        ctx.translate(0,-5);ctx.rotate(active?0:-Math.PI/2.7);
-        ctx.fillStyle="#111923";ctx.fillRect(0,-3, WORLD.road+8,6);
-        for(let stripe=7;stripe<WORLD.road+8;stripe+=18){
-          ctx.fillStyle="#f0d27a";ctx.fillRect(stripe,-3,8,6);
-        }
-        ctx.fillStyle="#dce5ed";ctx.fillRect(0,-1,WORLD.road+8,1);
-        ctx.restore();
-        // Twin red warning lamps, crossbuck and a small green clear indication.
-        ctx.save();ctx.translate(x+WORLD.road/2+8,stopY);
-        ctx.fillStyle="#111923";ctx.fillRect(-5,-19,10,38);
-        ctx.fillStyle="#e6b94b";ctx.fillRect(-3,-17,6,34);
-        ctx.fillStyle="#f04444";ctx.shadowColor="#f04444";ctx.shadowBlur=active&&flash?14:0;
-        ctx.beginPath();ctx.arc(0,-11,4,0,Math.PI*2);ctx.fill();
-        ctx.beginPath();ctx.arc(0,1,4,0,Math.PI*2);ctx.fill();
-        ctx.shadowBlur=0;ctx.fillStyle=active?"#29313b":"#39d353";
-        ctx.beginPath();ctx.arc(0,13,3,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="#f3f5f7";ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(-10,-24);ctx.lineTo(10,-14);ctx.moveTo(-10,-14);ctx.lineTo(10,-24);ctx.stroke();
-        ctx.restore();
-      });
-      if(active){
-        ctx.save();ctx.fillStyle="#f04444";ctx.shadowColor="#f04444";ctx.shadowBlur=12;
-        ctx.font="900 8px Inter";ctx.textAlign="center";
-        ctx.fillText("TRAIN",x, y-79);ctx.restore();
-      }
-    }
+    window.ChaosRendering.drawRailCrossingSignals({ctx,WORLD,cityClock,railCrossingActive});
   }
-  function drawCityTrain(){
-    const t=cityTrain;
-    if(t.x<-300||t.x>WORLD.w+300||t.y<camera.y-110||t.y>camera.y+height/CAMERA_PITCH+110)return;
-    ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.direction,1);ctx.scale(1,1/CAMERA_PITCH);
-    const cars=[{x:0,engine:true},{x:-84,engine:false},{x:-168,engine:false}];
-    // Couplers and hoses visibly connect the three rolling-stock sections.
-    ctx.strokeStyle="#111923";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-40,2);ctx.lineTo(-44,2);ctx.moveTo(-124,2);ctx.lineTo(-128,2);ctx.stroke();
-    cars.forEach((car,index)=>{
-      const x=car.x;
-      ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(x,19,47,13,0,0,Math.PI*2);ctx.fill();
-      // Bogies, axles and steel wheel faces.
-      [-25,25].forEach(wx=>{
-        ctx.fillStyle="#080d14";ctx.fillRect(x+wx-10,12,20,10);
-        [-6,6].forEach(ox=>{
-          ctx.fillStyle="#090d13";ctx.beginPath();ctx.arc(x+wx+ox,19,6.2,0,Math.PI*2);ctx.fill();
-          ctx.strokeStyle="#9aa8b7";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x+wx+ox,19,3.7,0,Math.PI*2);ctx.stroke();
-          ctx.fillStyle="#b9c5d0";ctx.beginPath();ctx.arc(x+wx+ox,19,1.3,0,Math.PI*2);ctx.fill();
-        });
-      });
-      const body=ctx.createLinearGradient(0,-17,0,15);
-      body.addColorStop(0,car.engine?"#e1e9ef":"#aebdca");
-      body.addColorStop(.18,car.engine?"#aebdca":"#71869a");
-      body.addColorStop(.72,car.engine?"#344b61":"#35495d");
-      body.addColorStop(1,"#111e2b");
-      ctx.fillStyle=body;ctx.strokeStyle="#d6e2ec";ctx.lineWidth=1.4;
-      ctx.beginPath();ctx.roundRect(x-39,-16,78,32,car.engine?9:5);ctx.fill();ctx.stroke();
-      // Continuous dark window band with separate illuminated passenger windows.
-      ctx.fillStyle="#071725";ctx.fillRect(x-29,-12,53,11);
-      for(let w=0;w<5;w++){
-        const wx=x-26+w*10.2;
-        ctx.fillStyle=index===1?"#78d9f0":"#8fe6ff";
-        ctx.globalAlpha=.72+.12*Math.sin(cityClock*1.5+w+index);ctx.fillRect(wx,-10,7.5,7);
-        ctx.fillStyle="#e8fbff88";ctx.fillRect(wx,-10,7.5,1);
-      }
-      ctx.globalAlpha=1;
-      ctx.fillStyle=car.engine?"#263b50":"#25394b";ctx.fillRect(x-8,-15,3,29);
-      // Lower safety stripe and door seams.
-      ctx.fillStyle=car.engine?"#e6b94b":"#39a7c8";ctx.fillRect(x-36,8,70,3);
-      [-9,11].forEach(dx=>{ctx.strokeStyle="#d5e0e955";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+dx,-12);ctx.lineTo(x+dx,7);ctx.stroke();});
-      if(car.engine){
-        // Raised cab, sloped nose, windshield and twin forward lamps.
-        ctx.fillStyle="#1a2b3c";ctx.beginPath();ctx.moveTo(x+13,-15);ctx.lineTo(x+35,-10);ctx.lineTo(x+39,0);ctx.lineTo(x+34,13);ctx.lineTo(x+13,15);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#10283a";ctx.beginPath();ctx.moveTo(x+21,-11);ctx.lineTo(x+33,-8);ctx.lineTo(x+35,-1);ctx.lineTo(x+21,-1);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#f6d995";ctx.shadowColor="#ffe5a1";ctx.shadowBlur=13;
-        [-8,8].forEach(ly=>{ctx.beginPath();ctx.arc(x+36,ly,3.1,0,Math.PI*2);ctx.fill();});
-        ctx.shadowBlur=0;
-        ctx.fillStyle="#f04444";ctx.fillRect(x-39,-8,2.5,5);ctx.fillRect(x-39,4,2.5,5);
-        ctx.fillStyle="#111a26";ctx.fillRect(x-4,-18,11,4);ctx.fillStyle="#aebbc8";ctx.fillRect(x-1,-21,5,4);
-      }else{
-        ctx.fillStyle="#0a111a";ctx.fillRect(x-3,-17,6,3);
-        ctx.fillStyle="#dbe8f1";ctx.fillRect(x-2,-19,4,2);
-      }
-      ctx.fillStyle="#e4edf5";ctx.font="900 5px Inter";ctx.textAlign="center";
-      ctx.fillText(car.engine?"CC EXPRESS":"CHAOS CITY",x-7,6);
-    });
-    ctx.restore();
+
+function drawCityTrain(){
+    window.ChaosRendering.drawCityTrain({ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH});
   }
-  function drawFreewaySupportPlots(){
-    freewayPierPlots.forEach(p=>{
-      if(p.x+p.w<camera.x-80||p.y+p.h<camera.y-80||p.x>camera.x+width+80||p.y>camera.y+height/CAMERA_PITCH+80)return;
-      ctx.fillStyle="#101a20";ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle="#273a3b";ctx.fillRect(p.x+4,p.y+4,p.w-8,p.h-8);
-      ctx.strokeStyle="#8a9a91";ctx.lineWidth=2;ctx.strokeRect(p.x+3,p.y+3,p.w-6,p.h-6);ctx.strokeStyle="#b7c6a855";ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.strokeRect(p.x+9,p.y+9,p.w-18,p.h-18);ctx.setLineDash([]);
-      ctx.fillStyle="#d5c78a";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("PIER RESERVE",p.x+p.w/2,p.y+p.h-7);
-    });
+
+function drawFreewaySupportPlots(){
+    window.ChaosRendering.drawFreewaySupportPlots({ctx,freewayPierPlots,camera,width,height,CAMERA_PITCH});
   }
+
   function drawAttractionGrounds(){
     const raisedBox=(x,y,w,h,depth,front,side,top,accent)=>{
       const dx=depth*.58,dy=depth*.38;
