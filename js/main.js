@@ -52,6 +52,8 @@
   const pedestrians=[];
   const cityIncidents=[];
   const emergencyVehicles=[];
+  const roadRageEvents=[];
+  let nextRoadRageAt=95,nextRoadRageId=1;
   let nextCityIncidentId=1,nextEmergencyVehicleId=1;
   let activeNaturalDisaster=null,nextNaturalDisasterAt=150;
   let nextLightningAt=0;
@@ -1335,9 +1337,77 @@
     if(flash){ctx.fillStyle="#dcefff42";ctx.fillRect(0,0,width,height);}
     ctx.restore();
   }
+  function dispatchPoliceToIncident(x,y,reason="CIVILIAN DISTURBANCE"){
+    const officer=policeUnits.filter(c=>c.health>0&&!c.incidentTarget&&!c.responding)
+      .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+    if(!officer)return null;
+    officer.incidentTarget={x,y,reason,arriveAt:0};
+    officer.responding=true;officer.navPath=[];officer.navIndex=0;officer.navTimer=0;
+    worldEventMessage="POLICE DISPATCHED · "+reason;
+    return officer;
+  }
+  function startRoadRageEvent(){
+    const candidates=cityTraffic.filter(v=>!v.roadRageUntil&&Math.abs(v.currentSpeed??v.speed??60)>12);
+    let pair=null,best=Infinity;
+    for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+      const a=candidates[i],b=candidates[j];
+      if(a.vertical!==b.vertical||a.roadIndex!==b.roadIndex||a.dir===b.dir)continue;
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<105||d>190||d>=best)continue;
+      const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;
+      if(Math.hypot(midX-player.x,midY-player.y)<240)continue;
+      pair=[a,b];best=d;
+    }
+    if(!pair)return false;
+    const id=nextRoadRageId++,actors=pair.map((car,index)=>{
+      const side=index===0?-1:1;
+      const p=nearestOpenGround(car.x+(car.vertical?side*52:0),car.y+(car.vertical?0:side*52),CIVILIAN_RADIUS);
+      const actor={x:p.x,y:p.y,route:null,targetIndex:0,speed:0,phase:id+index,walking:false,accessory:false,
+        color:index?"#a84c3e":"#426b8b",skin:index?"#b98261":"#d3a07c",hair:index?"#201a19":"#b38b56",
+        facing:Math.atan2(pair[1-index].y-p.y,pair[1-index].x-p.x),roadRageId:id,injured:false,dead:false};
+      pedestrians.push(actor);return actor;
+    });
+    const event={id,cars:pair,actors,x:(pair[0].x+pair[1].x)/2,y:(pair[0].y+pair[1].y)/2,
+      startedAt:cityClock,phase:"argument",fightAt:cityClock+3,injuryAt:cityClock+10,endsAt:cityClock+18,policeDispatched:false,medicalDispatched:false};
+    pair.forEach(car=>{car.roadRageUntil=event.endsAt+1;car.currentSpeed=0;car.braking=true;});
+    roadRageEvents.push(event);
+    worldEventMessage="ROAD RAGE · DRIVERS CONFRONT EACH OTHER";
+    return true;
+  }
+  function updateRoadRageEvents(dt){
+    if(cityClock>=nextRoadRageAt){
+      if(startRoadRageEvent())nextRoadRageAt=cityClock+rand(75,125);
+      else nextRoadRageAt=cityClock+rand(18,30);
+    }
+    for(let i=roadRageEvents.length-1;i>=0;i--){
+      const event=roadRageEvents[i];
+      event.actors.forEach((actor,index)=>{
+        const other=event.actors[1-index];
+        actor.facing=Math.atan2(other.y-actor.y,other.x-actor.x);
+        actor.walking=event.phase==="fight";
+      });
+      if(event.phase==="argument"&&cityClock>=event.fightAt){
+        event.phase="fight";event.fightAt=cityClock;
+        if(!event.policeDispatched){dispatchPoliceToIncident(event.x,event.y,"ROAD RAGE");event.policeDispatched=true;}
+        worldEventMessage="ROAD RAGE ESCALATES · POLICE RESPONDING";
+      }
+      if(event.phase==="fight"&&!event.medicalDispatched&&cityClock>=event.injuryAt){
+        const patient=event.actors[1];
+        if(!patient.dead)startCityIncident("medical",patient.x,patient.y,{patient});
+        event.medicalDispatched=true;
+      }
+      if(cityClock>=event.endsAt){
+        event.cars.forEach(car=>{car.roadRageUntil=0;car.braking=false;car.currentSpeed=0;});
+        event.actors.forEach(actor=>{const index=pedestrians.indexOf(actor);if(index>=0)pedestrians.splice(index,1);});
+        roadRageEvents.splice(i,1);
+        worldEventMessage="ROAD RAGE CLEARED · TRAFFIC FLOW RESTORED";
+      }
+    }
+  }
   function updateWorldSystems(dt){
     updateNaturalDisasters(dt);
     updateEmergencyServices(dt);
+    updateRoadRageEvents(dt);
     if(cityClock>=nextGangConflictAt){
       if(startGangSkirmish())nextGangConflictAt=cityClock+rand(42,72);
       else nextGangConflictAt=cityClock+12;
@@ -1371,7 +1441,7 @@
         policeUnits.push({x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(player.y-p.y,player.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y});
       }
     }
-    policeUnits=policeUnits.filter(cop=>cop.health>0&&(!cop.responding||wantedState==="search"||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
+    policeUnits=policeUnits.filter(cop=>cop.health>0&&(cop.incidentTarget||!cop.responding||wantedState==="search"||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
     policeVehicles.forEach(car=>{
       if(typeof car.health!=="number"){car.health=180;car.maxHealth=180;}
       if(car.health<=0)return;
@@ -1421,6 +1491,15 @@
         cop.walking=followPoliceNavigation(cop,dt,32);
         if(!cop.walking||Math.hypot(cop.x-beforeX,cop.y-beforeY)<.5){cop.stuckTime=(cop.stuckTime||0)+dt;cop.navTimer=0;if(cop.stuckTime>.8){cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;cop.stuckTime=0;}}
         else cop.stuckTime=0;
+        return;
+      }
+      if(cop.incidentTarget){
+        const call=cop.incidentTarget,d=Math.hypot(call.x-cop.x,call.y-cop.y);
+        if(d>24){cop.navTimer=(cop.navTimer||0)-dt;const moved=Math.hypot((cop.navGoalX??-9999)-call.x,(cop.navGoalY??-9999)-call.y)>18;
+          if(cop.navTimer<=0||moved||!cop.navPath||cop.navIndex>=cop.navPath.length)setPoliceNavigation(cop,call.x,call.y);
+          cop.walking=followPoliceNavigation(cop,dt,66);
+        }else{cop.walking=false;cop.facing=Math.atan2(call.y-cop.y,call.x-cop.x);call.arriveAt=call.arriveAt||cityClock+5;
+          if(cityClock>=call.arriveAt){cop.incidentTarget=null;cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;}}
         return;
       }
       if(!wantedLevel)return;
@@ -1542,6 +1621,7 @@
     }
   }
   function drawWorldEventMarkers(){
+    roadRageEvents.forEach(event=>{ctx.save();ctx.translate(event.x,event.y);ctx.strokeStyle=event.phase==="fight"?"#f04444":"#e6b94b";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=15;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,22+Math.sin(cityClock*6)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillText(event.phase==="fight"?"FIGHT":"ROAD RAGE",0,-31);ctx.restore();});
     if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
     if(!tournament.active){ctx.save();ctx.translate(raceStart.x,raceStart.y);ctx.strokeStyle="#e6b94b";ctx.shadowColor="#e6b94b";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(14,0);ctx.lineTo(0,18);ctx.lineTo(-14,0);ctx.closePath();ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("NIGHT RUN",0,-27);ctx.restore();}
     if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -1723,6 +1803,7 @@
     });
     const obstacles=[...vehicles.filter(v=>v.health>0),...policeVehicles.filter(v=>v.health>0)];
     cars.forEach(v=>{
+      if(v.roadRageUntil){if(cityClock<v.roadRageUntil){v.currentSpeed=0;v.braking=true;return;}v.roadRageUntil=0;v.braking=false;}
       const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w,pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
       let step=v.dir*cruise*dt,reason="cruise";
       for(const lead of cityTraffic){
