@@ -4502,10 +4502,20 @@ function drawFreewaySupportPlots(){
     const view=document.getElementById("viewport");if(view)view.classList.toggle("vehicle-mode",!!activeVehicle);
     updateVehicleHUD();updateFlagGunButton();
   }
+  function renderGangStandings(){
+    const list=document.getElementById("gang-standing-list");if(!list)return;
+    const colors={velvet:"#b45aff",serpents:"#e6b94b",dust:"#39d353"};
+    const standing=value=>value>=60?"RESPECTED":value>=25?"KNOWN":value<=-60?"KOS":value<=-25?"HOSTILE":"NEUTRAL";
+    list.innerHTML=gangFactions.map(f=>{
+      const value=Math.round(gangReputation[f.id]??-5),width=Math.max(0,Math.min(100,(value+100)/2));
+      return '<div class="gang-standing" style="--gang-color:'+colors[f.id]+'"><span class="gang-standing-name">'+f.name+'</span><span class="gang-standing-value">'+(value>0?"+":"")+value+' · '+standing(value)+'</span><span class="gang-standing-track"><i style="width:'+width+'%"></i></span></div>';
+    }).join("")+'<span class="gang-standing-note">Earn respect with one crew; rivals will remember it. No faction can favor you all.</span>';
+  }
   function togglePause(force) {
     if(progressionPanelOpen)closeProgressionPanel();
     paused = typeof force === "boolean" ? force : !paused;
     pauseOverlay.classList.toggle("hidden", !paused);
+    if(paused)renderGangStandings();
     document.getElementById("pause-btn").textContent = paused ? "▶" : "Ⅱ";
     if (paused) saveGame();
   }

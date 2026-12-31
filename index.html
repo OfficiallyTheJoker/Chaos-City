@@ -82,6 +82,7 @@
           <h1>GAME PAUSED</h1>
           <p>Your progress is saved locally on this device.</p>
           <button id="resume-btn" class="primary-btn">RETURN TO THE CITY</button>
+          <section class="gang-standings" aria-label="Gang reputation"><h2>STREET REPUTATION</h2><div id="gang-standing-list" class="gang-standing-list"><span>THREE FACTIONS · NO UNIVERSAL ALLIANCE</span></div></section>
           <a class="tip-jar-pause" href="https://cash.app/$OfficiallyTheJoker" target="_blank" rel="noopener noreferrer" aria-label="Open optional Cash App tip jar">
             <span class="tip-jar-illustration" aria-hidden="true">
               <svg viewBox="0 0 96 104" role="presentation" focusable="false">
@@ -142,7 +143,7 @@
       console.error("CHAOS CITY: shared geometry module did not initialize before main.js.");
     }
   </script>
-  <script src="js/main.js?v=20261231-gang-reputation-rewards-1"></script>
+  <script src="js/main.js?v=20261231-gang-standings-panel-1"></script>
   <script>
   (() => {
     const openButton=document.getElementById("spotify-btn");
