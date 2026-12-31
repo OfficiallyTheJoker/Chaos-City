@@ -766,7 +766,7 @@
         rampId:entry.id,rampProgress,laneOffset:entry.laneY-620,angle:Math.atan2(p.dy,p.dx),exitEnabled:true,hidden:false});
     }else{
       const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
-      const x=dir>0?(n===4?2200:3000):(n===5?3500:2800);
+      const x=dir>0?(n===4?2200:800):(n===5?3500:2800);
       freewayTraffic.push({id:n,x,y:620+laneOffset,laneOffset,dir,speed,color,style:"sedan",vertical:false,
         angle:dir>0?0:Math.PI,exitEnabled:laneOffset===(dir>0?-10:10),hidden:false});
     }
