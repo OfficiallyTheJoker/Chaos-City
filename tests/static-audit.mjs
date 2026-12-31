@@ -397,7 +397,11 @@ console.log("PASS multi-direction traffic, elevated freeway, pedestrian attracti
 assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300, road: 144, sidewalk: 24 \}/,"The expanded city perimeter must be 4,200 by 3,600 world units");
 assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Surface traffic must include the expanded eastern perimeter streets");
 assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Surface traffic must be distributed through the expanded southern street grid");
-assert.match(main,/x:160\+n\*\(\(WORLD\.w-320\)\/8\)/,"Freeway traffic must be respawned across the full widened freeway");
+assert.match(main,/rampId:entry\.id,rampProgress/,"Ambient freeway traffic must initialize on connected entrance ramps");
+assert.match(main,/car\.rampProgress=Math\.min\(1,car\.rampProgress\+car\.speed\*dt\/segment\.length\)/,"Ambient traffic must follow ramp arc length instead of moving along a straight line");
+assert.match(main,/ramp\.role==="on"/,"Ambient traffic must merge from entrance ramps onto the freeway deck");
+assert.match(main,/car\.role==="off"/,"Ambient traffic must descend the matching exit ramps");
+assert.match(main,/car\.hidden=true;car\.respawnTimer=2\.2/,"Traffic must leave the visible world at street level before new entrance traffic appears");
 assert.match(main,/patrolBlockAnchors=\[\[1,1\],\[4,2\],\[8,1\],\[2,5\],\[6,6\],\[10,4\],\[12,11\],\[13,11\]\]/,"Foot patrol routes must be regenerated across the expanded city");
 for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTERS","EAST DISTRICT FIRE & RESCUE","CENTRAL FIRE STATION","SOUTH PRECINCT","CITY ELECTRIC GRID OPERATIONS","CITY TELECOMMUNICATIONS EXCHANGE","MUNICIPAL SERVICES DEPOT"]){
   assert.ok(main.includes(facility),"Missing civic facility: "+facility);
