@@ -1854,8 +1854,14 @@
       return (b[a.vertical?"y":"x"]-a[a.vertical?"y":"x"])*a.dir;
     });
     const obstacles=[...vehicles.filter(v=>v.health>0),...policeVehicles.filter(v=>v.health>0)];
+    const emergencyResponders=[...emergencyVehicles.filter(unit=>unit.responding),...policeVehicles.filter(unit=>unit.health>0&&unit.responding)];
     cars.forEach(v=>{
       if(v.roadRageUntil){if(cityClock<v.roadRageUntil){v.currentSpeed=0;v.braking=true;return;}v.roadRageUntil=0;v.braking=false;}
+      // Civilians stop and yield when a siren-equipped responder approaches, then
+      // resume their route once the emergency vehicle has passed.
+      const emergencyNearby=emergencyResponders.some(unit=>Math.hypot(unit.x-v.x,unit.y-v.y)<108);
+      if(emergencyNearby){v.currentSpeed=0;v.braking=true;v.emergencyYielding=true;return;}
+      v.emergencyYielding=false;
       const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w,pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
       let step=v.dir*cruise*dt,reason="cruise";
       for(const lead of cityTraffic){
