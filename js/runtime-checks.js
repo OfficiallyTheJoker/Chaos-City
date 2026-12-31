@@ -54,8 +54,19 @@
   function validateWorld(data) {
     const issues = [];
     const world = data.world;
-    if (!world || !(world.w > 0) || !(world.h > 0) || !(world.block > 0) || !(world.road > 0)) {
+    if (!world || !Number.isFinite(world.w) || !Number.isFinite(world.h) ||
+        !Number.isFinite(world.block) || !Number.isFinite(world.road) ||
+        !(world.w > 0) || !(world.h > 0) || !(world.block > 0) ||
+        !(world.road > 0) || world.road >= world.block ||
+        !Number.isFinite(world.sidewalk) || world.sidewalk < 0) {
       issues.push("World dimensions or grid values are invalid.");
+    } else {
+      if (world.w % world.block !== 0 || world.h % world.block !== 0) {
+        issues.push("World dimensions do not align to the city block grid.");
+      }
+      if (world.road + world.sidewalk * 2 >= world.block) {
+        issues.push("Road and sidewalk widths leave no usable city parcel.");
+      }
     }
     const collections = [
       ["buildings", data.buildings], ["props", data.props], ["vehicles", data.vehicles],
@@ -70,6 +81,34 @@
         else if (world && (item.x < -2 || item.y < -2 || item.x > world.w + 2 || item.y > world.h + 2)) {
           issues.push(name + "[" + index + "] is outside the world bounds.");
         }
+      });
+    }
+    const rectangles = [
+      ["buildings", data.buildings],
+      ["attraction zones", data.attractionZones]
+    ];
+    for (const [name, items] of rectangles) {
+      if (!Array.isArray(items)) continue;
+      items.forEach((item, index) => {
+        if (!Number.isFinite(item.w) || !Number.isFinite(item.h) || item.w <= 0 || item.h <= 0) {
+          issues.push(name + "[" + index + "] has invalid width or height.");
+        } else if (world && (item.x < -2 || item.y < -2 ||
+          item.x + item.w > world.w + 2 || item.y + item.h > world.h + 2)) {
+          issues.push(name + "[" + index + "] extends beyond world bounds.");
+        }
+      });
+    }
+    if (Array.isArray(data.props)) {
+      data.props.forEach((item, index) => {
+        if ((item.w !== undefined && (!Number.isFinite(item.w) || item.w < 0)) ||
+            (item.h !== undefined && (!Number.isFinite(item.h) || item.h < 0))) {
+          issues.push("props[" + index + "] has invalid dimensions.");
+        }
+      });
+    }
+    if (Array.isArray(data.attractionZones)) {
+      data.attractionZones.forEach((zone, index) => {
+        if (!zone.id || !zone.type) issues.push("Attraction zone[" + index + "] is missing its identity or type.");
       });
     }
     if (Array.isArray(data.buildings) && Array.isArray(data.attractionZones)) {
