@@ -440,7 +440,7 @@ html,body{
    The objective card stays in the top HUD; the map sits beneath it on phones. */
 @media(min-width:701px){
   .hud{right:196px}
-  .objective-card{max-width:285px}
+  .objective-card{order:-1;max-width:285px}
   .map-frame{right:16px;bottom:16px}
 }
 @media(max-width:700px){
