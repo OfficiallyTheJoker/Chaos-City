@@ -2627,7 +2627,7 @@ function drawFreewaySupportPlots(){
           }
         }
         // Projected storefront awning and hanging blade sign add a readable street-facing layer.
-        if(b.type==="shop"||b.type==="club"||b.type==="stripClub"||b.district==="carnival"){
+        if(b.type==="shop"||b.type==="club"||b.type==="stripClub"){
           const awnY=doorY-doorH*.88,awnX=doorX-7,awnW=doorW+14,proj=Math.max(5,depthX*.22);
           ctx.fillStyle="#050812";ctx.beginPath();
           ctx.moveTo(awnX,awnY);ctx.lineTo(awnX+awnW,awnY);
