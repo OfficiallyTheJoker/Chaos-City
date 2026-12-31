@@ -39,11 +39,45 @@
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,5,0,Math.PI*2);mctx.fill();
   
   }
+  function drawCinematicScreenGrade(data) {
+    const { ctx, width, height, cityClock } = data;
+
+    const focus=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.18,width*.5,height*.48,Math.max(width,height)*.78);
+    focus.addColorStop(0,"#07101b00");focus.addColorStop(.68,"#07101b08");focus.addColorStop(1,"#07101b36");
+    ctx.fillStyle=focus;ctx.fillRect(0,0,width,height);
+    const haze=ctx.createLinearGradient(0,0,0,height);
+    haze.addColorStop(0,"#26394f2b");haze.addColorStop(.18,"#1a2b4015");
+    haze.addColorStop(.42,"#111b2a00");haze.addColorStop(.78,"#111b2a00");
+    haze.addColorStop(1,"#080d181b");
+    ctx.fillStyle=haze;ctx.fillRect(0,0,width,height);
+    // Atmospheric perspective: distant streets lose a little contrast and pick up
+    // cool city haze; the fade stays in screen space so camera motion remains stable.
+    const distanceFog=ctx.createLinearGradient(0,0,0,height*.62);
+    distanceFog.addColorStop(0,"#7d9bb51c");
+    distanceFog.addColorStop(.38,"#59718a0b");
+    distanceFog.addColorStop(1,"#59718a00");
+    ctx.fillStyle=distanceFog;ctx.fillRect(0,0,width,height*.62);
+    // Original toon-cyberpunk atmosphere: hand-inked silhouettes, painted haze and fine rain.
+    const rainTime=cityClock*155;
+    ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle="#b8d5e8";ctx.lineWidth=.8;
+    for(let i=0;i<28;i++){
+      const x=((i*83.7+rainTime*.72)%(width+40))-20;
+      const y=((i*47.3+rainTime*1.18)%(height+34))-17;
+      const len=7+(i%5)*2;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+len);ctx.stroke();
+    }
+    ctx.restore();
+    const warmPractical=ctx.createLinearGradient(0,height*.18,width,height*.82);
+    warmPractical.addColorStop(0,"#f1b66a08");warmPractical.addColorStop(.48,"#f1b66a00");warmPractical.addColorStop(1,"#e77b4c08");
+    ctx.fillStyle=warmPractical;ctx.fillRect(0,0,width,height);
+  
+  }
   window.ChaosRendering = Object.freeze({
     CAMERA_PITCH,
     cameraOffsetY,
     projectCameraAngle,
     drawMiniMap,
+    drawCinematicScreenGrade,
     drawDepthQueue
   });
 })();
