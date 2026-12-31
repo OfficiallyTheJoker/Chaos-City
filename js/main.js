@@ -54,6 +54,7 @@
   const emergencyVehicles=[];
   const roadRageEvents=[];
   let nextRoadRageAt=95,nextRoadRageId=1;
+  let nextCivilianMedicalAt=105;
   let nextCityIncidentId=1,nextEmergencyVehicleId=1;
   let activeNaturalDisaster=null,nextNaturalDisasterAt=150;
   let nextLightningAt=0;
@@ -1448,9 +1449,25 @@
       }
     }
   }
+  function updateCivilianMedicalCalls(){
+    if(cityClock<nextCivilianMedicalAt)return;
+    // Rare, off-screen civilian emergencies add life to the city without
+    // interrupting the player's immediate area or duplicating existing calls.
+    const candidates=pedestrians.filter(p=>!p.dead&&!p.injured&&!p.evacuatingUntil&&!p.roadRageId&&
+      Math.hypot(p.x-player.x,p.y-player.y)>260);
+    if(!candidates.length){nextCivilianMedicalAt=cityClock+22;return;}
+    const patient=candidates[Math.floor(Math.random()*candidates.length)];
+    const incident=startCityIncident("medical",patient.x,patient.y,{patient,reason:"CIVILIAN MEDICAL EMERGENCY"});
+    if(incident){
+      incident.cause="civilian-emergency";
+      worldEventMessage="CIVILIAN MEDICAL EMERGENCY · EMS DISPATCHED";
+      nextCivilianMedicalAt=cityClock+rand(125,190);
+    }else nextCivilianMedicalAt=cityClock+24;
+  }
   function updateWorldSystems(dt){
     updateNaturalDisasters(dt);
     updateEmergencyServices(dt);
+    updateCivilianMedicalCalls();
     updateRoadRageEvents(dt);
     if(cityClock>=nextGangConflictAt){
       if(startGangSkirmish())nextGangConflictAt=cityClock+rand(42,72);
