@@ -463,15 +463,15 @@
   ];
   const attractionCooldowns={carnival:0,circus:0};
   const carnivalGames=[
-    {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1905,y:2180,type:"hoops"},
-    {id:"ducks",name:"SHOOT THE DUCKS",prompt:"DUCKS",x:2050,y:2180,type:"ducks"},
-    {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2195,y:2180,type:"snacks"}
+    {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1905,y:2220,type:"hoops"},
+    {id:"ducks",name:"SHOOT THE DUCKS",prompt:"DUCKS",x:2050,y:2220,type:"ducks"},
+    {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2195,y:2220,type:"snacks"}
   ];
   const carnivalGameCooldowns={};
   // Solid footprints for ride machinery and booth structures. Walkways between these
   // parcels remain open so actors can navigate the midway instead of walking over art.
   const carnivalRideFootprints=[
-    {id:"ferris-wheel",x:1900,y:1920,w:120,h:120},
+    {id:"ferris-wheel",x:1900,y:1920,w:120,h:145},
     {id:"roller-coaster",x:2070,y:1900,w:205,h:205},
     {id:"carousel",x:1910,y:2100,w:88,h:88},
     ...carnivalGames.map(g=>({id:"booth-"+g.id,x:g.x-43,y:g.y-25,w:86,h:50}))
