@@ -514,3 +514,12 @@ assert.doesNotMatch(main, /const rainTime=cityClock\*155/, "Screen grading inter
 assert.match(html, /rendering\.js\?v=20261231-screen-grade-4/);
 assert.match(html, /main\.js\?v=20261231-screen-grade-4/);
 console.log("PASS extracted screen-space cinematic grading");
+
+assert.match(rendering, /function drawAtmosphericLighting\(data\)/, "Ambient lamp and neon lighting belongs in rendering.js");
+assert.match(rendering, /const flicker=\.88\+\.12\*Math\.sin\(now\*3\.1/, "Lamp flicker must be preserved");
+assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must be preserved");
+assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
+assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
+assert.match(html, /rendering\.js\?v=20261231-atmospheric-lighting-5/);
+assert.match(html, /main\.js\?v=20261231-atmospheric-lighting-5/);
+console.log("PASS extracted atmospheric lamp and building-neon lighting");
