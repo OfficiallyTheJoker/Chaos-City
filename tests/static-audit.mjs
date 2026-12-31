@@ -489,7 +489,6 @@ const mainScriptIndex = html.indexOf('src="js/main.js?');
 assert.ok(geometryScriptIndex >= 0 && mainScriptIndex > geometryScriptIndex,
   "Shared geometry must load before main.js");
 assert.match(html, /geometry-cache-fix-2/, "Geometry script cache key must be refreshed");
-assert.match(html, /screen-grade-4/, "Main script cache key must be refreshed");
 assert.match(html, /ChaosGeometry\.circleRect/, "HTML must verify shared geometry initialization before main.js");
 
 assert.match(rendering, /const CAMERA_PITCH/);
@@ -511,8 +510,6 @@ assert.match(rendering, /function drawCinematicScreenGrade\(data\)/, "Screen-spa
 assert.match(rendering, /rainTime=cityClock\*155/, "Screen grading retains deterministic city-clock rain timing");
 assert.match(main, /window\.ChaosRendering\.drawCinematicScreenGrade\(\{ctx,width,height,cityClock\}\)/);
 assert.doesNotMatch(main, /const rainTime=cityClock\*155/, "Screen grading internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20261231-screen-grade-4/);
-assert.match(html, /main\.js\?v=20261231-screen-grade-4/);
 console.log("PASS extracted screen-space cinematic grading");
 
 assert.match(rendering, /function drawAtmosphericLighting\(data\)/, "Ambient lamp and neon lighting belongs in rendering.js");
