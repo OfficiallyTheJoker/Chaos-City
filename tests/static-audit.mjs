@@ -400,7 +400,14 @@ assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles mu
 assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
 assert.match(main,/if\(p\.dead\|\|p\.injured\|\|!p\.route/,"Injured pedestrians must wait for medical treatment");
-assert.match(html,/main\.js\?v=20261231-emergency-response-2/,"Emergency-response code must refresh the browser cache");
+assert.match(html,/main\.js\?v=20261231-natural-disasters-1/,"Natural-disaster code must refresh the browser cache");
+assert.match(main,/function startNaturalDisaster\(type\)/,"Natural disasters must start as bounded city events");
+assert.match(main,/function updateNaturalDisasters\(dt\)/,"Natural disasters must progress and clear over time");
+assert.match(main,/type==="storm"[\s\S]*?nextLightningAt=cityClock\+rand\(8,14\)/,"Storms must produce spaced lightning events");
+assert.match(main,/startCityIncident\("fire",x,y,\{building:target\}\)/,"Lightning strikes must request fire and rescue");
+assert.match(main,/slice\(0,2\)\.forEach\(p=>startCityIncident\("medical"/,"Earthquakes must trigger limited EMS calls");
+assert.match(main,/function drawNaturalDisasterScreenEffects\(\)/,"Severe weather must be visible on screen");
+assert.match(main,/function drawNaturalDisasterGround\(\)/,"Earthquake damage and lightning must be visible in the world");
 
 
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
