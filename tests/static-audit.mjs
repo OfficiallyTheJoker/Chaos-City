@@ -586,7 +586,12 @@ assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.project\(px,py\)/,"Ramp co
 assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.sample\(t\)/,"Ramp rendering must use shared road samples");
 assert.match(main,/const lateralSteer=clamp\(p\.lateral\*\.012/,"Player vehicles must receive lateral lane-centering assistance on ramps");
 assert.doesNotMatch(main,/v\.x=ramp\.x2;v\.y=ramp\.laneY/,"Freeway merges must not teleport vehicles");
-assert.match(main,/x2:1500,y2:1200,laneY:630,dir:-1/,"Opposing exit ramps must join distinct surface-road positions");
+assert.match(main,/id:"eastbound-on",role:"on",x1:1200,y1:1500/,"Eastbound entrance must begin at a real city-road intersection");
+assert.match(main,/id:"westbound-on",role:"on",x1:1800,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
+assert.match(main,/id:"eastbound-off",role:"off",x2:1200,y2:300/,"Eastbound exit must terminate on a surface-road intersection");
+assert.match(main,/id:"westbound-off",role:"off",x2:1800,y2:300/,"Westbound exit must terminate on a separate surface-road intersection");
+assert.match(main,/rampId:entry\.id,rampProgress,laneOffset:entry\.laneY-620,angle:Math\.atan2\(p\.dy,p\.dx\),exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");
+assert.match(main,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
 console.log("PASS continuous freeway ramp geometry, rendering and merge invariants");
 
 assert.match(rendering,/Couplers and hoses visibly connect the three rolling-stock sections/,"Train cars retain connected couplers");
