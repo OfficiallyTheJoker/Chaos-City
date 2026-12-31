@@ -2653,6 +2653,30 @@
           ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-66);ctx.lineTo(0,-20);ctx.stroke();
           ctx.fillStyle="#f7e9d4";ctx.beginPath();ctx.arc(0,-68,4,0,Math.PI*2);ctx.fill();
         });
+        // Complete coaster circuit with a lift hill, drop, banked return and animated train.
+        verticalRide(2155,2075,()=>{
+          const track=()=>{ctx.beginPath();ctx.moveTo(-108,-28);ctx.bezierCurveTo(-104,-92,-74,-112,-48,-102);ctx.bezierCurveTo(-20,-92,-22,-18,5,-18);ctx.bezierCurveTo(35,-18,30,-86,58,-82);ctx.bezierCurveTo(90,-78,110,-36,100,-8);ctx.bezierCurveTo(90,18,48,18,20,10);ctx.bezierCurveTo(-8,2,-25,28,-50,22);ctx.bezierCurveTo(-76,16,-92,0,-108,-28);};
+          ctx.strokeStyle="#111c29";ctx.lineWidth=13;ctx.lineJoin="round";track();ctx.stroke();
+          ctx.strokeStyle="#bf3e59";ctx.lineWidth=7;track();ctx.stroke();
+          ctx.strokeStyle="#f4c96a";ctx.lineWidth=2;track();ctx.stroke();
+          for(let n=0;n<15;n++){const u=n/14,px=-100+u*195,py=-24-45*Math.sin(u*Math.PI*2)-20*Math.sin(u*Math.PI*4);ctx.strokeStyle="#344d62";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,12);ctx.lineTo(px,py);ctx.stroke();ctx.strokeStyle="#71869a";ctx.beginPath();ctx.moveTo(px-5,12);ctx.lineTo(px+5,12);ctx.stroke();}
+          const t=(cityClock*.12)%1,tx=-108+t*195,ty=-25-45*Math.sin(t*Math.PI*2)-20*Math.sin(t*Math.PI*4);
+          ctx.save();ctx.translate(tx,ty-8);ctx.rotate(-.18*Math.cos(t*Math.PI*4));
+          for(let c=0;c<3;c++){ctx.fillStyle=c?"#f2bd49":"#f04e62";ctx.fillRect(-9+c*11,-7,10,8);ctx.fillStyle="#172333";ctx.fillRect(-8+c*11,-5,7,3);}
+          ctx.restore();
+        });
+        raisedBox(2048,2090,130,34,14,"#273d4d","#101b28","#596f81","#f1c35d");
+        ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("LAUGHING SKULLS • BOARDING",2113,2111);
+        // Compact drop tower has an animated carriage and visible guide rails.
+        verticalRide(2230,2180,()=>{
+          ctx.strokeStyle="#9eb2c2";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-7,-116);ctx.lineTo(7,-116);ctx.lineTo(17,0);ctx.stroke();
+          ctx.strokeStyle="#e6b94b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-114);ctx.lineTo(0,-12);ctx.stroke();
+          const lift=cityClock%7<3?cityClock%3/3:1-(cityClock%7-3)/4;
+          ctx.fillStyle="#f04444";ctx.fillRect(-15,-22-lift*75,30,12);
+          for(let n=0;n<6;n++){ctx.fillStyle="#e6b94b";ctx.fillRect(-21+n*8,-3,3,8);}
+        });
+        raisedBox(2194,2180,72,22,10,"#273b4a","#101820","#536b7b","#f04444");
+        ctx.fillStyle="#fff1d6";ctx.font="900 6px Inter";ctx.fillText("DROP TOWER",2230,2195);
         carnivalGames.forEach((game,i)=>{
           const bx=game.x-43,by=game.y-25,glow=["#e6b94b","#65d9e8","#39d353"][i];
           raisedBox(bx,by,86,50,14,"#34283b","#171421","#57465d",glow);
@@ -2677,6 +2701,28 @@
         drawBigTop(2740,2070,96,48,accent);
         raisedBox(2640,2090,200,26,12,"#283444","#111923","#596779","#e6b94b");
         ctx.fillStyle="#f5edf4";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("THE GRAND CIRCUS • MAIN BIG TOP",2740,2107);
+        // Circus performance rig: flying trapeze, twin Wheel of Destiny and acrobatics ring.
+        verticalRide(2772,1900,()=>{
+          ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-92,-5);ctx.lineTo(-92,-70);ctx.lineTo(92,-70);ctx.lineTo(92,-5);ctx.stroke();
+          ctx.strokeStyle="#d5e0e8";ctx.lineWidth=2;
+          for(let n=0;n<5;n++){const x=-68+n*34;ctx.beginPath();ctx.moveTo(x,-70);ctx.lineTo(x+Math.sin(cityClock*1.7+n)*9,-25);ctx.stroke();}
+          ctx.strokeStyle="#f04444";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-82,-25);ctx.lineTo(82,-25);ctx.stroke();
+          ctx.fillStyle="#fff0c9";for(let n=0;n<10;n++){ctx.beginPath();ctx.arc(-88+n*19,-74,2,0,Math.PI*2);ctx.fill();}
+        });
+        verticalRide(2900,2040,()=>{
+          for(let w=0;w<2;w++){const x=w?22:-22;ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,-48,24,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#d8e4ee";ctx.lineWidth=1.5;for(let n=0;n<8;n++){const q=n*Math.PI/4+cityClock*.22*(w?1:-1);ctx.beginPath();ctx.moveTo(x,-48);ctx.lineTo(x+24*Math.cos(q),-48+24*Math.sin(q));ctx.stroke();}ctx.fillStyle="#f04444";ctx.beginPath();ctx.arc(x,-48,4,0,Math.PI*2);ctx.fill();}
+          ctx.strokeStyle="#9aaabd";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-62,0);ctx.lineTo(-22,-48);ctx.lineTo(22,-48);ctx.lineTo(62,0);ctx.stroke();
+        });
+        raisedBox(2840,2050,120,22,12,"#283748","#101722","#586b7e","#e6b94b");
+        ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("WHEEL OF DESTINY",2900,2065);
+        verticalRide(2650,2200,()=>{
+          ctx.fillStyle="#b94355";ctx.beginPath();ctx.ellipse(0,0,56,28,0,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#e6b94b";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,-4,56,28,0,0,Math.PI*2);ctx.stroke();
+          for(let n=0;n<8;n++){const q=n*Math.PI/4+cityClock*.1;ctx.fillStyle="#fff0d8";ctx.beginPath();ctx.arc(48*Math.cos(q),-4+22*Math.sin(q),4,0,Math.PI*2);ctx.fill();}
+          ctx.fillStyle="#e6b94b";ctx.fillRect(-7,-42,14,40);
+        });
+        raisedBox(2588,2180,124,25,12,"#27394b","#101923","#596b7d","#e6b94b");
+        ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.fillText("ACROBATICS ARENA",2650,2197);
         const sideTent=(x,y,mainColor)=>{
           verticalRide(x,y,()=>{
             ctx.fillStyle="#080d16a8";ctx.beginPath();ctx.ellipse(0,0,32,13,0,0,Math.PI*2);ctx.fill();
