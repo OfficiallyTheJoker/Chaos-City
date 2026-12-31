@@ -356,6 +356,9 @@ assert.match(main,/#dce5edaa/,"Freeway ramp markings must follow the curved road
 assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps must render from the same geometry used by vehicle routing");
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
+assert.match(main,/function rampEntryCandidate\(x,y,v\)/,"Player ramp entry must be detected before collision resolution");
+assert.match(main,/const rampApproach=!!rampEntryCandidate\(x,y,v\)/,"Aligned vehicles must be allowed through the ramp-entry collision gate");
+assert.match(main,/const rampAtVehicle=rampEntryCandidate\(v\.x,v\.y,v\)/,"Ramp entry state must use the same approach test after movement");
 assert.match(main,/x1:1817,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
 assert.match(main,/x2:1817,y2:300/,"Westbound exit must terminate on its own surface-road lane center");
 assert.match(main,/rampId:entry\.id,rampProgress,[^}]*exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");

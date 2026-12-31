@@ -4000,12 +4000,24 @@ function drawFreewaySupportPlots(){
     const p=freewayRoadSegments.get(r.id).project(px,py);
     return {distance:p.distanceToCenter,progress:p.progress,dx:p.dx,dy:p.dy,elevation:p.elevation,lateral:p.lateral};
   }
+  // Detect an aligned surface-road approach before collision resolution, so the
+  // collision gate cannot reject the frame that should acquire the ramp.
+  function rampEntryCandidate(x,y,v){
+    if(!v||v.onFreeway||v.onRamp||Math.abs(v.speed)<=18)return null;
+    return freewayRampPaths.filter(r=>r.role==="on").map(r=>{
+      const p=rampDistance(x,y,r);
+      const alignment=Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy;
+      return {r,p,alignment};
+    }).filter(q=>q.p.distance<46&&q.p.progress<.19&&q.alignment>.42)
+      .sort((a,b)=>a.p.distance-b.p.distance)[0]||null;
+  }
   function vehicleBlocked(x,y,v){
     const rampCandidates=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
       .sort((a,b)=>a.p.distance-b.p.distance);
     const nearestRamp=rampCandidates[0];
     const rampHit=nearestRamp?.p.distance<43?nearestRamp:null;
     const ramp=rampHit?.p.progress<.10;
+    const rampApproach=!!rampEntryCandidate(x,y,v);
     const rampSurfaceViolation=!!v?.onRamp&&(!nearestRamp||
       (nearestRamp.p.progress<.97&&(!freewayRoadSegments.get(nearestRamp.r.id).contains(x,y,8)||nearestRamp.p.distance>44)));
     const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
@@ -4016,7 +4028,7 @@ function drawFreewaySupportPlots(){
       buildings.some(b=>window.ChaosGeometry.circleRect(x,y,25,b))||
       inCarnivalGrounds(x,y,25)||
       attraction||
-      (elevatedRamp&&!v?.onRamp&&!v?.onFreeway)||
+      (elevatedRamp&&!v?.onRamp&&!v?.onFreeway&&!rampApproach)||
       rampSurfaceViolation||
       (raisedDeck&&!v?.onFreeway&&!ramp&&!v?.onRamp)||
       (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!rampHit)||
@@ -4085,12 +4097,8 @@ function drawFreewaySupportPlots(){
     }
     // Acquire the lower ramp throat from street level; elevated spans are
     // solid to ordinary traffic and traversable only while this vehicle is on them.
-    const rampAtVehicle=freewayRampPaths.filter(r=>r.role==="on").map(r=>({r,p:rampDistance(v.x,v.y,r)}))
-      .filter(q=>q.p.distance<40).sort((a,b)=>a.p.distance-b.p.distance)[0];
-    if(!v.onFreeway&&!v.onRamp&&rampAtVehicle&&rampAtVehicle.p.progress<.13&&Math.abs(v.speed)>18){
-      const p=rampAtVehicle.p,alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
-      if(alignment>.48)v.onRamp=true;
-    }
+    const rampAtVehicle=rampEntryCandidate(v.x,v.y,v);
+    if(rampAtVehicle){v.onRamp=true;v.freewayApproach=true;}
     // Assist steering along the curved ramp so mobile controls can follow its bend.
     const nearbyRamp=freewayRampPaths.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
       .filter(q=>q.p.distance<52&&q.p.progress>.025&&q.p.progress<.985)
