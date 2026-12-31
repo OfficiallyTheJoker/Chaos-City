@@ -297,6 +297,14 @@
         e.policeFleeUntil=0;e.policeFleeTarget=null;
         if(e.state==="policeFlee"){e.state="patrol";e.gangTargetId=null;e.navPath=[];e.navIndex=0;}
       }
+      if(e.state==="policeCombat"){
+        const cop=e.policeTarget;
+        if(!cop||cop.health<=0){e.policeTarget=null;e.state="gangCombat";e.navPath=[];e.navIndex=0;return;}
+        const d=Math.hypot(cop.x-e.x,cop.y-e.y);e.facing=Math.atan2(cop.y-e.y,cop.x-e.x);
+        if(d>27){e.navTimer=(e.navTimer||0)-dt;if(e.navTimer<=0||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,cop.x,cop.y);followEnemyNavigation(e,dt,e.chaseSpeed||96);}
+        else if(e.attackCooldown<=0){e.attackCooldown=1.2;cop.health=Math.max(0,cop.health-(e.damage||10)*.8);cop.hitFlash=.16;if(cop.health<=0){cop.gangTargetId=null;e.policeTarget=null;e.state="gangCombat";}}
+        return;
+      }
       if(e.state==="gangCombat"){
         const rival=enemies.find(other=>other.id===e.gangTargetId&&other.health>0&&other.gangId!==e.gangId);
         if(!rival){e.state="patrol";e.gangTargetId=null;e.navPath=[];e.navIndex=0;return;}
@@ -1222,25 +1230,25 @@
     }
     return false;
   }
-  function breakUpGangFightAt(call){
+  function engageGangFightAt(call,officer){
     if(!call||call.reason!=="GANG VIOLENCE"||call.gangIntervention)return false;
     call.gangIntervention=true;
-    let dispersed=0;
-    enemies.forEach(member=>{
-      if(member.health<=0||member.state!=="gangCombat"||Math.hypot(member.x-call.x,member.y-call.y)>210)return;
-      const away=Math.atan2(member.y-call.y,member.x-call.x);
-      member.policeFleeTarget=nearestOpenGround(
-        clamp(member.x+Math.cos(away)*rand(135,185),30,WORLD.w-30),
-        clamp(member.y+Math.sin(away)*rand(135,185),30,WORLD.h-30),ACTOR_RADIUS);
-      member.policeFleeUntil=cityClock+6.5;
-      member.state="policeFlee";member.gangTargetId=null;member.navPath=[];member.navIndex=0;member.navTimer=0;
-      dispersed++;
-    });
-    if(dispersed){
-      worldEventMessage="POLICE ON SCENE · GANG CLASH BROKEN UP";
-      showToast("POLICE INTERVENTION · GANG MEMBERS DISPERSED");
+    const members=enemies.filter(member=>member.health>0&&member.state==="gangCombat"&&Math.hypot(member.x-call.x,member.y-call.y)<=230).sort((a,b)=>Math.hypot(a.x-call.x,a.y-call.y)-Math.hypot(b.x-call.x,b.y-call.y)).slice(0,2);
+    if(!members.length)return false;
+    const responders=[];
+    if(officer&&!policeVehicles.includes(officer))responders.push(officer);
+    for(let i=responders.length;i<members.length;i++){
+      const anchor=officer||members[i],p=nearestOpenGround(anchor.x+rand(-22,22),anchor.y+rand(-22,22),ACTOR_RADIUS);
+      const cop={x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(members[i].y-p.y,members[i].x-p.x),route:makePoliceFootRoute(p.x,p.y),routeIndex:0,navPath:[],navIndex:0,navTimer:0,gangTargetId:null};
+      policeUnits.push(cop);responders.push(cop);
     }
-    return dispersed>0;
+    members.forEach((member,index)=>{
+      const cop=responders[index]||responders[0];cop.gangTargetId=member.id;cop.responding=true;
+      member.state="policeCombat";member.policeTarget=cop;member.gangTargetId=null;member.navPath=[];member.navIndex=0;member.navTimer=0;
+    });
+    worldEventMessage="POLICE ENGAGED · OFFICERS EXCHANGING FIRE WITH GANG MEMBERS";
+    showToast("POLICE ENGAGED · GANG CLASH UNDER FIRE");
+    return true;
   }
   function startCityIncident(type,x,y,source=null){
     if(!["fire","medical"].includes(type))return null;
@@ -1560,7 +1568,8 @@
         }else{
           car.angle=Math.atan2(call.y-car.y,call.x-car.x);
           if(!call.arriveAt)call.arriveAt=cityClock+5;
-          breakUpGangFightAt(call);
+          engageGangFightAt(call,car);
+          if(call.gangIntervention){car.incidentTarget=null;car.responding=false;delete car.roadRoute;car.roadRouteIndex=0;car.roadRouteTimer=0;car.roadStuckTime=0;return;}
           if(cityClock>=call.arriveAt){
             car.incidentTarget=null;car.responding=false;
             delete car.roadRoute;car.roadRouteIndex=0;car.roadRouteTimer=0;car.roadStuckTime=0;
@@ -1620,8 +1629,17 @@
           if(cop.navTimer<=0||moved||!cop.navPath||cop.navIndex>=cop.navPath.length)setPoliceNavigation(cop,call.x,call.y);
           cop.walking=followPoliceNavigation(cop,dt,66);
         }else{cop.walking=false;cop.facing=Math.atan2(call.y-cop.y,call.x-cop.x);if(!call.arriveAt)call.arriveAt=cityClock+5;
-          breakUpGangFightAt(call);
+          engageGangFightAt(call,cop);
+          if(call.gangIntervention){cop.incidentTarget=null;cop.responding=true;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;return;}
           if(cityClock>=call.arriveAt){cop.incidentTarget=null;cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;}}
+        return;
+      }
+      if(cop.gangTargetId){
+        const target=enemies.find(enemy=>enemy.id===cop.gangTargetId&&enemy.health>0);
+        if(!target){cop.gangTargetId=null;cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;return;}
+        const d=Math.hypot(target.x-cop.x,target.y-cop.y);cop.facing=Math.atan2(target.y-cop.y,target.x-cop.x);
+        if(d>28){cop.navTimer=(cop.navTimer||0)-dt;if(cop.navTimer<=0||!cop.navPath||cop.navIndex>=cop.navPath.length)setPoliceNavigation(cop,target.x,target.y);cop.walking=followPoliceNavigation(cop,dt,72);}
+        else{cop.walking=false;cop.attack=Math.max(0,(cop.attack||0)-dt);if(cop.attack<=0){cop.attack=1.05;target.health=Math.max(0,target.health-18);target.hitFlash=.16;if(target.health<=0){const rescue=startCityIncident("medical",target.x,target.y,{patient:target,gangCasualty:true});target.respawnAt=rescue?0:performance.now()+90000;target.state="down";target.policeTarget=null;cop.gangTargetId=null;}}}
         return;
       }
       if(!wantedLevel)return;
