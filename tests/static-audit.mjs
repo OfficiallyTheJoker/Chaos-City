@@ -22,6 +22,12 @@ for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", a
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
 assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
+
+assert.match(css,/\.pause-overlay\{[\s\S]*?env\(safe-area-inset-top\)[\s\S]*?overflow-y:auto/, "Pause overlay must respect device safe areas and remain scrollable");
+assert.match(css,/\.pause-panel\{[\s\S]*?width:min\(320px,100%\)[\s\S]*?max-height:100%/, "Pause panel must fit within the available screen width and height");
+assert.match(css,/@media\(max-height:560px\) and \(orientation:landscape\)[\s\S]*?\.pause-panel\{width:min\(300px,100%\)/, "Short landscape screens must use a compact pause layout");
+assert.match(html,/style\.css\?v=20261231-pause-menu-fit-1/, "Pause menu layout changes must refresh the stylesheet cache");
+
 const idSet = new Set(ids);
 const lookups = [...main.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const dynamicIds = new Set(["chaos-runtime-failure"]);
