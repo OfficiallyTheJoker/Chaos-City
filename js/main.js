@@ -58,7 +58,7 @@
     {id:"downtown",gang:"THE VELVET JACKALS",color:"#b45aff",x:0,y:0,w:2100,h:1800,control:72},
     {id:"industrial",gang:"IRON SERPENTS",color:"#e6b94b",x:2100,y:0,w:2100,h:1800,control:78},
     {id:"outskirts",gang:"DUST DEVILS",color:"#39d353",x:0,y:1800,w:2100,h:1800,control:66},
-    {id:"carnival",gang:"LAUGHING SKULLS",color:"#f04444",x:2100,y:1800,w:2100,h:1800,control:84}
+    {id:"southeast",gang:"DUST DEVILS",color:"#39d353",x:2100,y:1800,w:2100,h:1800,control:66}
   ];
   let wantedLevel=0,policeHeat=0,lastCrimeReportAt=0,policeUnits=[],policeVehicles=[],encounter=null,nextEncounterAt=0;
   let wantedState="pursuit",lostSightTimer=0,lastKnownPlayer={x:260,y:260};
@@ -383,13 +383,12 @@
       selected.type="stripClub";
     }
     const district=x+w*.5>=WORLD.w/2
-      ? (y+h*.5>=WORLD.h/2?"carnival":"industrial")
+      ? (y+h*.5>=WORLD.h/2?"outskirts":"industrial")
       : (y+h*.5>=WORLD.h/2?"outskirts":"downtown");
     const districtLooks={
       downtown:{neon:"#a45cff",wall:"#241d2c",roof:"#393246"},
       industrial:{neon:"#e6b94b",wall:"#29232a",roof:"#443a34"},
       outskirts:{neon:"#54b987",wall:"#202a27",roof:"#35423c"},
-      carnival:{neon:"#ff5caa",wall:"#2b1a2b",roof:"#493044"}
     };
     const look=districtLooks[district];
     selected.color=look.wall;
@@ -399,53 +398,24 @@
     const architecture=Math.floor(seeded(id*19+Math.round(x)+Math.round(y))*4);
     const baseHeight=selected.type==="tower"?44:selected.type==="glass"?36:selected.type==="industrial"?29:selected.type==="club"||selected.type==="stripClub"?33:25;
     const heightVariation=Math.round((seeded(id*41+Math.round(x*.11)+Math.round(y*.17))-.35)*22);
-    const districtLift=district==="downtown"&&selected.type==="tower"?8:district==="carnival"&&(selected.type==="club"||selected.type==="stripClub")?5:district==="industrial"&&selected.type==="industrial"?4:0;
+    const districtLift=district==="downtown"&&selected.type==="tower"?8:district==="outskirts"&&(selected.type==="club"||selected.type==="stripClub")?5:district==="industrial"&&selected.type==="industrial"?4:0;
     const massHeight=clamp(baseHeight+heightVariation+districtLift,20,62);
     return { x,y,w,h,id,...selected,district,architecture,massHeight,wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
   }
   window.ChaosWorldGeneration.generateBaseCityGeometry({WORLD,buildings,props,makeBuilding,clamp,seeded});
 
-  // Dedicated attraction parcels occupy the expanded southern edge of the map.
-  // Two complete 2x2-block destination campuses aligned to arterial curb lines.
-  const attractionZones=[
-    {id:"carnival-grounds",name:"THE MIDWAY",x:1728,y:1728,w:600,h:600,type:"carnival",entry:{x:2028,y:1748}},
-    {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2472,y:1728,w:600,h:600,type:"circus",entry:{x:2772,y:1748}}
-  ];
-  const attractionParcelCleanup=window.ChaosWorldGeneration.clearCityGeometryFromReservedParcels({zones:attractionZones,buildings,props});
-  const attractionCooldowns={carnival:0,circus:0};
-  const carnivalGames=[
-    {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1809,y:2203,type:"hoops"},
-    {id:"ducks",name:"SHOOT THE DUCKS",prompt:"DUCKS",x:1990,y:2203,type:"ducks"},
-    {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2171,y:2203,type:"snacks"}
-  ];
+  // Carnival and circus campuses are temporarily withdrawn for a future 2.5D rebuild.
+  // Their parcels return to the normal city generator; no attractions, rides or footprints
+  // remain active in the playable world. The detailed art routine is retained as dormant work.
+  const attractionZones=[];
+  const attractionCooldowns={};
+  const carnivalGames=[];
   const carnivalGameCooldowns={};
-  const parkRides=[
-    {id:"coaster",name:"LAUGHING SKULLS COASTER",type:"thrill",x:2115,y:2100,reward:45},
-    {id:"sky-wheel",name:"SKY WHEEL",type:"family",x:1948,y:2028,reward:25},
-    {id:"carousel",name:"MIDWAY CAROUSEL",type:"family",x:1952,y:2160,reward:20},
-    {id:"drop-tower",name:"JESTER DROP TOWER",type:"thrill",x:2253,y:2150,reward:40},
-    {id:"trapeze",name:"FLYING TRAPEZE",type:"circus",x:2772,y:1890,reward:45},
-    {id:"wheel-of-destiny",name:"WHEEL OF DESTINY",type:"circus",x:2960,y:2040,reward:45},
-    {id:"acrobatics",name:"ACROBATICS ARENA",type:"circus",x:2760,y:2200,reward:30}
-  ];
+  const parkRides=[];
   const parkRideCooldowns={};
   let activeParkRide=null,parkRideEndsAt=0,parkRideStartedAt=0;
-  carnivalRideFootprints=[
-    {id:"ferris-wheel",x:1820,y:1905,w:116,h:140},
-    {id:"coaster-track",x:2025,y:1845,w:260,h:245},
-    {id:"carousel",x:1835,y:2110,w:105,h:100},
-    {id:"drop-tower",x:2150,y:2110,w:90,h:120},
-    ...carnivalGames.map(g=>({id:"booth-"+g.id,x:g.x-43,y:g.y-25,w:86,h:50})),
-    {id:"grand-big-top",x:2650,y:1900,w:245,h:180},
-    {id:"circus-trapeze-rig",x:2670,y:1790,w:200,h:90},
-    {id:"circus-wheel-rig",x:2830,y:1960,w:110,h:150},
-    {id:"circus-arena",x:2585,y:2110,w:160,h:120},
-    {id:"circus-ticket-east",x:2910,y:2180,w:72,h:42},
-    {id:"circus-ticket-west",x:2540,y:2180,w:72,h:42},
-    {id:"side-show-east",x:2910,y:2080,w:68,h:58},
-    {id:"side-show-west",x:2505,y:2080,w:68,h:58}
-  ];
-  const inCarnivalGrounds=(x,y,r=0)=>attractionZones.some(z=>z.type==="carnival"&&x+r>z.x&&x-r<z.x+z.w&&y+r>z.y&&y-r<z.y+z.h);
+  carnivalRideFootprints=[];
+  const inCarnivalGrounds=()=>false;
   const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","CARNIVAL WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","THE BIG TOP RD","OUTLAW AVE"];
   const horizontalStreetNames=["LAUGH TRACK AVE","FIRECRACKER BLVD","PANDEMONIUM ST","RIOT ROW","BEDLAM AVE","CONFETTI WAY","SPOTLIGHT ST","NOISEMAKER AVE","JESTER ROW","MIDWAY BLVD","HOUSE OF CARDS ST","MAYHEM MILE","FINAL ACT AVE"];
   const verticalStreetName=i=>verticalStreetNames[clamp(i,0,verticalStreetNames.length-1)];
@@ -876,7 +846,7 @@
   const missionDetail = document.querySelector(".objective-card>span:last-of-type");
   function renderObjective(){
     missionTitle.textContent=!flagGunFound?"BOOM! FLAG RUN":specialUnlocked?"CITY IS YOURS":"OPEN CITY";
-    missionDetail.textContent=!flagGunFound?"Find the hidden BOOM! Flag Gun in the Carnival District. Recover it, then use R / BOOM! to fire explosive flag rounds.":specialUnlocked?"Explore the districts, take on nearby hostiles, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth.";
+    missionDetail.textContent=!flagGunFound?"Find the hidden BOOM! Flag Gun cache in the Industrial Zone. Recover it, then use R / BOOM! to fire explosive flag rounds.":specialUnlocked?"Explore the districts, take on nearby hostiles, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth.";
     progressEl.style.width=specialUnlocked?"100%":"0%";updateSpecialButton();
   }
   function unlockPackage(){
@@ -895,7 +865,7 @@
       contractStatus.textContent=activeContract.action+" · REWARD $"+activeContract.reward+" / "+activeContract.xp+" XP · WALLET $"+credits+" · REP "+reputationRank();
     }else{
       missionTitle.textContent=!flagGunFound?"BOOM! FLAG RUN":specialUnlocked?"CITY IS YOURS":"OPEN CITY";
-      missionDetail.textContent=!flagGunFound?"Find the hidden BOOM! Flag Gun in the Carnival District. Recover it, then fire explosive flag rounds.":specialUnlocked?"Visit the purple FIXER marker to accept contracts, explore districts, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth. Visit the FIXER for contracts.";
+      missionDetail.textContent=!flagGunFound?"Find the hidden BOOM! Flag Gun cache in the Industrial Zone. Recover it, then fire explosive flag rounds.":specialUnlocked?"Visit the purple FIXER marker to accept contracts, explore districts, and stay alive.":"Explore freely. Find the glowing package in the Industrial Zone to unlock Chattering Teeth. Visit the FIXER for contracts.";
       progressEl.style.width=Math.min(100,(contractsCompleted%contracts.length)/contracts.length*100)+"%";
       contractStatus.textContent="CONTRACTS "+contractsCompleted+"/"+contracts.length+" · $"+credits+" · "+playerXP+" XP · "+reputationRank()+" · VISIT FIXER";
     }
@@ -1645,7 +1615,7 @@
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
-    districtEl.textContent = player.x >= WORLD.w/2 ? (player.y >= WORLD.h/2 ? "CARNIVAL DISTRICT" : "INDUSTRIAL ZONE") : (player.y >= WORLD.h/2 ? "THE OUTSKIRTS" : "DOWNTOWN");
+    districtEl.textContent = player.x >= WORLD.w/2 ? (player.y >= WORLD.h/2 ? "SOUTHEAST DISTRICT" : "INDUSTRIAL ZONE") : (player.y >= WORLD.h/2 ? "THE OUTSKIRTS" : "DOWNTOWN");
     updateVehicleButton();
   }
 
@@ -2051,269 +2021,8 @@ function drawFreewaySupportPlots(){
     window.ChaosRendering.drawFreewaySupportPlots({ctx,freewayPierPlots,camera,width,height,CAMERA_PITCH});
   }
 
-  function drawAttractionGrounds(){
-    const raisedBox=(x,y,w,h,depth,front,side,top,accent)=>{
-      const dx=depth*.58,dy=depth*.38;
-      ctx.fillStyle="#02040ac9";ctx.beginPath();ctx.ellipse(x+w*.55+dx,y+h*.62+dy,w*.62+dx,h*.48+dy,.06,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+dx,y+dy);ctx.lineTo(x+w+dx,y+h+dy);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
-      ctx.fillStyle=front;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w+dx,y+h+dy);ctx.lineTo(x+dx,y+h+dy);ctx.closePath();ctx.fill();
-      ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w+dx,y+dy);ctx.lineTo(x+dx,y+dy);ctx.closePath();ctx.fill();
-      ctx.strokeStyle=accent;ctx.lineWidth=1.8;ctx.stroke();
-    };
-    const verticalRide=(x,baseY,draw)=>{ctx.save();ctx.translate(x,baseY);ctx.scale(1,1/CAMERA_PITCH);draw();ctx.restore();};
-    const drawBigTop=(x,baseY,rx,ry,accent)=>{
-      verticalRide(x,baseY,()=>{
-        ctx.fillStyle="#05091299";ctx.beginPath();ctx.ellipse(0,0,rx+12,ry+8,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle="#171d2a";ctx.beginPath();ctx.ellipse(0,-8,rx,ry,0,0,Math.PI*2);ctx.fill();
-        // Individual canvas gores rise to the mast; the striped wall remains a low, walk-around structure.
-        for(let n=0;n<12;n++){
-          const a=n*Math.PI/6,b=(n+1)*Math.PI/6;
-          ctx.fillStyle=n%2?"#b72e49":"#eadcc5";ctx.beginPath();
-          ctx.moveTo(0,-104);ctx.quadraticCurveTo(rx*.52*Math.cos((a+b)/2),-58+ry*.35*Math.sin((a+b)/2),rx*Math.cos(b),-8+ry*Math.sin(b));
-          ctx.lineTo(rx*Math.cos(a),-8+ry*Math.sin(a));ctx.quadraticCurveTo(rx*.52*Math.cos(a),-52+ry*.35*Math.sin(a),0,-104);ctx.closePath();ctx.fill();
-        }
-        ctx.strokeStyle="#e9dfcd";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,-8,rx,ry,0,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle="#e9dfcd";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-105);ctx.lineTo(0,2);ctx.stroke();
-        ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(0,-122);ctx.lineTo(28,-113);ctx.lineTo(0,-104);ctx.closePath();ctx.fill();
-        for(let n=0;n<24;n++){const a=n*Math.PI/12;ctx.fillStyle=n%2?"#fff0b5":accent;ctx.beginPath();ctx.arc(rx*Math.cos(a),-8+ry*Math.sin(a),2,0,Math.PI*2);ctx.fill();}
-      });
-    };
-    attractionZones.forEach(z=>{
-      if(z.x+z.w<camera.x-100||z.y+z.h<camera.y-100||z.x>camera.x+width+100||z.y>camera.y+height/CAMERA_PITCH+100)return;
-      const carnival=z.type==="carnival",accent=carnival?"#ff5caa":"#e6b94b";
-      const cx=z.x+z.w*.5;
-      // Each attraction is a landscaped, pedestrian-only superblock with a real central promenade.
-      ctx.fillStyle=carnival?"#26343a":"#202a37";ctx.fillRect(z.x,z.y,z.w,z.h);
-      ctx.fillStyle=carnival?"#39464a":"#344253";ctx.fillRect(z.x+12,z.y+12,z.w-24,z.h-24);
-      ctx.fillStyle=carnival?"#4b5550":"#3d4652";ctx.fillRect(z.x+26,z.y+26,z.w-52,z.h-52);
-      ctx.fillStyle="#77756a";ctx.fillRect(cx-24,z.y+20,48,z.h-40);ctx.fillRect(z.x+28,z.y+z.h*.69,z.w-56,28);
-      ctx.fillStyle="#a9a38d";ctx.fillRect(cx-20,z.y+20,2,z.h-40);ctx.fillRect(cx+18,z.y+20,2,z.h-40);
-      ctx.strokeStyle="#c7bea4";ctx.lineWidth=1.5;ctx.setLineDash([9,9]);ctx.strokeRect(z.x+22,z.y+22,z.w-44,z.h-44);ctx.setLineDash([]);
-      // Fence has a proper north entrance aligned to the park entry, not a closed decorative border.
-      ctx.fillStyle="#111923";ctx.fillRect(z.x+8,z.y+8,z.w-16,8);ctx.fillRect(z.x+8,z.y+8,8,z.h-16);ctx.fillRect(z.x+z.w-16,z.y+8,8,z.h-16);ctx.fillRect(z.x+8,z.y+z.h-16,z.w-16,8);
-      ctx.fillStyle="#aeb8bd";ctx.fillRect(z.x+8,z.y+8,z.w-16,2);ctx.fillRect(z.x+8,z.y+8,2,z.h-16);
-      // Layered park infrastructure: curb cuts, tiled promenade, planted islands,
-      // benches, lamp standards and wayfinding share the same raised 2.5D language as city props.
-      const paving=(x,y,w,h,step=24)=>{
-        ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-        for(let yy=y;yy<y+h;yy+=step){
-          for(let xx=x;xx<x+w;xx+=step){
-            const alt=(Math.floor((xx-x)/step)+Math.floor((yy-y)/step))%2;
-            ctx.fillStyle=alt?"#777c78":"#85877e";ctx.fillRect(xx+1,yy+1,step-2,step-2);
-            ctx.strokeStyle="#aaa894";ctx.lineWidth=.7;ctx.strokeRect(xx+1,yy+1,step-2,step-2);
-          }
-        }ctx.restore();
-      };
-      paving(cx-20,z.y+20,40,z.h-40,20);
-      paving(z.x+30,z.y+z.h*.69,z.w-60,26,22);
-      const planter=(x,y,w,h)=>{
-        raisedBox(x,y,w,h,8,"#34433d","#1a2826","#586b58","#9eaa8b");
-        ctx.fillStyle="#203c2e";ctx.fillRect(x+4,y+3,w-8,h-6);
-        for(let n=0;n<Math.max(3,Math.floor(w/13));n++){
-          const px=x+8+n*(w-16)/Math.max(2,Math.floor(w/13)-1),py=y+h*.48;
-          ctx.fillStyle=n%2?"#47794d":"#5b8c58";ctx.beginPath();ctx.arc(px,py,4+(n%3),0,Math.PI*2);ctx.fill();
-          ctx.fillStyle="#b6c78c";ctx.beginPath();ctx.arc(px-2,py-2,1.5,0,Math.PI*2);ctx.fill();
-        }
-      };
-      const parkLamp=(x,y)=>{
-        verticalRide(x,y,()=>{
-          ctx.fillStyle="#101923";ctx.fillRect(-2,-2,4,5);ctx.fillStyle="#56697a";ctx.fillRect(-1,-31,2,30);
-          ctx.fillStyle="#1c2a37";ctx.fillRect(-5,-34,10,5);ctx.fillStyle="#f8e6a4";
-          ctx.shadowColor="#ffe6a1";ctx.shadowBlur=10;ctx.beginPath();ctx.arc(0,-35,3,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-        });
-      };
-      const parkBench=(x,y)=>{
-        raisedBox(x,y,24,7,5,"#493c32","#211d1b","#916c4d","#c5a879");
-        ctx.fillStyle="#1b2730";ctx.fillRect(x+3,y+8,3,6);ctx.fillRect(x+18,y+8,3,6);
-      };
-      // Repeated paving seams, planted beds and furniture give the superblock the scale
-      // and visual density of the surrounding streets instead of a flat colored rectangle.
-      planter(z.x+42,z.y+52,54,22);planter(z.x+z.w-96,z.y+52,54,22);
-      planter(z.x+42,z.y+z.h-88,54,22);planter(z.x+z.w-96,z.y+z.h-88,54,22);
-      [[z.x+130,z.y+80],[z.x+z.w-130,z.y+80],[z.x+130,z.y+z.h-82],[z.x+z.w-130,z.y+z.h-82]].forEach(([x,y])=>parkLamp(x,y));
-      [[cx-78,z.y+z.h*.48],[cx+54,z.y+z.h*.48],[z.x+118,z.y+z.h*.72],[z.x+z.w-142,z.y+z.h*.72]].forEach(([x,y])=>parkBench(x,y));
-      // Low curb islands, bollards and drainage cuts visually connect the park gates to the city sidewalk.
-      ctx.fillStyle="#b7b4a4";ctx.fillRect(z.x+18,z.y+z.h-24,z.w-36,5);
-      for(let n=0;n<Math.floor(z.w/42);n++){
-        const bx=z.x+22+n*42;
-        if(Math.abs(bx-cx)<64)continue;
-        ctx.fillStyle="#25313b";ctx.fillRect(bx,z.y+z.h-34,5,10);
-        ctx.fillStyle="#e6b94b";ctx.fillRect(bx,z.y+z.h-34,5,2);
-      }
-      const gateX=cx-48;
-      ctx.fillStyle="#101722";ctx.fillRect(gateX-8,z.y-7,112,22);
-      ctx.fillStyle=accent;ctx.fillRect(gateX,z.y-5,96,4);
-      ctx.fillStyle="#f5edf4";ctx.font="900 9px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=8;ctx.fillText(carnival?"THE MIDWAY GATE":"GRAND CIRCUS GATE",cx,z.y+7);ctx.shadowBlur=0;
-      // Ticket pedestals flank the entrance; the clear centerline remains open for players.
-      [-66,66].forEach((dx,i)=>{raisedBox(cx+dx-12,z.y+31,24,20,8,"#26313d","#111923",i?"#b94355":"#d5b45c",accent);ctx.fillStyle="#f5edf4";ctx.font="700 5px Inter";ctx.fillText("TICKETS",cx+dx,z.y+43);});
-      if(carnival){
-        // Ferris wheel: compact ride footprint, visible A-frame, gondolas and boarding deck.
-        const wheelX=1960,wheelBase=2028,wheelR=48;
-        verticalRide(wheelX,wheelBase,()=>{
-          ctx.fillStyle="#02040a99";ctx.beginPath();ctx.ellipse(0,0,48,10,0,0,Math.PI*2);ctx.fill();
-          ctx.strokeStyle="#172431";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-31,0);ctx.lineTo(0,-94);ctx.lineTo(31,0);ctx.stroke();
-          ctx.strokeStyle="#8b9baa";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-wheelR,wheelR,0,Math.PI*2);ctx.stroke();
-          ctx.strokeStyle="#dce5ed";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,-wheelR,wheelR-3,0,Math.PI*2);ctx.stroke();
-          for(let n=0;n<12;n++){const a=n*Math.PI/6+cityClock*.10,px=wheelR*Math.cos(a),py=-wheelR+wheelR*Math.sin(a);ctx.strokeStyle="#d5dfe8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-wheelR);ctx.lineTo(px,py);ctx.stroke();ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#65d9e8"][n%4];ctx.fillRect(px-4,py-3,8,7);ctx.fillStyle="#111923";ctx.fillRect(px-3,py+3,6,2);}
-          for(let n=0;n<24;n++){const a=n*Math.PI/12+cityClock*.10;ctx.fillStyle=n%2?"#fff0b5":"#ff5caa";ctx.beginPath();ctx.arc(wheelR*Math.cos(a),-wheelR+wheelR*Math.sin(a),1.6,0,Math.PI*2);ctx.fill();}
-          ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(0,-wheelR,6,0,Math.PI*2);ctx.fill();
-        });
-        raisedBox(1915,2025,90,22,10,"#1b2937","#101a25","#405468","#65d9e8");
-        ctx.fillStyle="#f5edf4";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("SKY WHEEL",1960,2040);
-        // Compact coaster: continuous track, matched support bents, station and queue lanes.
-        const coaster=[{x:2100,y:2028,h:48},{x:2125,y:1994,h:74},{x:2150,y:1982,h:88},{x:2175,y:1995,h:72},{x:2200,y:2028,h:48}];
-        coaster.forEach(p=>verticalRide(p.x,p.y,()=>{
-          ctx.strokeStyle="#182532";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-p.h);ctx.stroke();
-          ctx.strokeStyle="#526c7d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-p.h*.48);ctx.lineTo(7,-p.h*.72);ctx.moveTo(7,-p.h*.48);ctx.lineTo(-7,-p.h*.72);ctx.stroke();
-        }));
-        verticalRide(2150,2028,()=>{
-          ctx.strokeStyle="#bb3e55";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-52,-48);ctx.bezierCurveTo(-32,-94,-10,-94,0,-56);ctx.bezierCurveTo(14,-12,38,-15,52,-55);ctx.stroke();
-          ctx.strokeStyle="#f1c35d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-52,-48);ctx.bezierCurveTo(-32,-94,-10,-94,0,-56);ctx.bezierCurveTo(14,-12,38,-15,52,-55);ctx.stroke();ctx.lineCap="butt";
-        });
-        raisedBox(2108,2040,84,28,12,"#243b4b","#111d28","#526b7d","#e6b94b");
-        ctx.fillStyle="#f5edf4";ctx.font="900 6px Inter";ctx.textAlign="center";ctx.fillText("COASTER STATION",2150,2058);
-        // Carousel is a low circular platform with a real canopy, central pole and hanging horses.
-        raisedBox(1915,2110,82,72,12,"#273b42","#15242a","#526b64","#e6b94b");
-        verticalRide(1956,2165,()=>{
-          ctx.fillStyle="#b94255";ctx.beginPath();ctx.ellipse(0,-22,36,11,0,0,Math.PI*2);ctx.fill();
-          ctx.fillStyle="#e7d7bd";ctx.beginPath();ctx.ellipse(0,-39,34,9,0,0,Math.PI*2);ctx.fill();
-          for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.14,px=27*Math.cos(a),py=-25+8*Math.sin(a);ctx.strokeStyle="#e6b94b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py-26);ctx.lineTo(px,py+2);ctx.stroke();ctx.fillStyle=n%2?"#65d9e8":"#f5e9d4";ctx.beginPath();ctx.ellipse(px,py,4,3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#b94255";ctx.fillRect(px-2,py-5,4,5);}
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-66);ctx.lineTo(0,-20);ctx.stroke();
-          ctx.fillStyle="#f7e9d4";ctx.beginPath();ctx.arc(0,-68,4,0,Math.PI*2);ctx.fill();
-        });
-        // Complete coaster circuit with a lift hill, drop, banked return and animated train.
-        verticalRide(2155,2075,()=>{
-          const track=()=>{ctx.beginPath();ctx.moveTo(-108,-28);ctx.bezierCurveTo(-104,-92,-74,-112,-48,-102);ctx.bezierCurveTo(-20,-92,-22,-18,5,-18);ctx.bezierCurveTo(35,-18,30,-86,58,-82);ctx.bezierCurveTo(90,-78,110,-36,100,-8);ctx.bezierCurveTo(90,18,48,18,20,10);ctx.bezierCurveTo(-8,2,-25,28,-50,22);ctx.bezierCurveTo(-76,16,-92,0,-108,-28);};
-          ctx.strokeStyle="#111c29";ctx.lineWidth=13;ctx.lineJoin="round";track();ctx.stroke();
-          ctx.strokeStyle="#bf3e59";ctx.lineWidth=7;track();ctx.stroke();
-          ctx.strokeStyle="#f4c96a";ctx.lineWidth=2;track();ctx.stroke();
-          for(let n=0;n<15;n++){const u=n/14,px=-100+u*195,py=-24-45*Math.sin(u*Math.PI*2)-20*Math.sin(u*Math.PI*4);ctx.strokeStyle="#344d62";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,12);ctx.lineTo(px,py);ctx.stroke();ctx.strokeStyle="#71869a";ctx.beginPath();ctx.moveTo(px-5,12);ctx.lineTo(px+5,12);ctx.stroke();}
-          const t=(cityClock*.12)%1,tx=-108+t*195,ty=-25-45*Math.sin(t*Math.PI*2)-20*Math.sin(t*Math.PI*4);
-          ctx.save();ctx.translate(tx,ty-8);ctx.rotate(-.18*Math.cos(t*Math.PI*4));
-          for(let c=0;c<3;c++){ctx.fillStyle=c?"#f2bd49":"#f04e62";ctx.fillRect(-9+c*11,-7,10,8);ctx.fillStyle="#172333";ctx.fillRect(-8+c*11,-5,7,3);}
-          ctx.restore();
-        });
-        raisedBox(2048,2090,130,34,14,"#273d4d","#101b28","#596f81","#f1c35d");
-        ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("LAUGHING SKULLS • BOARDING",2113,2111);
-        // Compact drop tower has an animated carriage and visible guide rails.
-        verticalRide(2230,2180,()=>{
-          ctx.strokeStyle="#9eb2c2";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-7,-116);ctx.lineTo(7,-116);ctx.lineTo(17,0);ctx.stroke();
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-114);ctx.lineTo(0,-12);ctx.stroke();
-          const lift=cityClock%7<3?cityClock%3/3:1-(cityClock%7-3)/4;
-          ctx.fillStyle="#f04444";ctx.fillRect(-15,-22-lift*75,30,12);
-          for(let n=0;n<6;n++){ctx.fillStyle="#e6b94b";ctx.fillRect(-21+n*8,-3,3,8);}
-        });
-        raisedBox(2194,2180,72,22,10,"#273b4a","#101820","#536b7b","#f04444");
-        ctx.fillStyle="#fff1d6";ctx.font="900 6px Inter";ctx.fillText("DROP TOWER",2230,2195);
-        // Midway atmosphere: festoon bulbs, pennants, queue switchbacks and prize displays.
-        verticalRide(2050,1878,()=>{
-          ctx.strokeStyle="#d8c69a";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-112,-4);ctx.quadraticCurveTo(0,28,112,-4);ctx.stroke();
-          for(let n=0;n<13;n++){const x=-108+n*18.0,y=-4+26*(1-Math.pow(x/112,2));ctx.fillStyle=n%2?"#fff0b5":"#ff5caa";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=6;ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();}
-          ctx.shadowBlur=0;
-          for(let n=0;n<7;n++){const x=-90+n*30;ctx.fillStyle=n%2?"#e6b94b":"#f04444";ctx.beginPath();ctx.moveTo(x,-4);ctx.lineTo(x+8,13);ctx.lineTo(x+16,-4);ctx.closePath();ctx.fill();}
-        });
-        const queueRail=(x,y,w,h,accent)=>{
-          ctx.strokeStyle="#d8c9a7";ctx.lineWidth=2;
-          for(let row=0;row<2;row++){
-            const yy=y+row*h;ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke();
-            for(let n=0;n<=4;n++){const px=x+n*w/4;ctx.fillStyle="#273544";ctx.fillRect(px-2,yy-3,4,7);ctx.fillStyle=accent;ctx.fillRect(px-2,yy-3,4,2);}
-          }
-          ctx.strokeStyle="#d8c9a7";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.moveTo(x+w,y);ctx.lineTo(x+w,y+h);ctx.stroke();
-        };
-        queueRail(2042,1984,80,26,"#f04444");
-        queueRail(1855,2050,76,24,"#65d9e8");
-        queueRail(2182,2120,52,22,"#e6b94b");
-        // Decorative entrance marquee and illuminated directional signs.
-        raisedBox(1992,1768,72,16,9,"#202d3b","#111923","#53677a","#ff5caa");
-        ctx.fillStyle="#fff0d8";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.shadowColor="#ff5caa";ctx.shadowBlur=7;ctx.fillText("MIDWAY • RIDES • GAMES",2028,1779);ctx.shadowBlur=0;
-        [[1840,1990],[2280,2010],[2300,2200]].forEach(([x,y],i)=>{
-          raisedBox(x,y,22,14,7,"#263441","#101923","#53677a",i%2?"#65d9e8":"#e6b94b");
-          ctx.fillStyle="#fff0d8";ctx.font="900 5px Inter";ctx.textAlign="center";ctx.fillText(i===0?"FOOD":i===1?"EXIT":"GAMES",x+11,y+10);
-        });
-        carnivalGames.forEach((game,i)=>{
-          const bx=game.x-43,by=game.y-25,glow=["#e6b94b","#65d9e8","#39d353"][i];
-          raisedBox(bx,by,86,50,14,"#34283b","#171421","#57465d",glow);
-          // Individual booth fascia, striped awning, bulbs, game counter and prize display.
-          ctx.fillStyle="#101722";ctx.fillRect(bx+4,by-17,78,18);
-          for(let stripe=0;stripe<8;stripe++){ctx.fillStyle=stripe%2?glow:"#e8d9c8";ctx.beginPath();ctx.moveTo(bx+5+stripe*9.5,by-17);ctx.lineTo(bx+14+stripe*9.5,by-17);ctx.lineTo(bx+14+stripe*9.5,by-7);ctx.lineTo(bx+5+stripe*9.5,by-7);ctx.closePath();ctx.fill();}
-          ctx.fillStyle="#101722";ctx.fillRect(bx+7,by-5,72,10);ctx.fillStyle=glow;ctx.fillRect(bx+9,by-4,68,2);
-          ctx.fillStyle="#f5edf2";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.shadowColor=glow;ctx.shadowBlur=5;ctx.fillText(game.name,bx+43,by+2);ctx.shadowBlur=0;
-          for(let bulb=0;bulb<7;bulb++){ctx.fillStyle=bulb%2?"#fff0b5":glow;ctx.beginPath();ctx.arc(bx+10+bulb*11,by-19,1.7,0,Math.PI*2);ctx.fill();}
-          ctx.fillStyle="#d9c6a8";ctx.fillRect(bx+9,by+10,68,5);ctx.fillStyle="#090e16";ctx.fillRect(bx+12,by+15,62,4);
-          if(game.type==="hoops"){for(let n=0;n<2;n++){const hx=bx+25+n*36;ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.strokeRect(hx-9,by+14,18,13);ctx.strokeStyle="#e6b94b";ctx.beginPath();ctx.arc(hx,by+28,7,0,Math.PI);ctx.stroke();ctx.fillStyle="#f07a39";ctx.beginPath();ctx.arc(hx,by+17,4,0,Math.PI*2);ctx.fill();}}
-          else if(game.type==="ducks"){for(let n=0;n<4;n++){const dx=bx+17+n*17,dy=by+26+Math.sin(cityClock*2+n)*2;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.ellipse(dx,dy,6,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f4edf4";ctx.beginPath();ctx.arc(dx+5,dy-3,2.5,0,Math.PI*2);ctx.fill();}}
-          else{ctx.fillStyle="#e6b94b";ctx.fillRect(bx+14,by+17,15,12);ctx.fillStyle="#d94b4b";ctx.fillRect(bx+35,by+17,15,12);ctx.fillStyle="#75c9e8";ctx.fillRect(bx+56,by+17,15,12);}
-          // Queue rails are set to the booth frontage, not across the central pedestrian path.
-          ctx.strokeStyle="#d9c6a8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(bx+8,by+59);ctx.lineTo(bx+78,by+59);ctx.stroke();
-          [8,78].forEach(qx=>{ctx.fillStyle="#c5a56d";ctx.fillRect(bx+qx-2,by+53,4,9);});
-        });
-        [[2038,2130],[2255,2130],[1888,2180],[2280,2190]].forEach(([tx,ty],i)=>{ctx.fillStyle="#17251f";ctx.beginPath();ctx.ellipse(tx,ty+5,11,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=i%2?"#397653":"#4b8757";ctx.beginPath();ctx.arc(tx,ty-5,8,0,Math.PI*2);ctx.fill();});
-      }else{
-        // Circus grounds are a compact campus, not a single tent-shaped roof filling the block.
-        // A modest big top anchors the center; ticket booths and side-show tents form a walkable ring.
-        drawBigTop(2740,2070,96,48,accent);
-        raisedBox(2640,2090,200,26,12,"#283444","#111923","#596779","#e6b94b");
-        ctx.fillStyle="#f5edf4";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("THE GRAND CIRCUS • MAIN BIG TOP",2740,2107);
-        // Circus performance rig: flying trapeze, twin Wheel of Destiny and acrobatics ring.
-        verticalRide(2772,1900,()=>{
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-92,-5);ctx.lineTo(-92,-70);ctx.lineTo(92,-70);ctx.lineTo(92,-5);ctx.stroke();
-          ctx.strokeStyle="#d5e0e8";ctx.lineWidth=2;
-          for(let n=0;n<5;n++){const x=-68+n*34;ctx.beginPath();ctx.moveTo(x,-70);ctx.lineTo(x+Math.sin(cityClock*1.7+n)*9,-25);ctx.stroke();}
-          ctx.strokeStyle="#f04444";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-82,-25);ctx.lineTo(82,-25);ctx.stroke();
-          ctx.fillStyle="#fff0c9";for(let n=0;n<10;n++){ctx.beginPath();ctx.arc(-88+n*19,-74,2,0,Math.PI*2);ctx.fill();}
-        });
-        verticalRide(2900,2040,()=>{
-          for(let w=0;w<2;w++){const x=w?22:-22;ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,-48,24,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#d8e4ee";ctx.lineWidth=1.5;for(let n=0;n<8;n++){const q=n*Math.PI/4+cityClock*.22*(w?1:-1);ctx.beginPath();ctx.moveTo(x,-48);ctx.lineTo(x+24*Math.cos(q),-48+24*Math.sin(q));ctx.stroke();}ctx.fillStyle="#f04444";ctx.beginPath();ctx.arc(x,-48,4,0,Math.PI*2);ctx.fill();}
-          ctx.strokeStyle="#9aaabd";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-62,0);ctx.lineTo(-22,-48);ctx.lineTo(22,-48);ctx.lineTo(62,0);ctx.stroke();
-        });
-        raisedBox(2840,2050,120,22,12,"#283748","#101722","#586b7e","#e6b94b");
-        ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("WHEEL OF DESTINY",2900,2065);
-        verticalRide(2650,2200,()=>{
-          ctx.fillStyle="#b94355";ctx.beginPath();ctx.ellipse(0,0,56,28,0,0,Math.PI*2);ctx.fill();
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,-4,56,28,0,0,Math.PI*2);ctx.stroke();
-          for(let n=0;n<8;n++){const q=n*Math.PI/4+cityClock*.1;ctx.fillStyle="#fff0d8";ctx.beginPath();ctx.arc(48*Math.cos(q),-4+22*Math.sin(q),4,0,Math.PI*2);ctx.fill();}
-          ctx.fillStyle="#e6b94b";ctx.fillRect(-7,-42,14,40);
-        });
-        raisedBox(2588,2180,124,25,12,"#27394b","#101923","#596b7d","#e6b94b");
-        ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.fillText("ACROBATICS ARENA",2650,2197);
-        // Big-top guy ropes, illuminated entrance canopy, act banners and circus midway details.
-        verticalRide(2740,2070,()=>{
-          for(let n=0;n<12;n++){const a=n*Math.PI/6,ex=112*Math.cos(a),ey=-8+55*Math.sin(a);
-            ctx.strokeStyle="#b9b4a7";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-105);ctx.lineTo(ex,ey);ctx.stroke();
-            ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(ex,ey,2,0,Math.PI*2);ctx.fill();
-          }
-          ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(0,-126);ctx.lineTo(24,-119);ctx.lineTo(0,-112);ctx.closePath();ctx.fill();
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-54,-9);ctx.lineTo(-54,-30);ctx.lineTo(54,-30);ctx.lineTo(54,-9);ctx.stroke();
-          for(let n=0;n<9;n++){ctx.fillStyle=n%2?"#fff0b5":"#f04444";ctx.beginPath();ctx.arc(-48+n*12,-31,2,0,Math.PI*2);ctx.fill();}
-        });
-        verticalRide(2600,2020,()=>{
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-42,0);ctx.lineTo(-42,-44);ctx.lineTo(42,-44);ctx.lineTo(42,0);ctx.stroke();
-          ctx.fillStyle="#a92e48";ctx.fillRect(-38,-40,76,30);
-          ctx.fillStyle="#fff0d8";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("LIVE ACTS",0,-22);
-          for(let n=0;n<7;n++){ctx.fillStyle=n%2?"#fff0b5":"#e6b94b";ctx.beginPath();ctx.arc(-32+n*11,-43,2,0,Math.PI*2);ctx.fill();}
-        });
-        verticalRide(2900,2180,()=>{
-          ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-46,0);ctx.lineTo(-46,-30);ctx.lineTo(46,-30);ctx.lineTo(46,0);ctx.stroke();
-          for(let n=0;n<6;n++){ctx.fillStyle=n%2?"#f04444":"#f5e8d0";ctx.beginPath();ctx.moveTo(-40+n*16,-30);ctx.lineTo(-32+n*16,-17);ctx.lineTo(-24+n*16,-30);ctx.closePath();ctx.fill();}
-        });
-        const sideTent=(x,y,mainColor)=>{
-          verticalRide(x,y,()=>{
-            ctx.fillStyle="#080d16a8";ctx.beginPath();ctx.ellipse(0,0,32,13,0,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle=mainColor;ctx.beginPath();ctx.moveTo(-30,-2);ctx.lineTo(-22,-27);ctx.lineTo(0,-44);ctx.lineTo(22,-27);ctx.lineTo(30,-2);ctx.closePath();ctx.fill();
-            ctx.fillStyle="#e8dcc8";ctx.beginPath();ctx.moveTo(0,-44);ctx.lineTo(22,-27);ctx.lineTo(30,-2);ctx.lineTo(0,-2);ctx.closePath();ctx.fill();
-            ctx.strokeStyle="#e8dcc8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-30,-2);ctx.lineTo(-22,-27);ctx.lineTo(0,-44);ctx.lineTo(22,-27);ctx.lineTo(30,-2);ctx.stroke();
-          });
-        };
-        sideTent(2600,2110,"#a93249");sideTent(2880,2110,"#344f7c");
-        raisedBox(2588,2165,72,42,12,"#1a2431","#0b121b","#3a4a5c","#e6b94b");
-        raisedBox(2800,2165,72,42,12,"#151d29","#0a1018","#344253","#f04444");
-        ctx.fillStyle="#f5edf4";ctx.font="900 6px Inter";ctx.textAlign="center";ctx.fillText("TICKETS",2624,2190);ctx.fillText("SOUVENIRS",2836,2190);
-        // A clear cross-aisle links side attractions without forcing visitors through the big top.
-        ctx.strokeStyle="#b8b09a";ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(z.x+36,2228);ctx.lineTo(z.x+z.w-36,2228);ctx.stroke();ctx.setLineDash([]);
-      }
-      ctx.fillStyle="#f4edf4";ctx.font="900 13px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=9;ctx.fillText(z.name,cx,z.y+z.h-20);ctx.shadowBlur=0;
-    });
-  }
+  // Attraction renderer intentionally dormant while carnival and circus are withdrawn.
+  function drawAttractionGrounds(){}
   function drawStreetNameSigns(){
     const minX=Math.max(0,Math.floor((camera.x-130)/WORLD.block)),maxX=Math.min(verticalStreetNames.length-1,Math.ceil((camera.x+width+130)/WORLD.block));
     const minY=Math.max(0,Math.floor((camera.y-130)/WORLD.block)),maxY=Math.min(horizontalStreetNames.length-1,Math.ceil((camera.y+height/CAMERA_PITCH+130)/WORLD.block));
