@@ -489,7 +489,7 @@ const mainScriptIndex = html.indexOf('src="js/main.js?');
 assert.ok(geometryScriptIndex >= 0 && mainScriptIndex > geometryScriptIndex,
   "Shared geometry must load before main.js");
 assert.match(html, /geometry-cache-fix-2/, "Geometry script cache key must be refreshed");
-assert.match(html, /minimap-renderer-3/, "Main script cache key must be refreshed");
+assert.match(html, /screen-grade-4/, "Main script cache key must be refreshed");
 assert.match(html, /ChaosGeometry\.circleRect/, "HTML must verify shared geometry initialization before main.js");
 
 assert.match(rendering, /const CAMERA_PITCH/);
@@ -508,3 +508,11 @@ assert.match(rendering, /window\.ChaosRendering = Object\.freeze\([\s\S]*drawMin
 assert.match(main, /window\.ChaosRendering\.drawMiniMap\(\{/);
 assert.doesNotMatch(main, /const sx=w\/WORLD\.w,sy=h\/WORLD\.h/, "Minimap drawing internals must not remain in main.js");
 console.log("PASS extracted minimap rendering and explicit render-state contract");
+
+assert.match(rendering, /function drawCinematicScreenGrade\(data\)/, "Screen-space atmospheric grading belongs in rendering.js");
+assert.match(rendering, /rainTime=cityClock\*155/, "Screen grading retains deterministic city-clock rain timing");
+assert.match(main, /window\.ChaosRendering\.drawCinematicScreenGrade\(\{ctx,width,height,cityClock\}\)/);
+assert.doesNotMatch(main, /const rainTime=cityClock\*155/, "Screen grading internals must not remain in main.js");
+assert.match(html, /rendering\.js\?v=20261231-screen-grade-4/);
+assert.match(html, /main\.js\?v=20261231-screen-grade-4/);
+console.log("PASS extracted screen-space cinematic grading");
