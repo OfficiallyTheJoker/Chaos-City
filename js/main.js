@@ -1371,6 +1371,7 @@
     const epicenter=nearestOpenGround(clamp(player.x+Math.cos(angle)*distance,45,WORLD.w-45),clamp(player.y+Math.sin(angle)*distance,45,WORLD.h-45),20);
     const duration=type==="storm"?38:12;
     activeNaturalDisaster={type,x:epicenter.x,y:epicenter.y,startedAt:cityClock,endsAt:cityClock+duration,flashUntil:0,cracks:Array.from({length:9},(_,i)=>({angle:i*Math.PI*2/9+rand(-.18,.18),length:rand(34,92)}))};
+    dispatchPoliceToIncident(epicenter.x,epicenter.y,"NATURAL DISASTER PERIMETER");
     if(type==="storm"){
       nextLightningAt=cityClock+5;
       worldEventMessage="SEVERE THUNDERSTORM · SEEK COVER";
@@ -1465,7 +1466,7 @@
     const selected=candidates[0];
     if(!selected)return null;
     const unit=selected.unit;
-    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind};
+    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds:reason==="NATURAL DISASTER PERIMETER"?14:5};
     unit.responding=true;
     if(selected.kind==="foot"){unit.navPath=[];unit.navIndex=0;unit.navTimer=0;}
     else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=0;unit.roadStuckTime=0;}
@@ -1623,7 +1624,7 @@
           movePoliceCruiser(car,call,118,dt);
         }else{
           car.angle=Math.atan2(call.y-car.y,call.x-car.x);
-          if(!call.arriveAt)call.arriveAt=cityClock+5;
+          if(!call.arriveAt)call.arriveAt=cityClock+(call.holdSeconds||5);
           engageGangFightAt(call,car);
           if(call.gangIntervention){car.incidentTarget=null;car.responding=false;delete car.roadRoute;car.roadRouteIndex=0;car.roadRouteTimer=0;car.roadStuckTime=0;return;}
           if(cityClock>=call.arriveAt){
@@ -1684,7 +1685,7 @@
         if(d>24){cop.navTimer=(cop.navTimer||0)-dt;const moved=Math.hypot((cop.navGoalX??-9999)-call.x,(cop.navGoalY??-9999)-call.y)>18;
           if(cop.navTimer<=0||moved||!cop.navPath||cop.navIndex>=cop.navPath.length)setPoliceNavigation(cop,call.x,call.y);
           cop.walking=followPoliceNavigation(cop,dt,66);
-        }else{cop.walking=false;cop.facing=Math.atan2(call.y-cop.y,call.x-cop.x);if(!call.arriveAt)call.arriveAt=cityClock+5;
+        }else{cop.walking=false;cop.facing=Math.atan2(call.y-cop.y,call.x-cop.x);if(!call.arriveAt)call.arriveAt=cityClock+(call.holdSeconds||5);
           engageGangFightAt(call,cop);
           if(call.gangIntervention){cop.incidentTarget=null;cop.responding=true;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;return;}
           if(cityClock>=call.arriveAt){cop.incidentTarget=null;cop.responding=false;cop.route=makePoliceFootRoute(cop.x,cop.y);cop.routeIndex=0;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;}}
@@ -2003,6 +2004,12 @@
     const emergencyResponders=[...emergencyVehicles.filter(unit=>unit.responding),...policeVehicles.filter(unit=>unit.health>0&&unit.responding)];
     cars.forEach(v=>{
       if(v.roadRageUntil){if(cityClock<v.roadRageUntil){v.currentSpeed=0;v.braking=true;return;}v.roadRageUntil=0;v.braking=false;}
+      // A temporary road perimeter keeps ordinary traffic out of an active
+      // earthquake/storm danger zone; the flag clears automatically afterward.
+      const disasterRadius=activeNaturalDisaster?(activeNaturalDisaster.type==="earthquake"?235:195):0;
+      const insideDisaster=!!activeNaturalDisaster&&Math.hypot(v.x-activeNaturalDisaster.x,v.y-activeNaturalDisaster.y)<disasterRadius;
+      if(insideDisaster){v.currentSpeed=0;v.braking=true;v.disasterYielding=true;return;}
+      v.disasterYielding=false;
       // Civilians stop and yield when a siren-equipped responder approaches, then
       // resume their route once the emergency vehicle has passed.
       const emergencyNearby=emergencyResponders.some(unit=>Math.hypot(unit.x-v.x,unit.y-v.y)<108);

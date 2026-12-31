@@ -456,7 +456,7 @@ assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles mu
 assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
 assert.match(main,/if\(!p\.route\|\|!p\.route\.length\)return;/,"Pedestrians must resume their normal route after completing evacuation");
-assert.match(html,/main\.js\?v=20261231-disaster-civilian-evacuation-1/,"Natural-disaster code must refresh the browser cache");
+assert.match(html,/main\.js\?v=20261231-disaster-response-perimeter-1/,"Natural-disaster code must refresh the browser cache");
 assert.match(main,/function startNaturalDisaster\(type\)/,"Natural disasters must start as bounded city events");
 assert.match(main,/function updateNaturalDisasters\(dt\)/,"Natural disasters must progress and clear over time");
 assert.match(main,/type==="storm"[\s\S]*?nextLightningAt=cityClock\+rand\(8,14\)/,"Storms must produce spaced lightning events");
@@ -464,6 +464,10 @@ assert.match(main,/startCityIncident\("fire",x,y,\{building:target\}\)/,"Lightni
 assert.match(main,/slice\(0,2\)\.forEach\(p=>startCityIncident\("medical"/,"Earthquakes must trigger limited EMS calls");
 assert.match(main,/function drawNaturalDisasterScreenEffects\(\)/,"Severe weather must be visible on screen");
 assert.match(main,/function drawNaturalDisasterGround\(\)/,"Earthquake damage and lightning must be visible in the world");
+assert.match(main,/dispatchPoliceToIncident\(epicenter\.x,epicenter\.y,"NATURAL DISASTER PERIMETER"\)/,"Police must be dispatched to active natural disasters");
+assert.match(main,/holdSeconds:reason==="NATURAL DISASTER PERIMETER"\?14:5/,"Disaster perimeter officers must remain on scene longer than routine calls");
+assert.match(main,/const disasterRadius=activeNaturalDisaster\?\(activeNaturalDisaster\.type==="earthquake"\?235:195\):0/,"Traffic must be held outside active disaster danger zones");
+assert.match(main,/if\(insideDisaster\)\{v\.currentSpeed=0;v\.braking=true;v\.disasterYielding=true;return;\}\s*v\.disasterYielding=false/,"Traffic must resume after the disaster perimeter clears");
 assert.match(main,/function dispatchPoliceToIncident\(x,y,reason=/,"Police must independently dispatch to civilian incidents");
 assert.match(main,/const candidates=\[[\s\S]*?policeVehicles\.filter\(unit=>unit\.health>0&&!unit\.incidentTarget&&!unit\.responding\)/,"Marked cruisers must be eligible for independent incident dispatch");
 assert.match(main,/unit\.incidentTarget=\{x,y,reason,arriveAt:0,kind:selected\.kind\}/,"Police incident assignments must distinguish foot officers and cruisers");
@@ -567,7 +571,7 @@ assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-fixer-objective-markers-1/);
-assert.match(html, /main\.js\?v=20261231-disaster-civilian-evacuation-1/);
+assert.match(html, /main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
 assert.match(rendering, /function drawBuildingOcclusion\(data\)/, "Foreground building occlusion belongs in rendering.js");
@@ -576,7 +580,7 @@ assert.match(rendering, /const rows=Math\.max\(2,Math\.floor\(height\/8\)\)/, "B
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-fixer-objective-markers-1/);
-assert.match(html, /main\.js\?v=20261231-disaster-civilian-evacuation-1/);
+assert.match(html, /main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
 assert.ok(rendering.includes("function drawWetRoadReflections(data)"), "Wet-road reflections belong in rendering.js");
@@ -585,7 +589,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20261231-fixer-objective-markers-1"));
-assert.ok(html.includes("main.js?v=20261231-disaster-civilian-evacuation-1"));
+assert.ok(html.includes("main.js?v=20261231-disaster-response-perimeter-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
@@ -597,7 +601,7 @@ assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-fixer-objective-markers-1/);
-assert.match(html, /main\.js\?v=20261231-disaster-civilian-evacuation-1/);
+assert.match(html, /main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
 assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing signal rendering must be modular");
@@ -621,7 +625,7 @@ assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors stand
 assert.match(main,/ChaosRendering\.drawTreeOcclusion\(\{/,"Main renderer must delegate tree occlusion");
 assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ Final foreground pass/,"Street props and trees must retain their painter-order slot before building occlusion");
 assert.match(html,/rendering\.js\?v=20261231-fixer-objective-markers-1/);
-assert.match(html,/main\.js\?v=20261231-disaster-civilian-evacuation-1/);
+assert.match(html,/main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
 
 // Fixer contracts: temporary faction hostility, moving carriers, security and storm response.
