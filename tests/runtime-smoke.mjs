@@ -154,6 +154,33 @@ try {
   assert.equal(rampEntryProbe.wrongWay,null,"Wrong-way traffic must not acquire a freeway entrance");
   assert.equal(rampEntryProbe.slow,null,"Slow vehicles must not acquire a freeway entrance");
   assert.equal(rampEntryProbe.alreadyOnRamp,null,"Vehicles already on a ramp must not reacquire an entrance");
+  const playerRoadTransitionProbe = await page.evaluate(() => {
+    const api=window.ChaosFreewayDiagnostics,roads=window.ChaosCityRoads;
+    if(!api||!roads)return {available:false};
+    const sample=(id,t)=>roads.segments[id].sample(t);
+    const onEnd=sample("eastbound-on",.985);
+    const merged=api.resolvePlayerFreewayState({x:onEnd.x,y:onEnd.y,angle:Math.atan2(onEnd.dy,onEnd.dx),speed:90,onFreeway:false,onRamp:true,freewayApproach:true,rampId:"eastbound-on"});
+    const offStart=sample("eastbound-off",.05);
+    const exiting=api.resolvePlayerFreewayState({x:offStart.x,y:offStart.y,angle:Math.atan2(offStart.dy,offStart.dx),speed:90,onFreeway:true,onRamp:false});
+    const offEnd=sample("eastbound-off",.985);
+    const completed=api.resolvePlayerFreewayState({x:offEnd.x,y:offEnd.y,angle:Math.atan2(offEnd.dy,offEnd.dx),speed:70,onFreeway:false,onRamp:true,rampId:"eastbound-off",freewayApproach:true});
+    const wrongEnd=sample("westbound-off",.99);
+    const wrongRamp=api.resolvePlayerFreewayState({x:wrongEnd.x,y:wrongEnd.y,angle:Math.atan2(wrongEnd.dy,wrongEnd.dx),speed:70,onFreeway:false,onRamp:true,rampId:"eastbound-off",freewayApproach:true});
+    return {available:true,merged,exiting,completed,wrongRamp};
+  });
+  assert.equal(playerRoadTransitionProbe.available,true,"Player road-state transition diagnostics did not initialize");
+  assert.equal(playerRoadTransitionProbe.merged.event,"merged","Player did not merge from the entrance ramp");
+  assert.equal(playerRoadTransitionProbe.merged.onFreeway,true,"Player merge did not activate elevated-road state");
+  assert.equal(playerRoadTransitionProbe.merged.onRamp,false,"Player merge left ramp state active");
+  assert.equal(playerRoadTransitionProbe.exiting.event,"exiting","Player did not acquire the matching exit");
+  assert.equal(playerRoadTransitionProbe.exiting.rampId,"eastbound-off","Player exit selected the wrong ramp");
+  assert.equal(playerRoadTransitionProbe.completed.event,"surface","Player did not complete the assigned exit");
+  assert.equal(playerRoadTransitionProbe.completed.onRamp,false,"Player remained elevated after completing the exit");
+  assert.equal(playerRoadTransitionProbe.wrongRamp.event,null,"Player completed a different exit than the one assigned");
+  for(const transition of [playerRoadTransitionProbe.merged,playerRoadTransitionProbe.exiting,playerRoadTransitionProbe.completed]){
+    assert.ok(Number.isFinite(transition.x)&&Number.isFinite(transition.y),"Player road transition lost its world position");
+  }
+
   const rampElevationProbe = await page.evaluate(() => {
     const api=window.ChaosFreewayDiagnostics;
     const on=api?.rampSample("eastbound-on",.75),off=api?.rampSample("eastbound-off",.25);
