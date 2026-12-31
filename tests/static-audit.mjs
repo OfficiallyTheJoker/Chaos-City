@@ -427,7 +427,7 @@ assert.match(main,/target\.health<=0\)[\s\S]*?startCityIncident\("medical",targe
 assert.match(main,/event\.phase="casualty";event\.endsAt=cityClock\+8/,"Road-rage brawls must end safely after EMS is dispatched");
 assert.match(main,/v\.roadRageUntil/,"Road rage must temporarily stop the involved traffic cars");
 assert.match(main,/dispatchPoliceToIncident\(event\.x,event\.y,"ROAD RAGE"\)/,"Police must respond to road rage without player crime reporting");
-assert.match(main,/startCityIncident\("medical",patient\.x,patient\.y,\{patient\}\)/,"Road rage injuries must enter the EMS system");
+assert.match(main,/const rescue=startCityIncident\("medical",target\.x,target\.y,\{patient:target\}\)/,"A road-rage casualty must be routed through EMS");
 assert.match(main,/cop\.incidentTarget/,"Incident responders must remain separate from player wanted-state pursuit");
 assert.match(main,/event\.actors\.forEach\(actor=>\{const awaitingEMS=cityIncidents\.some\(incident=>incident\.patient===actor&&incident\.status!==\"resolved\"\)/,"Road rage participants must remain until EMS treatment resolves");
 assert.match(main,/const awaitingEMS=cityIncidents\.some\(incident=>incident\.patient===actor&&incident\.status!==\"resolved\"\)/,"Road rage participants awaiting an ambulance must remain in the world");
