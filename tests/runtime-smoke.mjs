@@ -97,6 +97,38 @@ try {
     };
     const buildingBehind = buildingProbe(10);
     const buildingInFront = buildingProbe(60);
+    const buildingVehicleBehind = (() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 120; canvas.height = 100;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ff0000"; ctx.fillRect(46, 31, 8, 8);
+      const before = Array.from(ctx.getImageData(50, 35, 1, 1).data);
+      render.drawBuildingOcclusion({
+        ctx, player: { x: 0, y: 0 }, activeVehicle: { x: 50, y: 10 }, enemies: [],
+        policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
+        cityTraffic: [], freewayTraffic: [],
+        buildings: [{ id: 1, x: 40, y: 10, w: 20, h: 20, type: "house",
+          massHeight: 25, district: "residential", neon: "#39d353" }],
+        seeded: () => .5
+      });
+      return { before, after: Array.from(ctx.getImageData(50, 35, 1, 1).data) };
+    })();
+    const buildingTrafficBehind = (() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 120; canvas.height = 100;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ff0000"; ctx.fillRect(46, 31, 8, 8);
+      const before = Array.from(ctx.getImageData(50, 35, 1, 1).data);
+      render.drawBuildingOcclusion({
+        ctx, player: { x: 0, y: 0 }, activeVehicle: null, enemies: [],
+        policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
+        cityTraffic: [{ x: 50, y: 10 }], freewayTraffic: [],
+        buildings: [{ id: 1, x: 40, y: 10, w: 20, h: 20, type: "house",
+          massHeight: 25, district: "residential", neon: "#39d353" }],
+        seeded: () => .5
+      });
+      return { before, after: Array.from(ctx.getImageData(50, 35, 1, 1).data) };
+    })();
     const treeBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 50, y: 30 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
@@ -123,12 +155,17 @@ try {
       cityTraffic: [{ x: 50, y: 30 }], props: [{ type: "tree", x: 50, y: 35 }]
     }));
     return { treeBehind, treeInFront, treeVehicleBehind, treePedestrianBehind,
-      treeTrafficBehind, buildingBehind, buildingInFront };
+      treeTrafficBehind, buildingBehind, buildingInFront, buildingVehicleBehind,
+      buildingTrafficBehind };
   });
   assert.notDeepEqual(depthProbe.buildingBehind.after, depthProbe.buildingBehind.before,
     "Building front face must visually cover an actor behind its ground plane");
   assert.deepEqual(depthProbe.buildingInFront.after, depthProbe.buildingInFront.before,
     "Building front face must not cover an actor standing in front of its ground plane");
+  assert.notDeepEqual(depthProbe.buildingVehicleBehind.after, depthProbe.buildingVehicleBehind.before,
+    "Building front face must cover an active vehicle behind its ground plane");
+  assert.notDeepEqual(depthProbe.buildingTrafficBehind.after, depthProbe.buildingTrafficBehind.before,
+    "Building front face must cover ambient traffic behind its ground plane");
   assert.notDeepEqual(depthProbe.treeBehind.after, depthProbe.treeBehind.before,
     "Foreground tree must visually cover an actor behind its ground anchor");
   assert.deepEqual(depthProbe.treeInFront.after, depthProbe.treeInFront.before,
