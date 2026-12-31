@@ -10,8 +10,10 @@ const main = read("js/main.js");
 const art = read("js/art.js");
 const audio = read("js/audio.js");
 const runtimeChecks = read("js/runtime-checks.js");
+const worldGeneration = read("js/world-generation.js");
+const rendering = read("js/rendering.js");
 
-for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks]]) {
+for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering]]) {
   new Function(source);
   console.log("PASS JavaScript syntax:", name);
 }
@@ -57,7 +59,7 @@ assert.match(main, /cop\.facing=Math\.atan2\(target\.y-cop\.y,target\.x-cop\.x\)
 assert.match(main, /drawPoliceFootActor\(cop\)/);
 assert.match(main, /drawEnemyFootActor\(e\)/);
 assert.match(main, /player\.y\+\(player\.r\|\|ACTOR_RADIUS\)/);
-assert.match(main, /queue\.sort\(\(a,b\)=>a\.depth-b\.depth\)/);
+assert.match(rendering, /items\.sort\(\(a,b\)=>a\.depth-b\.depth\)/);
 assert.doesNotMatch(main, /Hide the on-foot character while seated; the occupied car is the player sprite\.\s*if\(!activeVehicle/);
 assert.match(main, /const CAMERA_TILT=22\*Math\.PI\/180/, "The 2.5D camera must use the agreed visible downward projection");
 assert.match(main, /const CAMERA_PITCH=Math\.cos\(CAMERA_TILT\)/);
@@ -456,8 +458,12 @@ assert.doesNotMatch(main,/function drawAmbientDepthSorted\(\)\{[\s\S]*?freewayTr
 
 
 // Architecture and runtime integrity guardrails.
-assert.match(main, /function generateBaseCityGeometry\(\)/, "Base city generation must have an explicit phase boundary");
-assert.match(main, /function clearCityGeometryFromReservedParcels\(zones\)/, "Reserved destination parcel cleanup must be isolated");
+assert.match(worldGeneration, /function generateBaseCityGeometry\(\{WORLD,buildings,props,makeBuilding,clamp,seeded\}\)/, "Base city generation must have an explicit module boundary");
+assert.match(worldGeneration, /function clearCityGeometryFromReservedParcels\(\{zones,buildings,props\}\)/, "Reserved destination parcel cleanup must be isolated");
+assert.match(main, /ChaosWorldGeneration\.generateBaseCityGeometry/);
+assert.match(main, /ChaosWorldGeneration\.clearCityGeometryFromReservedParcels/);
+assert.match(main, /ChaosRendering\.drawDepthQueue/);
+assert.match(rendering, /function drawDepthQueue\(items\)/);
 assert.match(main, /RENDER PIPELINE — base surfaces → district campuses → architecture → actors → occlusion → screen grade/);
 for (const phase of ["PASS 1 · Ground plane", "PASS 2 · Destination campuses", "PASS 3 · Building masses", "PASS 4 · World markers", "PASS 5 · Foreground", "PASS 6 · Screen-space"]) {
   assert.ok(main.includes(phase), "Missing render phase marker: " + phase);
