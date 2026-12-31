@@ -1423,6 +1423,20 @@
         if(!event.policeDispatched){dispatchPoliceToIncident(event.x,event.y,"ROAD RAGE");event.policeDispatched=true;}
         worldEventMessage="ROAD RAGE ESCALATES · DRIVERS BRAWL · POLICE RESPONDING";
       }
+      if(event.phase==="fight"&&!event.policeOnScene){
+        const responders=[...policeUnits,...policeVehicles];
+        const officerOnScene=responders.some(unit=>unit.health>0&&unit.incidentTarget?.reason==="ROAD RAGE"&&unit.incidentTarget.arriveAt>0);
+        if(officerOnScene){
+          event.phase="police";event.policeOnScene=true;event.endsAt=cityClock+6;
+          event.actors.forEach(actor=>{
+            if(actor.injured||actor.dead)return;
+            const away=Math.atan2(actor.y-event.y,actor.x-event.x);
+            actor.policeFleeTarget=nearestOpenGround(clamp(actor.x+Math.cos(away)*rand(105,145),30,WORLD.w-30),clamp(actor.y+Math.sin(away)*rand(105,145),30,WORLD.h-30),CIVILIAN_RADIUS);
+            actor.policeFleeUntil=cityClock+5.5;
+          });
+          worldEventMessage="POLICE ON SCENE · ROAD RAGE BRAWL BROKEN UP";
+        }
+      }
       if(event.phase==="fight"){
         event.actors.forEach((actor,index)=>{
           if(actor.injured||actor.dead)return;
@@ -2010,6 +2024,13 @@
           if(d>5){const step=Math.min(d,p.speed*3.1*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
         }
         p.violencePanicUntil=0;p.violencePanicTarget=null;
+      }
+      if(p.policeFleeUntil){
+        if(cityClock<p.policeFleeUntil&&p.policeFleeTarget){
+          const dx=p.policeFleeTarget.x-p.x,dy=p.policeFleeTarget.y-p.y,d=Math.hypot(dx,dy);
+          if(d>5){const step=Math.min(d,p.speed*2.8*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
+        }
+        p.policeFleeUntil=0;p.policeFleeTarget=null;
       }
       if(!p.roadRageId&&cityClock>=(p.violencePanicCooldownUntil||0)){
         let threat=null,threatDistance=158;
