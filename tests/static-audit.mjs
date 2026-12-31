@@ -392,6 +392,14 @@ assert.match(main,/gangStanding<=-35\|\|cityClock<\(e\.provokedUntil\|\|0\)/,"Ga
 assert.match(main,/gangReputation:\{\.\.\.gangReputation\}/,"Gang reputation must persist in the save game");
 assert.match(main,/gangReputation\[gangId\]>=25[\s\S]*?Math\.min\(15,gangReputation\[f\.id\]\)/,"A player cannot become favored by every gang at once");
 assert.match(main,/zone\.gang=winningFaction\.name[\s\S]*?TERRITORY INVADED/,"Gang victories must be able to capture rival territory");
+assert.match(main,/function startCityIncident\(type,x,y,source=null\)/,"Emergency calls must be created from world incidents");
+assert.match(main,/function updateEmergencyServices\(dt\)/,"Fire and medical units must dispatch and resolve incidents");
+assert.match(main,/startCityIncident\("fire"/,"Building fires must request fire and rescue");
+assert.match(main,/startCityIncident\("medical"/,"Pedestrian collisions must request EMS");
+assert.match(main,/function drawEmergencyServices\(\)/,"Emergency vehicles must be visually distinct");
+assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
+assert.match(main,/if\(p\.dead\|\|p\.injured\|\|!p\.route/,"Injured pedestrians must wait for medical treatment");
+assert.match(main,/main\.js\?v=20261231-emergency-response-1/,"Emergency-response code must refresh the browser cache");
 
 
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
