@@ -4149,8 +4149,7 @@
     policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
     enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
     if(!activeVehicle&&window.ChaosArt)queue.push({depth:player.y+(player.r||ACTOR_RADIUS),draw:()=>window.ChaosArt.drawPlayer(ctx,player,performance.now())});
-    queue.sort((a,b)=>a.depth-b.depth);
-    queue.forEach(item=>item.draw());
+    window.ChaosRendering.drawDepthQueue(queue);
   }
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
