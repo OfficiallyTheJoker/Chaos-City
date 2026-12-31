@@ -127,6 +127,24 @@ try {
   assert.equal(trafficProbe.through.rampId,undefined,"Through-lane traffic incorrectly took the exit");
 
 
+
+  const rampEntryProbe = await page.evaluate(() => {
+    const probe=window.ChaosFreewayDiagnostics?.rampEntryCandidate;
+    if(typeof probe!=="function")return {available:false};
+    const east=probe(1217,1500,{angle:-Math.PI/2,speed:55,onFreeway:false,onRamp:false});
+    const west=probe(1817,1500,{angle:-Math.PI/2,speed:55,onFreeway:false,onRamp:false});
+    const wrongWay=probe(1217,1500,{angle:Math.PI/2,speed:55,onFreeway:false,onRamp:false});
+    const slow=probe(1217,1500,{angle:-Math.PI/2,speed:10,onFreeway:false,onRamp:false});
+    const alreadyOnRamp=probe(1217,1500,{angle:-Math.PI/2,speed:55,onFreeway:false,onRamp:true});
+    return {available:true,east:east?.id||null,west:west?.id||null,wrongWay,slow,alreadyOnRamp};
+  });
+  assert.equal(rampEntryProbe.available,true,"Debug freeway approach probe did not initialize");
+  assert.equal(rampEntryProbe.east,"eastbound-on","Northbound surface traffic did not acquire the eastbound entrance");
+  assert.equal(rampEntryProbe.west,"westbound-on","Northbound surface traffic did not acquire the westbound entrance");
+  assert.equal(rampEntryProbe.wrongWay,null,"Wrong-way traffic must not acquire a freeway entrance");
+  assert.equal(rampEntryProbe.slow,null,"Slow vehicles must not acquire a freeway entrance");
+  assert.equal(rampEntryProbe.alreadyOnRamp,null,"Vehicles already on a ramp must not reacquire an entrance");
+
   const geometryProbe = await page.evaluate(() => ({
     circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),
     circleMiss: window.ChaosGeometry.circleRect(0, 0, 2, { x: 6, y: 6, w: 2, h: 2 }),

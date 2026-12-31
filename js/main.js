@@ -4016,6 +4016,15 @@ function drawFreewaySupportPlots(){
     }).filter(q=>q.p.distance<46&&q.p.progress<.19&&q.alignment>.42)
       .sort((a,b)=>a.p.distance-b.p.distance)[0]||null;
   }
+  // Read-only freeway probes are exposed only in the automated/debug build.
+  if(new URLSearchParams(location.search).get("debug")==="1"){
+    window.ChaosFreewayDiagnostics=Object.freeze({
+      rampEntryCandidate:(x,y,v)=>{
+        const q=rampEntryCandidate(x,y,v);
+        return q?Object.freeze({id:q.r.id,progress:q.p.progress,distance:q.p.distance,alignment:q.alignment}):null;
+      }
+    });
+  }
   function vehicleBlocked(x,y,v){
     const rampCandidates=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
       .sort((a,b)=>a.p.distance-b.p.distance);
