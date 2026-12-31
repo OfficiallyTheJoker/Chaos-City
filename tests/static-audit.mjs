@@ -1,7 +1,3 @@
-assert.match(main,/const attractionZones=\[\]/,"Carnival and circus campuses must remain withdrawn until their 2.5D rebuild");
-assert.match(main,/const carnivalGames=\[\]/,"Carnival games must not remain playable while the attraction is withdrawn");
-assert.match(main,/const parkRides=\[\]/,"Carnival and circus rides must not remain playable while withdrawn");
-assert.match(main,/function drawAttractionGrounds\(\)\{\}/,"The withdrawn attraction renderer must not draw carnival or circus structures");
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -186,8 +182,8 @@ assert.match(main,/reason="red-light"/,"Traffic must stop at red signals");
 assert.match(main,/gap-76/,"Traffic must maintain a prudent following gap");
 assert.match(main,/reason="obstacle"/,"Traffic must yield to occupied road space");
 assert.match(main,/function updateCityTraffic\(dt\)/,"Traffic must use the managed update loop");
-assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"The east-west traffic route must bypass the carnival and circus pedestrian grounds");
-assert.doesNotMatch(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"No traffic lane may be generated along the attraction access corridor");
+assert.match(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"The east-west traffic route must use the restored southeast surface avenue");
+
 assert.match(main,/if\(distance>54&&distance<=82&&!trafficSignalGreen/,"Vehicles must stop before the intersection commitment line");
 assert.match(main,/else if\(distance>54&&distance<=82\)/,"Intersection occupancy may only stop vehicles before they enter the junction");
 assert.match(main,/Math\.max\(0,distance-54\)/,"The stop line must leave the intersection box clear");
@@ -331,6 +327,10 @@ assert.match(main,/drawFreewaySupportPlots\(\);/,"Reserved pier plots must be vi
 assert.match(main,/return x\+halfW>b\.x-2&&x-halfW<b\.x\+b\.w\+extrudeX\+2&&\s*groundY\+halfH>b\.y-10&&groundY-halfH<b\.y\+b\.h\+extrudeY\+2/,"Freeway supports must clear full extruded building footprints");
 assert.match(main,/const inRoad=Math\.abs\(groundY-600\)<WORLD\.road\/2\+8\|\|Math\.abs\(groundY-900\)<WORLD\.road\/2\+8/,"Freeway supports must stay outside both adjacent road corridors");
 assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300/,"The city map must expand to make room for transport and attraction districts");
+assert.match(main,/const attractionZones=\[\]/,"Carnival and circus campuses must remain withdrawn until their 2.5D rebuild");
+assert.match(main,/const carnivalGames=\[\]/,"Carnival games must not remain playable while the attraction is withdrawn");
+assert.match(main,/const parkRides=\[\]/,"Carnival and circus rides must not remain playable while withdrawn");
+assert.match(main,/function drawAttractionGrounds\(\)\{\}/,"The withdrawn attraction renderer must not draw carnival or circus structures");
 assert.match(worldGeneration,/const overlapsParcel=/,"Attraction campuses must be treated as reserved city parcels");
 assert.match(worldGeneration,/if\(overlapsParcel\(b\.x,b\.y,b\.w,b\.h,8\)\)buildings\.splice\(i,1\)/,"Generated buildings must be cleared out of the attraction superblocks");
 assert.match(worldGeneration,/if\(overlapsParcel\(p\.x,p\.y,p\.w\|\|0,p\.h\|\|0,pad\)\)props\.splice\(i,1\)/,"City furniture and landscaping must not leak into attraction campuses");
