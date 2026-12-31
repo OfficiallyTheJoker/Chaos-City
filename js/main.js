@@ -454,21 +454,34 @@
   // Control points flatten the
   // freeway end so vehicles merge parallel to traffic instead of hitting it diagonally.
   const freewayRampPaths=[
-    {id:"eastbound-on",role:"on",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
-    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1500,c2y:850,x2:1500,y2:1000,laneY:610,dir:1},
-    {id:"westbound-on",role:"on",x1:2100,y1:1000,c1x:2100,c1y:850,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
-    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1500,c2y:850,x2:1500,y2:1000,laneY:630,dir:-1}
+    {id:"eastbound-on",role:"on",x1:1217,y1:1500,c1x:1217,c1y:1250,c2x:800,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
+    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1550,c1y:610,c2x:1483,c2y:740,x2:1483,y2:900,laneY:610,dir:1},
+    {id:"westbound-on",role:"on",x1:1817,y1:1500,c1x:1817,c1y:1250,c2x:2200,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
+    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1450,c1y:630,c2x:1517,c2y:460,x2:1517,y2:300,laneY:630,dir:-1}
   ];
+  // Every ramp uses the same sampled road surface for projection, collision,
+  // elevation and vehicle guidance. Surface-to-deck ramps climb; exits descend.
+  const freewayRoadSegments=new Map(freewayRampPaths.map(r=>[r.id,window.ChaosRoadNetwork.createSegment({
+    id:r.id,p0:{x:r.x1,y:r.y1},p1:{x:r.c1x,y:r.c1y},p2:{x:r.c2x,y:r.c2y},p3:{x:r.x2,y:r.y2},
+    width:68,lanes:1,z0:r.role==="on"?0:24,z1:r.role==="on"?24:0,samples:192
+  })]));
+  // Read-only production geometry surface for regression diagnostics.
+  window.ChaosCityRoads=Object.freeze({
+    ramps:Object.freeze(freewayRampPaths.map(r=>Object.freeze({...r}))),
+    segments:Object.freeze(Object.fromEntries(freewayRoadSegments))
+  });
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
   attractionZones.forEach(zone=>{
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],zone,12))buildings.splice(i,1);
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?24:p.type==="lamp"?18:10;if(p.x>=zone.x-r&&p.x<=zone.x+zone.w+r&&p.y>=zone.y-r&&p.y<=zone.y+zone.h+r)props.splice(i,1);}
   });
-  const freewayPierPlots=Array.from({length:14},(_,i)=>({x:150+i*300,y:710,w:84,h:72})).filter(p=>p.x<WORLD.w-80);
   // Reserve a continuous curved right-of-way for all four ramps, not two crude rectangles.
   const rampClearance=62;
   const rampSamples=freewayRampPaths.flatMap(r=>Array.from({length:49},(_,i)=>rampPoint(r,i/48)));
   const nearRamp=(x,y,radius=0)=>rampSamples.some(p=>Math.hypot(x-p.x,y-p.y)<rampClearance+radius);
+  // Bridge supports must never occupy the ramp envelope or a vehicle path.
+  const freewayPierPlots=Array.from({length:14},(_,i)=>({x:150+i*300,y:710,w:84,h:72}))
+    .filter(p=>p.x<WORLD.w-80&&!nearRamp(p.x+p.w/2,p.y+p.h/2,Math.hypot(p.w,p.h)/2));
   for(let i=buildings.length-1;i>=0;i--){
     const b=buildings[i],cx=clamp(b.x+b.w/2,b.x,b.x+b.w),cy=clamp(b.y+b.h/2,b.y,b.y+b.h);
     if(nearRamp(cx,cy,Math.hypot(b.w,b.h)*.5))buildings.splice(i,1);
@@ -749,12 +762,21 @@
   }
   resetCityTraffic();
   freewayTraffic.splice(0,freewayTraffic.length);
-  // Four-lane elevated freeway: two lanes in each direction, with a central median.
-  // Two cars occupy each lane and remain separated by their fixed lane center.
+  // Four-lane elevated freeway. Ambient traffic enters on the actual ramps,
+  // follows the deck in its connected lane, and leaves on the matching exit.
   for(let n=0;n<8;n++){
-    const dir=n%2===0?1:-1;
-    const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
-    freewayTraffic.push({id:n,x:160+n*((WORLD.w-320)/8),y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    const dir=n%2===0?1:-1,color=["#647b91","#9d5364","#477f91","#9a8148"][n%4],speed=86+(n%3)*8;
+    if(n<4){
+      const entry=freewayRampPaths.find(r=>r.role==="on"&&r.dir===dir);
+      const rampProgress=n<2?.12:.55,p=freewayRoadSegments.get(entry.id).sample(rampProgress);
+      freewayTraffic.push({id:n,x:p.x,y:p.y,dir,speed,color,style:"sedan",vertical:false,
+        rampId:entry.id,rampProgress,laneOffset:entry.laneY-620,angle:Math.atan2(p.dy,p.dx),exitEnabled:true,hidden:false});
+    }else{
+      const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
+      const x=dir>0?(n===4?2200:800):(n===5?3500:2800);
+      freewayTraffic.push({id:n,x,y:620+laneOffset,laneOffset,dir,speed,color,style:"sedan",vertical:false,
+        angle:dir>0?0:Math.PI,exitEnabled:laneOffset===(dir>0?-10:10),hidden:false});
+    }
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -1549,7 +1571,7 @@
     });
   }
   function updateFreewayTraffic(dt){
-    freewayTraffic.forEach(car=>{car.x+=car.dir*car.speed*dt;if(car.x>WORLD.w+110)car.x=-110;if(car.x< -110)car.x=WORLD.w+110;});
+    freewayTraffic.forEach(car=>window.ChaosRoadTraffic.advance(car,freewayRampPaths,freewayRoadSegments,WORLD.w,dt));
   }
   function updateCityTrain(dt){
     const t=cityTrain;
@@ -1694,6 +1716,7 @@
     // derive it from its lane orientation and travel direction instead of defaulting east.
     const trafficHeading=v=>v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
     const carLights=(v,bodyLength,bodyHalf,beamLength,beamSpread,headColor,tailColor="#ff4657")=>{
+      if(v.hidden)return;
       const x=v.x,y=v.y,a=Number.isFinite(v.angle)?v.angle:trafficHeading(v);
       if(x<camera.x-beamLength||y<camera.y-beamLength||x>camera.x+width+beamLength||y>camera.y+height+beamLength)return;
       ctx.save();ctx.translate(x,y);ctx.rotate(a);
@@ -1979,31 +2002,25 @@ function drawTreeOcclusion(){
     // Two reserved slip lanes provide broad, striped approaches into the elevated carriageways.
     const drawSlipRamp=(r)=>{
       const samples=[];
-      for(let i=0;i<=32;i++){
-        const t=i/32,u=1-t;
-        const x=u*u*u*r.x1+3*u*u*t*r.c1x+3*u*t*t*r.c2x+t*t*t*r.x2;
-        const y=u*u*u*r.y1+3*u*u*t*r.c1y+3*u*t*t*r.c2y+t*t*t*r.y2;
-        const dx=3*u*u*(r.c1x-r.x1)+6*u*t*(r.c2x-r.c1x)+3*t*t*(r.x2-r.c2x);
-        const dy=3*u*u*(r.c1y-r.y1)+6*u*t*(r.c2y-r.c1y)+3*t*t*(r.y2-r.c2y);
-        const len=Math.max(1,Math.hypot(dx,dy)),half=34-11*t;
-        samples.push({x,y,nx:-dy/len,ny:dx/len,half});
+      for(let i=0;i<=48;i++){
+        const t=i/48,p=freewayRoadSegments.get(r.id).sample(t);
+        const half=30+4*t;
+        samples.push({x:p.x,y:p.y,nx:p.nx,ny:p.ny,half,elevation:p.elevation});
       }
       const left=samples.map(p=>({x:p.x+p.nx*p.half,y:p.y+p.ny*p.half}));
       const right=samples.slice().reverse().map(p=>({x:p.x-p.nx*p.half,y:p.y-p.ny*p.half}));
       ctx.fillStyle="#182431";ctx.beginPath();ctx.moveTo(left[0].x,left[0].y);
       left.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));right.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fill();
       // Deep under-deck shadows and concrete support bents make the curved ramps read as elevated infrastructure.
-      ctx.strokeStyle="#02050bd9";ctx.lineWidth=72;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18):ctx.moveTo(p.x+10,p.y+18));ctx.stroke();
+      ctx.strokeStyle="#02050bd9";ctx.lineWidth=68;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18+p.elevation*.35):ctx.moveTo(p.x+10,p.y+18+p.elevation*.35));ctx.stroke();
       for(const t of [.22,.46,.70,.88]){
-        const p=samples[Math.round(t*32)],pierW=13+(1-t)*5;
-        ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,p.y+12,pierW+3,52);
-        ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,p.y+12,pierW,48);
-        ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,p.y+12,2,47);
-        ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,p.y+56,pierW*2+3,7);
+        const p=samples[Math.round(t*48)],pierW=13+(1-t)*5,pierH=10+p.elevation*1.45,pierY=p.y+12;
+        if(pierH<17)continue;
+        ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,pierY,pierW+3,pierH+4);
+        ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,pierY,pierW,pierH);
+        ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,pierY,2,pierH-1);
+        ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,pierY+pierH-1,pierW*2+3,7);
       }
-      // Deep under-deck shadow and concrete support bents expose the elevated ramp structure.
-      ctx.strokeStyle="#02050bd9";ctx.lineWidth=72;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18):ctx.moveTo(p.x+10,p.y+18));ctx.stroke();
-      for(const t of [.22,.46,.70,.88]){const p=samples[Math.round(t*32)],pierW=13+(1-t)*5;ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,p.y+12,pierW+3,52);ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,p.y+12,pierW,48);ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,p.y+12,2,47);ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,p.y+56,pierW*2+3,7);}
       // Raised retaining edges, metal guardrails, reflective posts and merge gore.
       [left,right].forEach((edge,side)=>{
         // Thick concrete retaining wall under the rail, with a lit coping edge.
@@ -3478,7 +3495,8 @@ function drawFreewaySupportPlots(){
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
-    if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
+    // Draw every vehicle assigned to the elevated road surface above the bridge fascia.
+    vehicles.forEach(v=>{if(v.onFreeway||v.onRamp)drawVehicle(v);});
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -3554,7 +3572,8 @@ function drawFreewaySupportPlots(){
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
-    if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
+    // Repaint elevated-road actors after the final fascia pass so the bridge cannot cover them.
+    vehicles.forEach(v=>{if(v.onFreeway||v.onRamp)drawVehicle(v);});
     ctx.restore();
     // PASS 6 · Screen-space lighting, grade and vignette.
     drawCinematicScreenGrade();
@@ -3565,8 +3584,10 @@ function drawFreewaySupportPlots(){
   }
 
   function drawTrafficCar(v){
+    if(v.hidden)return;
     if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height/CAMERA_PITCH+70)return;
-    const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
+    const angle=Number.isFinite(v.angle)?v.angle:(v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI));
+    // Ramp XY coordinates are already projected; preserve tire contact with the road.
     ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(angle));
     const shadow=ctx.createRadialGradient(1,5,3,1,5,33);
     shadow.addColorStop(0,"#020308d8");shadow.addColorStop(.62,"#02030899");shadow.addColorStop(1,"#02030800");
@@ -3718,7 +3739,8 @@ function drawFreewaySupportPlots(){
     cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
     // Elevated-road vehicles render in their own upper layer after the underpass fascia.
     queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
-    vehicles.forEach(v=>{if(!v.onFreeway)queue.push({depth:v.y+14,draw:()=>drawVehicle(v)});});
+    // Ramp and deck vehicles are redrawn in the elevated-road pass after bridge occlusion.
+    vehicles.forEach(v=>{if(!v.onFreeway&&!v.onRamp)queue.push({depth:v.y+14,draw:()=>drawVehicle(v)});});
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
     policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
     enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
@@ -3982,32 +4004,97 @@ function drawFreewaySupportPlots(){
     showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
   function rampPoint(r,t){
-    const u=1-t;
-    const x=u*u*u*r.x1+3*u*u*t*r.c1x+3*u*t*t*r.c2x+t*t*t*r.x2;
-    const y=u*u*u*r.y1+3*u*u*t*r.c1y+3*u*t*t*r.c2y+t*t*t*r.y2;
-    const dx=3*u*u*(r.c1x-r.x1)+6*u*t*(r.c2x-r.c1x)+3*t*t*(r.x2-r.c2x);
-    const dy=3*u*u*(r.c1y-r.y1)+6*u*t*(r.c2y-r.c1y)+3*t*t*(r.y2-r.c2y);
-    return {x,y,dx,dy};
+    const p=freewayRoadSegments.get(r.id).sample(t);
+    return {x:p.x,y:p.y,dx:p.dx,dy:p.dy,elevation:p.elevation};
   }
   function rampDistance(px,py,r){
-    let best={distance:Infinity,progress:0,dx:r.x2-r.x1,dy:r.y2-r.y1};
-    let prev=rampPoint(r,0);
-    for(let i=1;i<=40;i++){
-      const t=i/40,next=rampPoint(r,t),sx=next.x-prev.x,sy=next.y-prev.y;
-      const u=clamp(((px-prev.x)*sx+(py-prev.y)*sy)/(sx*sx+sy*sy||1),0,1);
-      const x=prev.x+sx*u,y=prev.y+sy*u,distance=Math.hypot(px-x,py-y);
-      if(distance<best.distance){
-        const tangent=rampPoint(r,(i-1+u)/40);
-        best={distance,progress:(i-1+u)/40,dx:tangent.dx,dy:tangent.dy};
+    const p=freewayRoadSegments.get(r.id).project(px,py);
+    return {distance:p.distanceToCenter,progress:p.progress,dx:p.dx,dy:p.dy,elevation:p.elevation,lateral:p.lateral};
+  }
+  // Detect an aligned surface-road approach before collision resolution, so the
+  // collision gate cannot reject the frame that should acquire the ramp.
+  function rampEntryCandidate(x,y,v){
+    if(!v||v.onFreeway||v.onRamp||Math.abs(v.speed)<=18)return null;
+    return freewayRampPaths.filter(r=>r.role==="on").map(r=>{
+      const p=rampDistance(x,y,r);
+      const alignment=Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy;
+      return {r,p,alignment};
+    }).filter(q=>q.p.distance<46&&q.p.progress<.19&&q.alignment>.42)
+      .sort((a,b)=>a.p.distance-b.p.distance)[0]||null;
+  }
+  function vehicleRoadElevation(v,x=v?.x,y=v?.y,knownRamp=null){
+    if(v?.onFreeway)return 24;
+    if(!v?.onRamp)return 0;
+    const assigned=v?.rampId?freewayRampPaths.find(r=>r.id===v.rampId):null;
+    const nearest=knownRamp||(assigned?{r:assigned,p:rampDistance(x,y,assigned)}:
+      freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)})).sort((a,b)=>a.p.distance-b.p.distance)[0]);
+    return nearest&&nearest.p.distance<80?nearest.p.elevation:0;
+  }
+  // One authoritative player road-state transition path, shared with regression probes.
+  // It deliberately preserves x/y so a ramp join never snaps the vehicle.
+  function resolvePlayerFreewayState(v){
+    if(!v)return null;
+    if(!v.onFreeway&&Math.abs(v.speed)>20){
+      const mergeCandidates=v.rampId?freewayRampPaths.filter(r=>r.id===v.rampId&&r.role==="on"):freewayRampPaths.filter(r=>r.role==="on");
+      const ramp=mergeCandidates.find(r=>{
+        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+        return p.distance<38&&p.progress>.94&&alignment>.72;
+      });
+      if(ramp){
+        const end=freewayRoadSegments.get(ramp.id).end;
+        v.angle=Math.atan2(end.dy,end.dx);v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;v.rampId=null;
+        return "merged";
       }
-      prev=next;
     }
-    return best;
+    if(v.onFreeway&&Math.abs(v.speed)>18){
+      const exitRamp=freewayRampPaths.find(r=>{
+        if(r.role!=="off")return false;
+        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+        return p.distance<48&&p.progress<.12&&alignment>.62;
+      });
+      if(exitRamp){v.onFreeway=false;v.onRamp=true;v.rampId=exitRamp.id;return "exiting";}
+    }
+    if(v.onRamp&&v.rampId){
+      const assignedExit=freewayRampPaths.find(r=>r.id===v.rampId&&r.role==="off");
+      const q=assignedExit?rampDistance(v.x,v.y,assignedExit):null;
+      if(q&&q.progress>.965&&q.distance<52){
+        v.onRamp=false;v.rampId=null;v.freewayApproach=false;
+        return "surface";
+      }
+    }
+    return null;
+  }
+  // Read-only freeway probes are exposed only in the automated/debug build.
+  if(new URLSearchParams(location.search).get("debug")==="1"){
+    window.ChaosFreewayDiagnostics=Object.freeze({
+      rampEntryCandidate:(x,y,v)=>{
+        const q=rampEntryCandidate(x,y,v);
+        return q?Object.freeze({id:q.r.id,progress:q.p.progress,distance:q.p.distance,alignment:q.alignment}):null;
+      },
+      vehicleRoadElevation:(x,y,v)=>vehicleRoadElevation(v,x,y),
+      resolvePlayerFreewayState:v=>{
+        const copy={...v},event=resolvePlayerFreewayState(copy);
+        return Object.freeze({event,x:copy.x,y:copy.y,angle:copy.angle,onFreeway:!!copy.onFreeway,onRamp:!!copy.onRamp,rampId:copy.rampId||null,freewayApproach:!!copy.freewayApproach});
+      },
+      rampSample:(id,progress)=>{
+        const p=freewayRoadSegments.get(id)?.sample(progress);
+        return p?Object.freeze({x:p.x,y:p.y,dx:p.dx,dy:p.dy,elevation:p.elevation}):null;
+      }
+    });
   }
   function vehicleBlocked(x,y,v){
-    const rampHit=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
-      .filter(q=>q.p.distance<43).sort((a,b)=>a.p.distance-b.p.distance)[0];
+    const rampCandidates=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
+      .sort((a,b)=>a.p.distance-b.p.distance);
+    const assignedRamp=v?.rampId?freewayRampPaths.find(r=>r.id===v.rampId):null;
+    const nearestRamp=assignedRamp?{r:assignedRamp,p:rampDistance(x,y,assignedRamp)}:rampCandidates[0];
+    const rampHit=nearestRamp?.p.distance<43?nearestRamp:null;
     const ramp=rampHit?.p.progress<.10;
+    const rampApproach=!!rampEntryCandidate(x,y,v);
+    const roadElevation=vehicleRoadElevation(v,x,y,nearestRamp);
+    const sameGroundLevel=roadElevation<12;
+    const sameDeckLevel=!sameGroundLevel;
+    const rampSurfaceViolation=!!v?.onRamp&&(!nearestRamp||
+      (nearestRamp.p.progress<.97&&(!freewayRoadSegments.get(nearestRamp.r.id).contains(x,y,8)||nearestRamp.p.distance>44)));
     const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
     const freewayLaneSafe=y>=578&&y<=662&&!(y>614&&y<626);
     const elevatedRamp=!!rampHit&&rampHit.p.progress>.10&&rampHit.p.progress<.98;
@@ -4016,13 +4103,14 @@ function drawFreewaySupportPlots(){
       buildings.some(b=>window.ChaosGeometry.circleRect(x,y,25,b))||
       inCarnivalGrounds(x,y,25)||
       attraction||
-      (elevatedRamp&&!v?.onRamp&&!v?.onFreeway)||
+      (elevatedRamp&&!v?.onRamp&&!v?.onFreeway&&!rampApproach)||
+      rampSurfaceViolation||
       (raisedDeck&&!v?.onFreeway&&!ramp&&!v?.onRamp)||
       (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!rampHit)||
-      vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
-      policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
-      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27)||
-      (v?.onFreeway&&freewayTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<43));
+      (sameGroundLevel&&vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50))||
+      (sameGroundLevel&&policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50))||
+      (sameGroundLevel&&cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27))||
+      (sameDeckLevel&&freewayTraffic.some(o=>!o.hidden&&Math.hypot(o.x-x,o.y-y)<43));
   }
   // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
   // Player-owned wrecks are towed back to the home garage instead of being lost.
@@ -4084,61 +4172,47 @@ function drawFreewaySupportPlots(){
     }
     // Acquire the lower ramp throat from street level; elevated spans are
     // solid to ordinary traffic and traversable only while this vehicle is on them.
-    const rampAtVehicle=freewayRampPaths.filter(r=>r.role==="on").map(r=>({r,p:rampDistance(v.x,v.y,r)}))
-      .filter(q=>q.p.distance<40).sort((a,b)=>a.p.distance-b.p.distance)[0];
-    if(!v.onFreeway&&!v.onRamp&&rampAtVehicle&&rampAtVehicle.p.progress<.13&&Math.abs(v.speed)>18){
-      const p=rampAtVehicle.p,alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
-      if(alignment>.48)v.onRamp=true;
-    }
+    const rampAtVehicle=rampEntryCandidate(v.x,v.y,v);
+    if(rampAtVehicle){v.onRamp=true;v.freewayApproach=true;v.rampId=rampAtVehicle.r.id;}
     // Assist steering along the curved ramp so mobile controls can follow its bend.
-    const nearbyRamp=freewayRampPaths.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
+    const guidanceRamps=v.rampId?freewayRampPaths.filter(r=>r.id===v.rampId):freewayRampPaths;
+    const nearbyRamp=guidanceRamps.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
       .filter(q=>q.p.distance<52&&q.p.progress>.025&&q.p.progress<.985)
       .filter(q=>q.r.role==="on"?!v.onFreeway:(v.onFreeway||v.onRamp))
       .sort((a,b)=>a.p.distance-b.p.distance)[0];
     if(nearbyRamp&&Math.abs(v.speed)>18){
       const {p}=nearbyRamp,forward=Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy;
       if(forward>0){
-        const target=Math.atan2(p.dy,p.dx);
+        // Blend heading alignment with a gentle lateral correction so
+        // the car follows the lane center instead of merely tracing the curve.
+        const lateralSteer=clamp(p.lateral*.012,-.42,.42);
+        const target=Math.atan2(p.dy,p.dx)-lateralSteer;
         let delta=Math.atan2(Math.sin(target-v.angle),Math.cos(target-v.angle));
         v.angle+=clamp(delta,-1.65*dt,1.65*dt);
       }
     }
-    // Enter only at the flattened deck throat, aligned with the freeway lane.
-    if(!v.onFreeway&&Math.abs(v.speed)>20){
-      const ramp=freewayRampPaths.find(r=>{
-        if(r.role!=="on")return false;
-        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
-        return p.distance<38&&p.progress>.94&&alignment>.72;
+    // Road-layer changes happen after movement and never alter world position.
+    const roadTransition=resolvePlayerFreewayState(v);
+    if(roadTransition==="merged")showToast("FREEWAY MERGE — ELEVATED LANES JOINED");
+    else if(roadTransition==="exiting")showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");
+    else if(roadTransition==="surface")showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");
+    // Ground-level police and pedestrians only collide with the car while it
+    // shares their elevation; elevated ramp travel passes safely above them.
+    if(vehicleRoadElevation(v)<12){
+      policeVehicles.forEach(car=>{
+        if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
+        if(Math.abs(v.speed)>32)damagePoliceVehicle(car,Math.min(65,Math.abs(v.speed)*.24));
+        v.speed*=-.2;
+        if(Math.abs(v.speed)>85)damageVehicle(v,7);
       });
-      if(ramp){v.x=ramp.x2;v.y=ramp.laneY;v.angle=ramp.dir>0?0:Math.PI;v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
-    }
-    // Leave only by reversing onto a real ramp; guardrails block arbitrary deck exits.
-    if(v.onFreeway&&Math.abs(v.speed)>18){
-      const exitRamp=freewayRampPaths.find(r=>{
-        if(r.role!=="off")return false;
-        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
-        return p.distance<48&&p.progress<.12&&alignment>.62;
+      // Ram damage is substantial but does not instantly erase a full-health hostile.
+      enemies.forEach(e=>{
+        if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
+        if(Math.abs(v.speed)>32){damageEnemy(e,Math.min(60,Math.abs(v.speed)*.22));e.state="chase";e.alert=4;}
+        v.speed*=-.18;
+        if(Math.abs(v.speed)>85)damageVehicle(v,5);
       });
-      if(exitRamp){v.onFreeway=false;v.onRamp=true;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
     }
-    if(v.onRamp){
-      const q=freewayRampPaths.filter(r=>r.role==="off").map(r=>rampDistance(v.x,v.y,r)).sort((a,b)=>a.distance-b.distance)[0];
-      if(q&&q.progress>.965&&q.distance<52){v.onRamp=false;showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");}
-    }
-    // Police cruisers have their own hull and can be disabled by a high-speed ram.
-    policeVehicles.forEach(car=>{
-      if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
-      if(Math.abs(v.speed)>32)damagePoliceVehicle(car,Math.min(65,Math.abs(v.speed)*.24));
-      v.speed*=-.2;
-      if(Math.abs(v.speed)>85)damageVehicle(v,7);
-    });
-    // Ram damage is substantial but does not instantly erase a full-health hostile.
-    enemies.forEach(e=>{
-      if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
-      if(Math.abs(v.speed)>32){damageEnemy(e,Math.min(60,Math.abs(v.speed)*.22));e.state="chase";e.alert=4;}
-      v.speed*=-.18;
-      if(Math.abs(v.speed)>85)damageVehicle(v,5);
-    });
     player.x=v.x;player.y=v.y;player.direction=v.angle;player.moving=Math.abs(v.speed)>8;
     vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
     if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
@@ -4206,6 +4280,8 @@ function drawFreewaySupportPlots(){
     const length=46; // Shared chassis footprint: every civilian car uses the same world scale.
     const half=12;
     const roofLength=19;
+    // Ramp XY coordinates already describe the projected climb to the deck.
+    // Keep the chassis on that surface; elevation controls road logic and render layer.
     ctx.save();ctx.globalAlpha=wreckFade;ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(v.angle));
     if(!wrecked){
       const beam=ctx.createLinearGradient(length*.35,0,length*2.1,0);

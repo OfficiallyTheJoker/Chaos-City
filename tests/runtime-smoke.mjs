@@ -32,6 +32,207 @@ try {
   await page.waitForFunction(() => window.ChaosRuntimeChecks?.getState().worldChecked === true, { timeout: 15000 });
   await page.waitForTimeout(3500);
 
+  const roadProbe = await page.evaluate(() => {
+    const api = window.ChaosRoadNetwork;
+    const approach = api.createSegment({ id: "approach", p0: {x:0,y:0}, p1:{x:30,y:0}, p2:{x:70,y:0}, p3:{x:100,y:0}, width:80, lanes:2, z0:0, z1:0 });
+    const ramp = api.createSegment({ id: "ramp", p0: {x:100,y:0}, p1:{x:130,y:0}, p2:{x:170,y:-40}, p3:{x:200,y:-40}, width:72, lanes:1, z0:0, z1:24 });
+    const middle = ramp.sample(.5), projected = ramp.project(middle.x+middle.nx*12,middle.y+middle.ny*12);
+    return {
+      exported: typeof api.createSegment === "function",
+      endpointConnected: api.connectedPosition(approach,ramp,0.01),
+      tangentCheck: api.tangentContinuity(approach,ramp,0.08),
+      width: ramp.width, lanes: ramp.lanes, length: ramp.length,
+      elevationStart: ramp.sample(0).elevation, elevationEnd: ramp.sample(1).elevation,
+      midpointElevation: middle.elevation, midpointGrade: middle.grade,
+      projectionLateral: projected.lateral,
+      containsCenter: ramp.contains(middle.x,middle.y),
+      containsOutside: ramp.contains(middle.x+middle.nx*50,middle.y+middle.ny*50),
+      laneCenter: ramp.laneCenter(.5,0)
+    };
+  });
+  assert.equal(roadProbe.exported,true,"Shared road-network module did not initialize");
+  assert.equal(roadProbe.endpointConnected,true,"Road endpoint continuity test failed");
+  assert.equal(roadProbe.tangentCheck,true,"Road tangent continuity test failed");
+  assert.ok(roadProbe.length>0,"Road arc-length table was not built");
+  assert.equal(roadProbe.elevationStart,0,"Ramp elevation must begin at surface grade");
+  assert.equal(roadProbe.elevationEnd,24,"Ramp elevation must reach deck grade");
+  assert.ok(roadProbe.midpointElevation>0&&roadProbe.midpointElevation<24,"Ramp elevation profile must transition smoothly");
+  assert.ok(Math.abs(roadProbe.projectionLateral-12)<5,"Road projection lateral offset was "+roadProbe.projectionLateral+" (expected approximately 12)");
+  assert.equal(roadProbe.containsCenter,true,"Road surface containment rejected its centerline");
+  assert.equal(roadProbe.containsOutside,false,"Road surface containment accepted a point outside the carriageway");
+  const cityRoadProbe = await page.evaluate(() => {
+    const city=window.ChaosCityRoads,segment=id=>city.segments[id];
+    const sample=(id,t)=>segment(id).sample(t);
+    return {
+      count:city.ramps.length,
+      eastOnStart:sample("eastbound-on",0),
+      eastOnEnd:sample("eastbound-on",1),
+      eastOffStart:sample("eastbound-off",0),
+      eastOffEnd:sample("eastbound-off",1),
+      westOnStart:sample("westbound-on",0),
+      westOnEnd:sample("westbound-on",1),
+      westOffStart:sample("westbound-off",0),
+      westOffEnd:sample("westbound-off",1),
+      elevations:["eastbound-on","westbound-on","eastbound-off","westbound-off"].map(id=>[segment(id).z0,segment(id).z1]),
+      lengths:["eastbound-on","westbound-on","eastbound-off","westbound-off"].map(id=>segment(id).length),
+      maxTurnPer10:["eastbound-on","westbound-on","eastbound-off","westbound-off"].map(id=>{
+        const road=segment(id);let max=0;
+        for(let d=5;d<road.length-5;d+=10){
+          const a=road.sampleDistance(d-5),b=road.sampleDistance(d+5);
+          const turn=Math.abs(Math.atan2(a.dx*b.dy-a.dy*b.dx,a.dx*b.dx+a.dy*b.dy));
+          max=Math.max(max,turn);
+        }
+        return max;
+      })
+    };
+  });
+  assert.equal(cityRoadProbe.count,4,"The live interchange must contain four independent ramp paths");
+  assert.ok(Math.abs(cityRoadProbe.eastOnStart.x-1217)<1&&Math.abs(cityRoadProbe.eastOnStart.y-1500)<1,"Eastbound entrance must meet its surface-road lane");
+  assert.ok(cityRoadProbe.eastOnStart.dy<-.98&&cityRoadProbe.eastOnEnd.dx>.98,"Eastbound entrance must turn smoothly north-to-east");
+  assert.ok(Math.abs(cityRoadProbe.eastOffStart.y-610)<1&&cityRoadProbe.eastOffStart.dx>.98,"Eastbound exit must leave the eastbound deck tangentially");
+  assert.ok(Math.abs(cityRoadProbe.eastOffEnd.x-1483)<1&&cityRoadProbe.eastOffEnd.dy>.98,"Eastbound exit must rejoin the southbound surface lane");
+  assert.ok(Math.abs(cityRoadProbe.westOnStart.x-1817)<1&&cityRoadProbe.westOnStart.dy<-.98,"Westbound entrance must meet its independent surface lane");
+  assert.ok(cityRoadProbe.westOnEnd.dx<-.98&&Math.abs(cityRoadProbe.westOnEnd.y-630)<1,"Westbound entrance must merge westbound");
+  assert.ok(cityRoadProbe.westOffStart.dx<-.98&&Math.abs(cityRoadProbe.westOffStart.y-630)<1,"Westbound exit must leave the westbound deck tangentially");
+  assert.ok(Math.abs(cityRoadProbe.westOffEnd.x-1517)<1&&cityRoadProbe.westOffEnd.dy<-.98,"Westbound exit must rejoin the northbound surface lane");
+  assert.deepEqual(cityRoadProbe.elevations,[[0,24],[0,24],[24,0],[24,0]],"Entrance ramps must climb and exit ramps must descend");
+  assert.ok(cityRoadProbe.lengths.every(length=>length>250),"All four production ramps must have a gradual, usable length");
+  assert.ok(cityRoadProbe.maxTurnPer10.every(turn=>turn<.18),"Every production ramp must keep curvature gradual enough for vehicle steering");
+
+  
+  const trafficProbe = await page.evaluate(() => {
+    const api=window.ChaosRoadTraffic,network=window.ChaosRoadNetwork;
+    const on=network.createSegment({id:"test-on",p0:{x:0,y:0},p1:{x:30,y:0},p2:{x:70,y:0},p3:{x:100,y:0},width:68,lanes:1,z0:0,z1:24});
+    const off=network.createSegment({id:"test-off",p0:{x:200,y:0},p1:{x:230,y:0},p2:{x:270,y:50},p3:{x:300,y:50},width:68,lanes:1,z0:24,z1:0});
+    const ramps=[{id:"test-on",role:"on",dir:1,x1:0,y1:0,x2:100,y2:0,laneY:610},{id:"test-off",role:"off",dir:1,x1:200,y1:0,x2:300,y2:50,laneY:610}];
+    const segments=new Map([["test-on",on],["test-off",off]]);
+    const car={x:90,y:0,dir:1,speed:100,laneOffset:-10,exitEnabled:true,rampId:"test-on",rampProgress:.9,hidden:false};
+    api.advance(car,ramps,segments,1000,.1);
+    const merged={rampId:car.rampId,x:car.x,angle:car.angle,elevation:car.elevation};
+    car.x=150;api.advance(car,ramps,segments,1000,.5);
+    const enteredExit=car.rampId==="test-off";
+    api.advance(car,ramps,segments,1000,.25);
+    const curved={x:car.x,y:car.y,angle:car.angle,progress:car.rampProgress,elevation:car.elevation};
+    api.advance(car,ramps,segments,1000,2);
+    const exited={hidden:car.hidden,respawnTimer:car.respawnTimer};
+    api.advance(car,ramps,segments,1000,1);
+    const heldOffscreen=car.hidden;
+    api.advance(car,ramps,segments,1000,1.1);
+    api.advance(car,ramps,segments,1000,.2);
+    const respawned={hidden:car.hidden,rampId:car.rampId,progress:car.rampProgress};
+    const through={x:150,y:0,dir:1,speed:100,laneOffset:-34,exitEnabled:false,hidden:false};
+    api.advance(through,ramps,segments,1000,.5);
+    return {exported:typeof api.advance==="function",merged,enteredExit,curved,exited,heldOffscreen,respawned,through:{x:through.x,rampId:through.rampId}};
+  });
+  assert.equal(trafficProbe.exported,true,"Freeway traffic state machine did not initialize");
+  assert.equal(trafficProbe.merged.rampId,null,"Entrance traffic did not merge onto the freeway deck");
+  assert.equal(trafficProbe.merged.x,100,"Entrance traffic did not finish at the deck connection");
+  assert.equal(trafficProbe.merged.elevation,24,"Merged traffic did not rise to the elevated freeway deck");
+  assert.equal(trafficProbe.enteredExit,true,"Ramp-connected traffic did not enter its matching exit");
+  assert.ok(trafficProbe.curved.y>0&&trafficProbe.curved.progress>0,"Exit traffic did not follow the curved road geometry");
+  assert.ok(trafficProbe.curved.elevation>0&&trafficProbe.curved.elevation<24,"Ramp traffic did not carry its sampled intermediate elevation");
+  assert.equal(trafficProbe.exited.hidden,true,"Traffic did not leave the world at the end of the off-ramp");
+  assert.equal(trafficProbe.heldOffscreen,true,"Offscreen traffic respawn timer did not hold");
+  assert.equal(trafficProbe.respawned.hidden,false,"Traffic did not respawn after its off-ramp cycle");
+  assert.equal(trafficProbe.respawned.rampId,"test-on","Respawned traffic did not return to the matching entrance");
+  assert.equal(trafficProbe.through.x,200,"Through-lane traffic should continue along the deck");
+  assert.equal(trafficProbe.through.rampId,undefined,"Through-lane traffic incorrectly took the exit");
+
+
+
+  const rampEntryProbe = await page.evaluate(() => {
+    const probe=window.ChaosFreewayDiagnostics?.rampEntryCandidate;
+    if(typeof probe!=="function")return {available:false};
+    const east=probe(1217,1500,{angle:-Math.PI/2,speed:55,onFreeway:false,onRamp:false});
+    const west=probe(1817,1500,{angle:-Math.PI/2,speed:55,onFreeway:false,onRamp:false});
+    const wrongWay=probe(1217,1500,{angle:Math.PI/2,speed:55,onFreeway:false,onRamp:false});
+    const slow=probe(1217,1500,{angle:-Math.PI/2,speed:10,onFreeway:false,onRamp:false});
+    const alreadyOnRamp=probe(1217,1500,{angle:-Math.PI/2,speed:55,onFreeway:false,onRamp:true});
+    return {available:true,east:east?.id||null,west:west?.id||null,wrongWay,slow,alreadyOnRamp};
+  });
+  assert.equal(rampEntryProbe.available,true,"Debug freeway approach probe did not initialize");
+  assert.equal(rampEntryProbe.east,"eastbound-on","Northbound surface traffic did not acquire the eastbound entrance");
+  assert.equal(rampEntryProbe.west,"westbound-on","Northbound surface traffic did not acquire the westbound entrance");
+  assert.equal(rampEntryProbe.wrongWay,null,"Wrong-way traffic must not acquire a freeway entrance");
+  assert.equal(rampEntryProbe.slow,null,"Slow vehicles must not acquire a freeway entrance");
+  assert.equal(rampEntryProbe.alreadyOnRamp,null,"Vehicles already on a ramp must not reacquire an entrance");
+  const playerRoadTransitionProbe = await page.evaluate(() => {
+    const api=window.ChaosFreewayDiagnostics,roads=window.ChaosCityRoads;
+    if(!api||!roads)return {available:false};
+    const sample=(id,t)=>roads.segments[id].sample(t);
+    const transition=(id,t,state)=>{
+      const p=sample(id,t),before={x:p.x,y:p.y};
+      const result=api.resolvePlayerFreewayState({...state,x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx)});
+      return {...result,positionDelta:Math.hypot(result.x-before.x,result.y-before.y)};
+    };
+    const merged=transition("eastbound-on",.985,{speed:90,onFreeway:false,onRamp:true,freewayApproach:true,rampId:"eastbound-on"});
+    const exiting=transition("eastbound-off",.05,{speed:90,onFreeway:true,onRamp:false});
+    const completed=transition("eastbound-off",.985,{speed:70,onFreeway:false,onRamp:true,rampId:"eastbound-off",freewayApproach:true});
+    const wrongRamp=transition("westbound-off",.99,{speed:70,onFreeway:false,onRamp:true,rampId:"eastbound-off",freewayApproach:true});
+    const westMerged=transition("westbound-on",.985,{speed:90,onFreeway:false,onRamp:true,freewayApproach:true,rampId:"westbound-on"});
+    const westExiting=transition("westbound-off",.05,{speed:90,onFreeway:true,onRamp:false});
+    const westCompleted=transition("westbound-off",.985,{speed:70,onFreeway:false,onRamp:true,rampId:"westbound-off",freewayApproach:true});
+    return {available:true,merged,exiting,completed,wrongRamp,westMerged,westExiting,westCompleted};
+  });
+  assert.equal(playerRoadTransitionProbe.available,true,"Player road-state transition diagnostics did not initialize");
+  assert.equal(playerRoadTransitionProbe.merged.event,"merged","Eastbound player did not merge from the entrance ramp");
+  assert.equal(playerRoadTransitionProbe.merged.onFreeway,true,"Eastbound merge did not activate elevated-road state");
+  assert.equal(playerRoadTransitionProbe.merged.onRamp,false,"Eastbound merge left ramp state active");
+  assert.equal(playerRoadTransitionProbe.exiting.event,"exiting","Eastbound player did not acquire the matching exit");
+  assert.equal(playerRoadTransitionProbe.exiting.rampId,"eastbound-off","Eastbound player selected the wrong exit");
+  assert.equal(playerRoadTransitionProbe.completed.event,"surface","Eastbound player did not complete the assigned exit");
+  assert.equal(playerRoadTransitionProbe.completed.onRamp,false,"Eastbound player remained elevated after completing the exit");
+  assert.equal(playerRoadTransitionProbe.wrongRamp.event,null,"Player completed a different exit than the one assigned");
+  assert.equal(playerRoadTransitionProbe.westMerged.event,"merged","Westbound player did not merge from the entrance ramp");
+  assert.equal(playerRoadTransitionProbe.westMerged.onFreeway,true,"Westbound merge did not activate elevated-road state");
+  assert.equal(playerRoadTransitionProbe.westExiting.event,"exiting","Westbound player did not acquire the matching exit");
+  assert.equal(playerRoadTransitionProbe.westExiting.rampId,"westbound-off","Westbound player selected the wrong exit");
+  assert.equal(playerRoadTransitionProbe.westCompleted.event,"surface","Westbound player did not complete the assigned exit");
+  for(const transition of [playerRoadTransitionProbe.merged,playerRoadTransitionProbe.exiting,playerRoadTransitionProbe.completed,playerRoadTransitionProbe.westMerged,playerRoadTransitionProbe.westExiting,playerRoadTransitionProbe.westCompleted]){
+    assert.equal(transition.positionDelta,0,"Player road transition snapped the vehicle instead of preserving its world position");
+  }
+
+  const rampElevationProbe = await page.evaluate(() => {
+    const api=window.ChaosFreewayDiagnostics;
+    const on=api?.rampSample("eastbound-on",.75),off=api?.rampSample("eastbound-off",.25);
+    if(!api||!on||!off)return {available:false};
+    return {available:true,ground:api.vehicleRoadElevation(1217,1500,{onRamp:false,onFreeway:false}),
+      deck:api.vehicleRoadElevation(1090,610,{onRamp:false,onFreeway:true}),
+      onRamp:api.vehicleRoadElevation(on.x,on.y,{onRamp:true,onFreeway:false,rampId:"eastbound-on"}),
+      offRamp:api.vehicleRoadElevation(off.x,off.y,{onRamp:true,onFreeway:false,rampId:"eastbound-off"})};
+  });
+  assert.equal(rampElevationProbe.available,true,"Freeway elevation diagnostic did not initialize");
+  assert.equal(rampElevationProbe.ground,0,"Street-level vehicles must remain at ground elevation");
+  assert.equal(rampElevationProbe.deck,24,"Freeway deck vehicles must use elevated collision height");
+  assert.ok(rampElevationProbe.onRamp>12&&rampElevationProbe.onRamp<24,"Ascending ramp collision height must rise above street traffic");
+  assert.ok(rampElevationProbe.offRamp>12&&rampElevationProbe.offRamp<24,"Descending ramp collision height must fall toward street traffic");
+
+
+  const playerRoadProbe = await page.evaluate(() => {
+    const api=window.ChaosFreewayDiagnostics;
+    const sample=(id,t)=>api.rampSample(id,t);
+    const mergePoint=sample("eastbound-on",.96);
+    const merge=api.resolvePlayerFreewayState({x:mergePoint.x,y:mergePoint.y,angle:Math.atan2(mergePoint.dy,mergePoint.dx),speed:80,onFreeway:false,onRamp:true,rampId:"eastbound-on"});
+    const exitPoint=sample("eastbound-off",.05);
+    const exit=api.resolvePlayerFreewayState({x:exitPoint.x,y:exitPoint.y,angle:Math.atan2(exitPoint.dy,exitPoint.dx),speed:80,onFreeway:true,onRamp:false});
+    const surfacePoint=sample("eastbound-off",.98);
+    const surface=api.resolvePlayerFreewayState({x:surfacePoint.x,y:surfacePoint.y,angle:Math.atan2(surfacePoint.dy,surfacePoint.dx),speed:80,onFreeway:false,onRamp:true,rampId:"eastbound-off"});
+    const wrong=api.resolvePlayerFreewayState({x:mergePoint.x,y:mergePoint.y,angle:Math.atan2(mergePoint.dy,mergePoint.dx),speed:80,onFreeway:false,onRamp:true,rampId:"westbound-on"});
+    return {merge,exit,surface,wrong,mergePoint,exitPoint,surfacePoint};
+  });
+  assert.equal(playerRoadProbe.merge.event,"merged","Player vehicle did not merge at the end of its assigned entrance");
+  assert.equal(playerRoadProbe.merge.onFreeway,true,"Player vehicle did not enter freeway road state");
+  assert.equal(playerRoadProbe.merge.rampId,null,"Merged player vehicle retained an obsolete ramp attachment");
+  assert.ok(Math.hypot(playerRoadProbe.merge.x-playerRoadProbe.mergePoint.x,playerRoadProbe.merge.y-playerRoadProbe.mergePoint.y)<.001,"Freeway merge must not teleport the player vehicle");
+  assert.equal(playerRoadProbe.exit.event,"exiting","Player vehicle did not attach to the matching exit ramp");
+  assert.equal(playerRoadProbe.exit.rampId,"eastbound-off","Player exit state must retain the exact off-ramp ID");
+  assert.ok(Math.hypot(playerRoadProbe.exit.x-playerRoadProbe.exitPoint.x,playerRoadProbe.exit.y-playerRoadProbe.exitPoint.y)<.001,"Off-ramp entry must not teleport the player vehicle");
+  assert.equal(playerRoadProbe.surface.event,"surface","Player vehicle did not complete its assigned off-ramp");
+  assert.equal(playerRoadProbe.surface.onRamp,false,"Player vehicle did not return to surface-road state");
+  assert.equal(playerRoadProbe.surface.rampId,null,"Surface-road rejoin did not clear the ramp attachment");
+  assert.ok(Math.hypot(playerRoadProbe.surface.x-playerRoadProbe.surfacePoint.x,playerRoadProbe.surface.y-playerRoadProbe.surfacePoint.y)<.001,"Off-ramp completion must not teleport the player vehicle");
+  assert.equal(playerRoadProbe.wrong.event,null,"Player vehicle must not merge using a different ramp than its assigned segment");
+
   const geometryProbe = await page.evaluate(() => ({
     circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),
     circleMiss: window.ChaosGeometry.circleRect(0, 0, 2, { x: 6, y: 6, w: 2, h: 2 }),
