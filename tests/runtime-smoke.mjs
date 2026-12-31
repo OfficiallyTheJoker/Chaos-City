@@ -235,10 +235,18 @@ try {
   await page.waitForTimeout(700);
   const mobileCanvas = await page.locator("#game").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
   assert.ok(mobileCanvas.width > 0 && mobileCanvas.height > 0, "Canvas failed after a mobile-landscape resize");
+  const mobilePage = await browser.newPage({
+    viewport: { width: 844, height: 390 }, deviceScaleFactor: 1,
+    isMobile: true, hasTouch: true
+  });
+  const mobilePageErrors = [];
+  mobilePage.on("pageerror", error => mobilePageErrors.push(error.message));
+  await mobilePage.goto("http://127.0.0.1:" + address.port + "/?debug=1", { waitUntil: "domcontentloaded" });
+  await mobilePage.waitForTimeout(500);
   const inspectMobileLayout = async (width, height) => {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(150);
-    return page.evaluate(() => {
+    await mobilePage.setViewportSize({ width, height });
+    await mobilePage.waitForTimeout(150);
+    return mobilePage.evaluate(() => {
       const rect = element => {
         if (!element) return null;
         const r = element.getBoundingClientRect();
@@ -251,6 +259,8 @@ try {
       };
       return {
         viewport: { width: innerWidth, height: innerHeight },
+        coarsePointer: matchMedia("(pointer: coarse)").matches,
+        touchDevice: document.documentElement.classList.contains("touch-device"),
         controls: rect(document.getElementById("mobile-controls")),
         joystick: rect(document.getElementById("stick-zone")),
         actions: Object.fromEntries(["run-btn", "interact-btn", "attack-btn", "dodge-btn"]
@@ -261,6 +271,8 @@ try {
     });
   };
   const assertMobileLayout = (layout, orientation) => {
+    assert.equal(layout.coarsePointer, true, "Mobile browser did not emulate a coarse pointer");
+    assert.equal(layout.touchDevice, true, "Touch-device layout mode did not activate");
     assert.ok(layout.controls && layout.controls.width > 0 && layout.controls.height > 0,
       `Mobile controls are not laid out in ${orientation}`);
     const targets = [["joystick", layout.joystick], ...Object.entries(layout.actions)];
@@ -281,7 +293,8 @@ try {
   assertMobileLayout(landscapeLayout, "landscape");
   const portraitLayout = await inspectMobileLayout(390, 844);
   assertMobileLayout(portraitLayout, "portrait");
-  assert.deepEqual(pageErrors, [], "Mobile orientation changes raised an uncaught JavaScript exception");
+  assert.deepEqual(pageErrors, [], "Desktop resize raised an uncaught JavaScript exception");
+  assert.deepEqual(mobilePageErrors, [], "Touch-device orientation changes raised an uncaught JavaScript exception");
   console.log("PASS browser runtime smoke test:", JSON.stringify({
     frames: result.frameSamples,
     canvas: [result.canvasWidth, result.canvasHeight],
