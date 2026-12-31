@@ -397,7 +397,7 @@ console.log("PASS expanded city perimeter, regenerated traffic and patrol networ
 assert.match(main,/carnivalRideFootprints=\[/,"Carnival ride and booth structures must reserve solid walkable footprints");
 assert.match(main,/!inCarnivalRide\(x,y,r\)/,"Pedestrian open-ground navigation must avoid carnival ride footprints");
 assert.match(main,/inCarnivalGrounds\(x,y,25\)/,"Vehicles must be blocked from the carnival grounds");
-assert.match(main,/function verticalRide\(x,baseY,draw\)/,"Carnival rides must use upright 2.5D elevation rather than flat ground-plane artwork");
+assert.match(main,/const verticalRide=\(x,baseY,draw\)=>/,"Carnival rides must use upright 2.5D elevation rather than flat ground-plane artwork");
 assert.match(main,/const wheelX=1960,wheelBase=2045/,"The Ferris wheel must be rendered as a raised, structured ride");
 assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have individually supported track sections");
 assert.match(main,/trafficLaneCrossesAttraction\(vertical,roadIndex\)/,"Traffic route graph must reject lanes overlapping pedestrian attractions");
