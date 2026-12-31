@@ -765,10 +765,10 @@
       freewayTraffic.push({id:n,x:p.x,y:p.y,dir,speed,color,style:"sedan",vertical:false,
         rampId:entry.id,rampProgress,laneOffset:entry.laneY-620,angle:Math.atan2(p.dy,p.dx),hidden:false});
     }else{
-      const laneOffset=dir>0?-10:10;
+      const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
       const x=dir>0?(n===4?2200:3000):(n===5?3500:2800);
       freewayTraffic.push({id:n,x,y:620+laneOffset,laneOffset,dir,speed,color,style:"sedan",vertical:false,
-        angle:dir>0?0:Math.PI,hidden:false});
+        angle:dir>0?0:Math.PI,exitEnabled:laneOffset===(dir>0?-10:10),hidden:false});
     }
   }
   safehouse=nearestOpenGround(260,260,player.r);
@@ -1590,7 +1590,7 @@
       }
       const exit=freewayRampPaths.find(r=>r.role==="off"&&r.dir===car.dir);
       const nextX=car.x+car.dir*car.speed*dt;
-      const reachesExit=car.dir>0?(car.x<exit.x1&&nextX>=exit.x1):(car.x>exit.x1&&nextX<=exit.x1);
+      const reachesExit=car.exitEnabled&&(car.dir>0?(car.x<exit.x1&&nextX>=exit.x1):(car.x>exit.x1&&nextX<=exit.x1));
       if(reachesExit){
         car.rampId=exit.id;car.rampProgress=0;
         const p=freewayRoadSegments.get(exit.id).start;
