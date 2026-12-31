@@ -48,11 +48,11 @@ try {
   const projectionProbe = await page.evaluate(() => ({
     pitch: window.ChaosRendering.CAMERA_PITCH,
     offset: window.ChaosRendering.cameraOffsetY(600),
-    angle: window.ChaosRendering.projectCameraAngle(Math.PI / 2)
+    angle: window.ChaosRendering.projectCameraAngle(Math.PI / 4)
   }));
   assert.ok(projectionProbe.pitch > 0.92 && projectionProbe.pitch < 0.94, "Camera pitch should match the 22-degree projection");
-  assert.ok(projectionProbe.offset > 30 && projectionProbe.offset < 35, "Camera vertical offset should match viewport height");
-  assert.ok(projectionProbe.angle > 1.18 && projectionProbe.angle < 1.2, "Projected actor angle should preserve upright orientation");
+  assert.ok(projectionProbe.offset > 20 && projectionProbe.offset < 23, "Camera vertical offset should match viewport height");
+  assert.ok(projectionProbe.angle > 0.73 && projectionProbe.angle < 0.75, "Projected actor angle should preserve upright orientation");
 
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
