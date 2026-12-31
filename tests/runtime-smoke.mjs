@@ -85,14 +85,18 @@ try {
         massHeight: 25, district: "residential", neon: "#39d353" }],
       seeded: () => .5
     });
-    const buildingBehind = drawProbe(50, 10, ctx => {
+    const buildingProbe = actorY => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 120; canvas.height = 100;
+      const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ff0000"; ctx.fillRect(46, 31, 8, 8);
-      buildingData(ctx, 10);
-    });
-    const buildingInFront = drawProbe(50, 60, ctx => {
-      ctx.fillStyle = "#ff0000"; ctx.fillRect(46, 31, 8, 8);
-      buildingData(ctx, 60);
-    });
+      const before = Array.from(ctx.getImageData(50, 35, 1, 1).data);
+      buildingData(ctx, actorY);
+      const after = Array.from(ctx.getImageData(50, 35, 1, 1).data);
+      return { before, after };
+    };
+    const buildingBehind = buildingProbe(10);
+    const buildingInFront = buildingProbe(60);
     const treeBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 50, y: 30 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
