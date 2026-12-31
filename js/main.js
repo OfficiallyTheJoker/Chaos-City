@@ -50,6 +50,9 @@
   let nextHealthSpawnAt = 0;
   // Stage 6 ambient city simulation: background pedestrians and non-combat traffic.
   const pedestrians=[];
+  const cityIncidents=[];
+  const emergencyVehicles=[];
+  let nextCityIncidentId=1,nextEmergencyVehicleId=1;
   const cityTraffic=[];
   const freewayTraffic=[];
   const cityTrain={x:-170,previousX:-170,previousDirection:1,y:1500,direction:1,speed:118,length:3};
@@ -1199,7 +1202,62 @@
     }
     return false;
   }
+  function startCityIncident(type,x,y,source=null){
+    if(!["fire","medical"].includes(type)||cityIncidents.length>=5)return null;
+    const existing=cityIncidents.find(i=>i.type===type&&i.status!=="resolved"&&Math.hypot(i.x-x,i.y-y)<105);
+    if(existing)return existing;
+    const building=type==="fire"?(source?.building||buildings.find(b=>window.ChaosGeometry.circleRect(x,y,52,b))||null):null;
+    const patient=type==="medical"?(source?.patient||null):null;
+    if(type==="fire"&&building?.onFire)return null;
+    const incident={id:nextCityIncidentId++,type,x,y,building,patient,status:"dispatching",createdAt:cityClock,progress:0,unitId:null};
+    if(building){building.onFire=true;building.fireStartedAt=cityClock;}
+    if(patient){patient.injured=true;patient.walking=false;patient.injuryUntil=cityClock+36;}
+    cityIncidents.push(incident);
+    const stationIds=type==="fire"?["fire-central","fire-east"]:["hospital"];
+    const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
+    const spawn=station?nearestOpenGround(station.x+station.w+34,station.y+station.h+24,18):nearestOpenGround(x+WORLD.block,y+WORLD.block,18);
+    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
+    emergencyVehicles.push(unit);incident.unitId=unit.id;
+    worldEventMessage=(type==="fire"?"STRUCTURE FIRE":"CIVILIAN INJURED")+" · "+(type==="fire"?"FIRE & RESCUE":"EMS")+" DISPATCHED";
+    return incident;
+  }
+  function updateEmergencyServices(dt){
+    for(let i=cityIncidents.length-1;i>=0;i--){
+      const incident=cityIncidents[i];
+      const unit=emergencyVehicles.find(v=>v.id===incident.unitId);
+      if(!unit){incident.status="resolved";cityIncidents.splice(i,1);continue;}
+      if(incident.status==="dispatching"){
+        movePoliceCruiser(unit,{x:incident.x,y:incident.y},incident.type==="fire"?112:126,dt);
+        if(Math.hypot(unit.x-incident.x,unit.y-incident.y)<105){
+          incident.status="on-scene";incident.progress=0;unit.responding=false;
+          worldEventMessage=incident.type==="fire"?"FIRE CREW ON SCENE · EXTINGUISHING":"AMBULANCE ON SCENE · MEDICAL AID";
+        }
+      }else if(incident.status==="on-scene"){
+        incident.progress+=dt;
+        if(incident.type==="fire"&&incident.progress>=10){
+          if(incident.building){incident.building.onFire=false;incident.building.fireStartedAt=0;}
+          worldEventMessage="FIRE CONTAINED · FIRE & RESCUE CLEAR";
+          incident.status="resolved";unit.returnAt=cityClock+4;
+        }else if(incident.type==="medical"&&incident.progress>=6){
+          if(incident.patient){incident.patient.injured=false;incident.patient.walking=true;incident.patient.injuryUntil=0;incident.patient.rescuedAt=cityClock;}
+          worldEventMessage="CIVILIAN STABILIZED · AMBULANCE CLEAR";
+          incident.status="resolved";unit.returnAt=cityClock+4;
+        }
+      }else if(incident.status==="resolved"&&cityClock>=(unit.returnAt||cityClock)){
+        emergencyVehicles.splice(emergencyVehicles.indexOf(unit),1);cityIncidents.splice(i,1);
+      }
+    }
+    emergencyVehicles.forEach(unit=>{
+      if(!unit.responding)return;
+      const incident=cityIncidents.find(v=>v.id===unit.incidentId);
+      if(!incident)return;
+      unit.angle=Math.atan2(incident.y-unit.y,incident.x-unit.x);
+    });
+    // Unattended fires are contained eventually, but only a dispatched crew can
+    // clear the active incident and restore the building's safe state.
+  }
   function updateWorldSystems(dt){
+    updateEmergencyServices(dt);
     if(cityClock>=nextGangConflictAt){
       if(startGangSkirmish())nextGangConflictAt=cityClock+rand(42,72);
       else nextGangConflictAt=cityClock+12;
@@ -1362,6 +1420,46 @@
     ctx.strokeStyle="#b45aff";ctx.fillStyle="#b45aff";ctx.shadowColor="#b45aff";ctx.shadowBlur=14;ctx.lineWidth=2;
     ctx.strokeRect(-15,-12,30,24);ctx.beginPath();ctx.moveTo(-19,-12);ctx.lineTo(0,-25);ctx.lineTo(19,-12);ctx.stroke();
     ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillText("HOME GARAGE",0,-32);ctx.restore();
+  }
+  function drawCityIncidents(){
+    cityIncidents.forEach(incident=>{
+      const pulse=1+Math.sin(cityClock*5)*.12;
+      ctx.save();ctx.translate(incident.x,incident.y);
+      ctx.strokeStyle=incident.type==="fire"?"#ff633f":"#65d9e8";ctx.lineWidth=3;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;
+      ctx.beginPath();ctx.arc(0,0,18*pulse,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle=ctx.strokeStyle;ctx.font="900 9px Inter";ctx.textAlign="center";
+      ctx.fillText(incident.type==="fire"?"FIRE":"EMS",0,-27);ctx.restore();
+    });
+    buildings.forEach(b=>{
+      if(!b.onFire)return;
+      const x=b.x+b.w*.5,y=b.y+b.h*.5;
+      for(let n=0;n<4;n++){
+        const flicker=(cityClock*2.7+n*1.7)%1;
+        ctx.save();ctx.globalAlpha=1-flicker;ctx.fillStyle=n%2?"#ffb347":"#f04435";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=15;
+        ctx.beginPath();ctx.ellipse(x+(n-1.5)*9,y-10-flicker*30,5*(1-flicker*.5),9*(1-flicker*.55),Math.sin(cityClock*3+n)*.25,0,Math.PI*2);ctx.fill();ctx.restore();
+      }
+      ctx.fillStyle="#b7b9c1";ctx.globalAlpha=.28;
+      ctx.beginPath();ctx.ellipse(x,y-28,18+Math.sin(cityClock*2)*4,12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    });
+  }
+  function drawEmergencyServices(){
+    emergencyVehicles.forEach(unit=>{
+      if(unit.x<camera.x-80||unit.y<camera.y-80||unit.x>camera.x+width+80||unit.y>camera.y+height/CAMERA_PITCH+80)return;
+      const active=unit.responding,flash=Math.floor(cityClock*7)%2===0;
+      ctx.save();ctx.translate(unit.x,unit.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(unit.angle));
+      ctx.fillStyle="#020308bb";ctx.beginPath();ctx.ellipse(0,7,30,16,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#080d16";[[-15,-12],[13,-12],[-15,12],[13,12]].forEach(([x,y])=>{ctx.beginPath();ctx.roundRect(x-4,y-3,8,6,2);ctx.fill();});
+      ctx.fillStyle=unit.type==="fire"?"#c63e32":"#e7edf4";ctx.strokeStyle="#f4f6fa";ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.roundRect(-25,-13,50,26,5);ctx.fill();ctx.stroke();
+      ctx.fillStyle=unit.type==="fire"?"#f4d6c5":"#245b91";ctx.fillRect(-8,-11,19,22);
+      ctx.fillStyle="#142536";ctx.beginPath();ctx.roundRect(2,-9,12,18,3);ctx.fill();
+      ctx.fillStyle="#bdeaff";ctx.fillRect(4,-7,8,5);
+      ctx.fillStyle="#101722";ctx.fillRect(-22,-9,12,18);
+      ctx.fillStyle=active?(flash?"#ff4b42":"#2c7dff"):"#526173";ctx.shadowColor=active?(flash?"#ff4b42":"#2c7dff"):"#000";ctx.shadowBlur=active?15:0;
+      ctx.fillRect(-3,-14,7,28);ctx.shadowBlur=0;
+      ctx.fillStyle="#fff";ctx.font="900 6px Inter";ctx.textAlign="center";ctx.fillText(unit.type==="fire"?"FIRE":"EMS",0,2);
+      ctx.restore();
+    });
   }
   function drawWorldEventMarkers(){
     if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
@@ -1647,7 +1745,7 @@
   function updateCityLife(dt){
     cityClock+=dt;
     pedestrians.forEach(p=>{
-      if(p.dead||!p.route||!p.route.length)return;
+      if(p.dead||p.injured||!p.route||!p.route.length)return;
       let target=p.route[p.targetIndex],dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
       if(d<3){
         p.x=target.x;p.y=target.y;
@@ -3217,10 +3315,12 @@ function drawFreewaySupportPlots(){
     drawRailCrossingSignals();
     drawTerritories();
     drawHomeGarageMarker();
+    drawCityIncidents();
     drawWorldEventMarkers();
     // PASS 4 · World markers, police cruisers and the unified ground-anchor actor depth queue.
     // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
     drawPolice();
+    drawEmergencyServices();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
     // Foreground bridge occlusion: street-level actors and traffic pass underneath the deck.
@@ -3821,6 +3921,16 @@ function drawFreewaySupportPlots(){
       v.speed*=-.2;
       if(Math.abs(v.speed)>85)damageVehicle(v,7);
     });
+    // A high-speed collision can injure a pedestrian and trigger a real EMS call.
+    if(Math.abs(v.speed)>48){
+      const struck=pedestrians.find(p=>!p.dead&&!p.injured&&Math.hypot(p.x-v.x,p.y-v.y)<22);
+      if(struck){
+        struck.injured=true;struck.walking=false;struck.injuryUntil=cityClock+36;
+        startCityIncident("medical",struck.x,struck.y,{patient:struck});
+        v.speed*=-.16;reportCrimeAt(struck.x,struck.y,"PEDESTRIAN COLLISION");
+        worldEventMessage="TRAFFIC COLLISION · AMBULANCE REQUESTED";
+      }
+    }
     // Ram damage is substantial but does not instantly erase a full-health hostile.
     enemies.forEach(e=>{
       if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
@@ -3846,6 +3956,8 @@ function drawFreewaySupportPlots(){
   }
   function explodeFlag(x,y){
     const now=performance.now();flagGunBlasts.push({x,y,at:now});if(window.ChaosAudio)window.ChaosAudio.sfx("hit");
+    const struckBuilding=buildings.find(b=>window.ChaosGeometry.circleRect(x,y,58,b));
+    if(struckBuilding)startCityIncident("fire",clamp(x,struckBuilding.x,struckBuilding.x+struckBuilding.w),clamp(y,struckBuilding.y,struckBuilding.y+struckBuilding.h),{building:struckBuilding});
     enemies.forEach(e=>{if(e.health>0&&Math.hypot(e.x-x,e.y-y)<=78){damageEnemy(e,28);if(e.health>0){e.state="chase";e.alert=4;}}});
     policeUnits.forEach(c=>{if(c.health>0&&Math.hypot(c.x-x,c.y-y)<=78)damageCop(c,28);});
     policeVehicles.forEach(car=>{if(car.health>0){const d=Math.hypot(car.x-x,car.y-y);if(d<=82)damagePoliceVehicle(car,Math.round(46*(1-d/100)));}});
