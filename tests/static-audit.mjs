@@ -77,8 +77,8 @@ assert.match(main, /WORLD\.h-\(height-cameraOffsetY\(\)\)\/CAMERA_PITCH/);
 assert.match(art, /const CAMERA_PITCH=Math\.cos\(22\*Math\.PI\/180\)/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(p\.direction\)\)/);
 assert.match(art, /c\.scale\(1,1\/CAMERA_PITCH\);c\.rotate\(projectCameraAngle\(e\.facing\)\)/);
-assert.match(main, /const distanceFog=ctx\.createLinearGradient\(0,0,0,height\*\.62\)/);
-assert.match(main, /#7d9bb51c/);
+assert.match(rendering, /const distanceFog=ctx\.createLinearGradient\(0,0,0,height\*\.62\)/);
+assert.match(rendering, /#7d9bb51c/);
 assert.match(main, /const pierCount=b\.type==="tower"\?3:b\.type==="glass"\?2:1/);
 assert.match(main, /const plateCount=b\.type==="tower"\?4:b\.type==="glass"\?3:2/);
 assert.match(main, /Type-specific corner treatment: glass towers get bright mullions/);
@@ -454,7 +454,7 @@ assert.match(main,/const y=620,top=y-55,bottom=y\+55/,"The widened freeway deck 
 assert.match(main,/const underside=675,streetY=750/,"The widened bridge fascia must preserve an open underpass at street level");
 assert.match(main,/drawElevatedHighway\(\);\s*drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach/,"The bridge deck must occlude street-level actors before upper-deck traffic is rendered");
 assert.match(main,/function drawNprArchitectureAccents\(\)/,"Buildings need an original hand-inked NPR contour pass");
-assert.match(main,/const rainTime=cityClock\*155/,"The cinematic art pass must include subtle animated rain");
+assert.match(rendering,/const rainTime=cityClock\*155/,"The cinematic art pass must include subtle animated rain");
 assert.doesNotMatch(main,/function drawAmbientDepthSorted\(\)\{[\s\S]*?freewayTraffic\.forEach\(v=>queue\.push/,"freeway traffic must not be mixed into street-level actor depth sorting");
 
 
