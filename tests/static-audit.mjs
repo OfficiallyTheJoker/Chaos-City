@@ -9,8 +9,9 @@ const css = read("style.css");
 const main = read("js/main.js");
 const art = read("js/art.js");
 const audio = read("js/audio.js");
+const runtimeChecks = read("js/runtime-checks.js");
 
-for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio]]) {
+for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks]]) {
   new Function(source);
   console.log("PASS JavaScript syntax:", name);
 }
@@ -452,3 +453,20 @@ assert.match(main,/drawElevatedHighway\(\);\s*drawHighwayOverpassDepthPass\(\);\
 assert.match(main,/function drawNprArchitectureAccents\(\)/,"Buildings need an original hand-inked NPR contour pass");
 assert.match(main,/const rainTime=cityClock\*155/,"The cinematic art pass must include subtle animated rain");
 assert.doesNotMatch(main,/function drawAmbientDepthSorted\(\)\{[\s\S]*?freewayTraffic\.forEach\(v=>queue\.push/,"freeway traffic must not be mixed into street-level actor depth sorting");
+
+
+// Architecture and runtime integrity guardrails.
+assert.match(main, /function generateBaseCityGeometry\(\)/, "Base city generation must have an explicit phase boundary");
+assert.match(main, /function clearCityGeometryFromReservedParcels\(zones\)/, "Reserved destination parcel cleanup must be isolated");
+assert.match(main, /RENDER PIPELINE — base surfaces → district campuses → architecture → actors → occlusion → screen grade/);
+for (const phase of ["PASS 1 · Ground plane", "PASS 2 · Destination campuses", "PASS 3 · Building masses", "PASS 4 · World markers", "PASS 5 · Foreground", "PASS 6 · Screen-space"]) {
+  assert.ok(main.includes(phase), "Missing render phase marker: " + phase);
+}
+assert.match(main, /window\.ChaosRuntimeChecks/, "The game loop must connect to runtime diagnostics");
+assert.match(main, /validateWorld\(\{world:WORLD,buildings,props,vehicles,pedestrians,cityTraffic,freewayTraffic,policeUnits,enemies,attractionZones\}\)/);
+assert.match(main, /runtimeHalted=true/, "A fatal game-loop exception must stop simulation updates");
+assert.match(runtimeChecks, /function validateWorld\(data\)/);
+assert.match(runtimeChecks, /function sampleFrame\(dt, startedAt, canvas\)/);
+assert.match(runtimeChecks, /isContextLost/);
+assert.match(html, /js\/runtime-checks\.js/, "Runtime checks must load before the game loop");
+console.log("PASS world-generation phase boundaries, six render passes, and runtime guardrails");
