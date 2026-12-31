@@ -108,11 +108,11 @@ try {
     const segments=new Map([["test-on",on],["test-off",off]]);
     const car={x:90,y:0,dir:1,speed:100,laneOffset:-10,exitEnabled:true,rampId:"test-on",rampProgress:.9,hidden:false};
     api.advance(car,ramps,segments,1000,.1);
-    const merged={rampId:car.rampId,x:car.x,angle:car.angle};
+    const merged={rampId:car.rampId,x:car.x,angle:car.angle,elevation:car.elevation};
     car.x=150;api.advance(car,ramps,segments,1000,.5);
     const enteredExit=car.rampId==="test-off";
     api.advance(car,ramps,segments,1000,.25);
-    const curved={x:car.x,y:car.y,angle:car.angle,progress:car.rampProgress};
+    const curved={x:car.x,y:car.y,angle:car.angle,progress:car.rampProgress,elevation:car.elevation};
     api.advance(car,ramps,segments,1000,2);
     const exited={hidden:car.hidden,respawnTimer:car.respawnTimer};
     api.advance(car,ramps,segments,1000,1);
@@ -127,8 +127,10 @@ try {
   assert.equal(trafficProbe.exported,true,"Freeway traffic state machine did not initialize");
   assert.equal(trafficProbe.merged.rampId,null,"Entrance traffic did not merge onto the freeway deck");
   assert.equal(trafficProbe.merged.x,100,"Entrance traffic did not finish at the deck connection");
+  assert.equal(trafficProbe.merged.elevation,24,"Merged traffic did not rise to the elevated freeway deck");
   assert.equal(trafficProbe.enteredExit,true,"Ramp-connected traffic did not enter its matching exit");
   assert.ok(trafficProbe.curved.y>0&&trafficProbe.curved.progress>0,"Exit traffic did not follow the curved road geometry");
+  assert.ok(trafficProbe.curved.elevation>0&&trafficProbe.curved.elevation<24,"Ramp traffic did not carry its sampled intermediate elevation");
   assert.equal(trafficProbe.exited.hidden,true,"Traffic did not leave the world at the end of the off-ramp");
   assert.equal(trafficProbe.heldOffscreen,true,"Offscreen traffic respawn timer did not hold");
   assert.equal(trafficProbe.respawned.hidden,false,"Traffic did not respawn after its off-ramp cycle");
