@@ -1011,8 +1011,9 @@
     }else{worldEventMessage="NIGHT RUN · CHECKPOINT "+(tournament.checkpoint+1)+"/"+tournament.route.length;showToast("CHECKPOINT "+tournament.checkpoint+"/"+tournament.route.length);}
   }
   function reportCrimeAt(x,y,reason){
-    const witness=policeUnits.find(cop=>Math.hypot(cop.x-x,cop.y-y)<250&&lineOfSight(cop.x,cop.y,x,y));
-    if(!witness)return false;
+    const footWitness=policeUnits.find(cop=>cop.health>0&&Math.hypot(cop.x-x,cop.y-y)<250&&lineOfSight(cop.x,cop.y,x,y));
+    const cruiserWitness=policeVehicles.find(car=>car.health>0&&Math.hypot(car.x-x,car.y-y)<330&&lineOfSight(car.x,car.y,x,y));
+    if(!footWitness&&!cruiserWitness)return false;
     const now=Date.now();
     if(wantedLevel===0){wantedLevel=1;showToast("CRIME WITNESSED — POLICE ARE RESPONDING");}
     else if(now-lastCrimeReportAt>5000)wantedLevel=Math.min(5,wantedLevel+1);

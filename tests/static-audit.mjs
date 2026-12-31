@@ -415,6 +415,7 @@ assert.match(main,/slice\(0,2\)\.forEach\(p=>startCityIncident\("medical"/,"Eart
 assert.match(main,/function drawNaturalDisasterScreenEffects\(\)/,"Severe weather must be visible on screen");
 assert.match(main,/function drawNaturalDisasterGround\(\)/,"Earthquake damage and lightning must be visible in the world");
 assert.match(main,/function dispatchPoliceToIncident\(x,y,reason=/,"Police must independently dispatch to civilian incidents");
+assert.match(main,/const footWitness=policeUnits\.find[\s\S]*?const cruiserWitness=policeVehicles\.find[\s\S]*?if\(!footWitness&&!cruiserWitness\)return false/,"Foot patrols and marked cruisers must both be able to witness player crime");
 assert.match(main,/function startRoadRageEvent\(\)/,"Ambient traffic must occasionally trigger road rage");
 assert.match(main,/function updateRoadRageEvents\(dt\)/,"Road rage events must progress and clear");
 assert.match(main,/v\.roadRageUntil/,"Road rage must temporarily stop the involved traffic cars");
