@@ -347,7 +347,7 @@ function drawRailCrossingSignals(data) {
   }
 
   function drawCityTrain(data) {
-    const { ctx, cityTrain, WORLD, camera, height, CAMERA_PITCH } = data;
+    const { ctx, cityTrain, WORLD, camera, height, CAMERA_PITCH, cityClock = 0 } = data;
     const t=cityTrain;
     if(t.x<-300||t.x>WORLD.w+300||t.y<camera.y-110||t.y>camera.y+height/CAMERA_PITCH+110)return;
     ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.direction,1);ctx.scale(1,1/CAMERA_PITCH);
