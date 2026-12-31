@@ -380,7 +380,7 @@ assert.match(main,/raisedDeck&&!v\?\.onFreeway&&!ramp&&!v\?\.onRamp/,"Ground veh
 assert.match(main,/ctx\.fillRect\(0,bottom-3,WORLD\.w,5\)/,"The final freeway occlusion pass must reinforce only the lower fascia, not cover lane markings");
 assert.match(main,/attractionZones\.some\(z=>x\+25>z\.x/,"Vehicles must be physically excluded from pedestrian-only attraction grounds");
 assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus activities must be interactable with a cooldown");
-assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
+assert.match(worldGeneration,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
 assert.match(worldGeneration,/Residential and mixed-use blocks use side-by-side frontage lots/,"Residential lots must face the public street");
 assert.match(main,/function buildingStreetEntrance\(b\)/,"Available building interactions must align with the visible doorway");
 assert.match(main,/function updateMobileInteractionPrompt\(\)/,"Touch controls must show contextual actions near available entrances");
