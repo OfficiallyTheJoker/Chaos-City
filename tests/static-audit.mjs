@@ -493,8 +493,8 @@ assert.match(html, /render-projection-2/, "Main script cache key must be refresh
 assert.match(html, /ChaosGeometry\.circleRect/, "HTML must verify shared geometry initialization before main.js");
 
 assert.match(rendering, /const CAMERA_PITCH/);
-assert.match(rendering, /function cameraOffsetY/);
-assert.match(rendering, /function projectCameraAngle/);
+assert.match(rendering, /const cameraOffsetY/);
+assert.match(rendering, /const projectCameraAngle/);
 assert.match(main, /ChaosRendering\.CAMERA_PITCH/);
 assert.match(main, /ChaosRendering\.cameraOffsetY\(height\)/);
 assert.match(main, /ChaosRendering\.projectCameraAngle/);
