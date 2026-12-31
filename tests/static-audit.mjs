@@ -233,10 +233,10 @@ assert.match(main,/Math\.abs\(a\.x-fx\)<\(a\.r\|\|8\)\+18/,"Fire escape occlusio
 assert.match(main,/drawBuildingProjectionOcclusion\(\);/,"Architectural projections must render after building mass and storefront fixture occlusion");
 console.log("PASS projecting balcony and fire-escape foreground depth ordering");
 
-assert.match(main,/Stronger 2\.5D corner read: a dark return seam, narrow lit arris and/,"Building depth pass must define a distinct extruded corner silhouette");
+assert.match(rendering,/Stronger 2\.5D corner read: a dark return seam, narrow lit arris and/,"Building depth pass must define a distinct extruded corner silhouette");
 assert.match(main,/const cornerAccent=b\.district===\"downtown\"\?/,"Corner highlights must use district-specific restrained accents");
-assert.match(main,/Street-facing foundation seam ties the extruded wall into the sidewalk/,"Building bases must visually transition into the street-level plane");
-assert.match(main,/b\.x\+b\.w\+dx,b\.y\+dy\+2\).*?b\.y\+b\.h\+dy-1/s,"Front-side corner seam must span the visible building elevation");
+assert.match(rendering,/Street-facing foundation seam ties the extruded wall into the sidewalk/,"Building bases must visually transition into the street-level plane");
+assert.match(rendering,/b\.x\+b\.w\+dx,b\.y\+dy\+2\).*?b\.y\+b\.h\+dy-1/s,"Front-side corner seam must span the visible building elevation");
 console.log("PASS district corner silhouettes and street-level foundation transitions");
 
 assert.match(main,/const drawRamp=\(points,edgeA,edgeB,accent\)/,"Curb ramps must render through a shared beveled ramp helper");
