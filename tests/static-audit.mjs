@@ -396,6 +396,8 @@ assert.match(main,/gangReputation:\{\.\.\.gangReputation\}/,"Gang reputation mus
 assert.match(main,/gangReputation\[gangId\]>=25[\s\S]*?Math\.min\(15,gangReputation\[f\.id\]\)/,"A player cannot become favored by every gang at once");
 assert.match(main,/zone\.gang=winningFaction\.name[\s\S]*?TERRITORY INVADED/,"Gang victories must be able to capture rival territory");
 assert.match(main,/function startCityIncident\(type,x,y,source=null\)/,"Emergency calls must be created from world incidents");
+assert.match(main,/pedestrians\.filter\(p=>!p\.dead&&!p\.injured&&!p\.evacuatingUntil&&Math\.hypot\(p\.x-x,p\.y-y\)<190\)[\s\S]*?slice\(0,6\)\.forEach/,"Nearby civilians must be selected for fire evacuation");
+assert.match(main,/if\(p\.evacuatingUntil\)[\s\S]*?p\.speed\*2\.7\*dt[\s\S]*?p\.evacuatingUntil=0/,"Evacuating civilians must move to safety and then resume their route");
 assert.match(main,/function updateEmergencyServices\(dt\)/,"Fire and medical units must dispatch and resolve incidents");
 assert.match(main,/startCityIncident\("fire"/,"Building fires must request fire and rescue");
 assert.match(main,/startCityIncident\("medical"/,"Pedestrian collisions must request EMS");

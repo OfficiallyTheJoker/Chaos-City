@@ -1215,7 +1215,16 @@
     const patient=type==="medical"?(source?.patient||null):null;
     if(type==="fire"&&building?.onFire)return null;
     const incident={id:nextCityIncidentId++,type,x,y,building,patient,gangCasualty:!!source?.gangCasualty,status:"dispatching",createdAt:cityClock,progress:0,unitId:null};
-    if(building){building.onFire=true;building.fireStartedAt=cityClock;}
+    if(building){
+      building.onFire=true;building.fireStartedAt=cityClock;
+      // Nearby pedestrians evacuate immediately instead of continuing their normal sidewalk loop.
+      pedestrians.filter(p=>!p.dead&&!p.injured&&!p.evacuatingUntil&&Math.hypot(p.x-x,p.y-y)<190)
+        .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).slice(0,6).forEach(p=>{
+          const angle=Math.atan2(p.y-y,p.x-x),distance=rand(105,165);
+          const safe=nearestOpenGround(clamp(p.x+Math.cos(angle)*distance,35,WORLD.w-35),clamp(p.y+Math.sin(angle)*distance,35,WORLD.h-35),12);
+          p.evacuatingUntil=cityClock+12;p.evacuationTarget=safe;p.walking=true;
+        });
+    }
     if(patient){patient.injured=true;patient.walking=false;patient.injuryUntil=cityClock+36;}
     cityIncidents.push(incident);
     const stationIds=type==="fire"?["fire-central","fire-east"]:["hospital"];
@@ -1907,7 +1916,15 @@
   function updateCityLife(dt){
     cityClock+=dt;
     pedestrians.forEach(p=>{
-      if(p.dead||p.injured||!p.route||!p.route.length)return;
+      if(p.dead||p.injured)return;
+      if(p.evacuatingUntil){
+        if(cityClock<p.evacuatingUntil&&p.evacuationTarget){
+          const dx=p.evacuationTarget.x-p.x,dy=p.evacuationTarget.y-p.y,d=Math.hypot(dx,dy);
+          if(d>3){const step=Math.min(d,p.speed*2.7*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
+        }
+        p.evacuatingUntil=0;p.evacuationTarget=null;
+      }
+      if(!p.route||!p.route.length)return;
       let target=p.route[p.targetIndex],dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
       if(d<3){
         p.x=target.x;p.y=target.y;
