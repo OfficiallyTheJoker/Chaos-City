@@ -82,7 +82,9 @@ try {
         utilityCables: typeof window.ChaosRendering?.drawOverheadUtilityCables,
         railCrossings: typeof window.ChaosRendering?.drawRailCrossingSignals,
         cityTrain: typeof window.ChaosRendering?.drawCityTrain,
-        freewaySupports: typeof window.ChaosRendering?.drawFreewaySupportPlots
+        freewaySupports: typeof window.ChaosRendering?.drawFreewaySupportPlots,
+        streetPropOcclusion: typeof window.ChaosRendering?.drawStreetPropOcclusion,
+        treeOcclusion: typeof window.ChaosRendering?.drawTreeOcclusion
       },
       guardProbe: window.ChaosRuntimeChecks.validateWorld({
         world: { w: 100, h: 100, block: 30, road: 40, sidewalk: 40 },
@@ -107,6 +109,8 @@ try {
   assert.equal(result.rendererExports.railCrossings, "function", "Rail-crossing renderer did not initialize");
   assert.equal(result.rendererExports.cityTrain, "function", "City-train renderer did not initialize");
   assert.equal(result.rendererExports.freewaySupports, "function", "Freeway-support renderer did not initialize");
+  assert.equal(result.rendererExports.streetPropOcclusion, "function", "Street-prop occlusion renderer did not initialize");
+  assert.equal(result.rendererExports.treeOcclusion, "function", "Tree occlusion renderer did not initialize");
   assert.deepEqual(result.issues.filter(issue => issue.severity === "error" || issue.severity === "fatal"), [],
     "World integrity or runtime diagnostics reported an error");
   assert.deepEqual(pageErrors, [], "Browser raised uncaught JavaScript exceptions");
