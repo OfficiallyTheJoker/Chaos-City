@@ -224,7 +224,7 @@
       if(!e.missionGuard)changeGangReputation(e.gangId,-12,"PLAYER ATTACK");
     }else e.provokedUntil=cityClock+24;
     reportCrimeAt(e.x,e.y,"ASSAULT");
-    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={x:e.x,y:e.y,contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");renderContractHUD();}combat.defeated++;e.respawnAt=(e.missionGuard||e.missionCarrier)?0:performance.now()+90000;if(!e.missionGuard){const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}}showToast("HOSTILE NEUTRALIZED");if(e.missionGuard)renderContractHUD();}
+    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={...findExclusiveEventPoint(e.x,e.y,82,145,0,false),contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");renderContractHUD();}combat.defeated++;e.respawnAt=(e.missionGuard||e.missionCarrier)?0:performance.now()+90000;if(!e.missionGuard){const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}}showToast("HOSTILE NEUTRALIZED");if(e.missionGuard)renderContractHUD();}
   }
   function attack(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
@@ -830,10 +830,44 @@
   function gasStationPump(g){const door=buildingStreetEntrance(g.building);return {x:door.x+34,y:door.y+6};}
   const packageDrop = nearestOpenGround(1500, 900, player.r);
   const flagGunDrop = nearestOpenGround(2250, 1200, player.r);
+  // Reserve mission and event interaction points away from shops, property doors,
+  // fuel pumps, dealerships and the personal garage so their prompts never compete.
+  const reservedEventPoints=[];
+  function findExclusiveEventPoint(x,y,clearance=105,minSpacing=190,minPlayerDistance=0,reserve=true){
+    const isClear=p=>{
+      if(!openGround(p.x,p.y,18))return false;
+      if(Math.hypot(p.x-homeGarage.x,p.y-homeGarage.y)<clearance+82)return false;
+      if(Math.hypot(p.x-safehouse.x,p.y-safehouse.y)<clearance+76)return false;
+      if(publicGarages.some(g=>Math.hypot(p.x-garageEntrance(g).x,p.y-garageEntrance(g).y)<clearance+42))return false;
+      if(properties.some(prop=>Math.hypot(p.x-houseEntrance(prop).x,p.y-houseEntrance(prop).y)<clearance+48))return false;
+      if(gasStations.some(g=>{const pump=gasStationPump(g);return Math.hypot(p.x-pump.x,p.y-pump.y)<clearance+76;}))return false;
+      if(buildings.some(b=>b.type==="shop"&&Math.hypot(Math.max(b.x-p.x,0,p.x-(b.x+b.w)),Math.max(b.y-p.y,0,p.y-(b.y+b.h)))<clearance+64))return false;
+      if(Math.hypot(p.x-packageDrop.x,p.y-packageDrop.y)<clearance+105)return false;
+      if(Math.hypot(p.x-flagGunDrop.x,p.y-flagGunDrop.y)<clearance+82)return false;
+      if(reservedEventPoints.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<minSpacing))return false;
+      if(minPlayerDistance&&Math.hypot(p.x-player.x,p.y-player.y)<minPlayerDistance)return false;
+      return true;
+    };
+    for(let radius=0;radius<=600;radius+=36){
+      const steps=radius===0?1:24;
+      for(let i=0;i<steps;i++){
+        const a=i*Math.PI*2/steps;
+        const candidate=nearestOpenGround(clamp(x+Math.cos(a)*radius,24,WORLD.w-24),clamp(y+Math.sin(a)*radius,24,WORLD.h-24),18);
+        if(isClear(candidate)){if(reserve)reservedEventPoints.push({x:candidate.x,y:candidate.y});return candidate;}
+      }
+    }
+    const fallback=nearestOpenGround(clamp(x,24,WORLD.w-24),clamp(y,24,WORLD.h-24),18);
+    if(reserve)reservedEventPoints.push({x:fallback.x,y:fallback.y});
+    return fallback;
+  }
+  function releaseEventPoint(point){
+    if(!point)return;const i=reservedEventPoints.findIndex(p=>Math.hypot(p.x-point.x,p.y-point.y)<2);if(i>=0)reservedEventPoints.splice(i,1);
+  }
   // Stage 4 contracts: short, replayable city jobs with clear objectives and rewards.
+  const contractContact=findExclusiveEventPoint(contact.x,contact.y,112,205);
   const contractSpots = [
-    nearestOpenGround(900, 600, 18),nearestOpenGround(1800, 900, 18),nearestOpenGround(600, 1500, 18),
-    nearestOpenGround(300, 1200, 18),nearestOpenGround(2100, 600, 18),nearestOpenGround(1500, 1500, 18)
+    findExclusiveEventPoint(900,600,112,205),findExclusiveEventPoint(1800,900,112,205),findExclusiveEventPoint(600,1500,112,205),
+    findExclusiveEventPoint(300,1200,112,205),findExclusiveEventPoint(2100,600,112,205),findExclusiveEventPoint(1500,1500,112,205)
   ];
   const contracts = [
     {id:"ghost-data",name:"GHOST IN THE GRID",brief:"Recover the encrypted data cache.",action:"RECOVER DATA",x:contractSpots[0].x,y:contractSpots[0].y,reward:250,xp:100},
@@ -844,7 +878,6 @@
     {id:"last-witness",name:"LAST WITNESS",brief:"Secure the witness at the marked location.",action:"SECURE WITNESS",x:contractSpots[5].x,y:contractSpots[5].y,reward:600,xp:225}
   ];
   let activeContract=null,contractsCompleted=0,credits=0,playerXP=0;
-  const contractContact=nearestOpenGround(contact.x,contact.y,player.r);
   patrolPoints.forEach(route=>route.forEach((p,i)=>{
     const safe=nearestOpenGround(p.x,p.y,15);
     route[i]={x:safe.x,y:safe.y};
@@ -1047,17 +1080,17 @@
     const safe=nearestOpenGround(player.x,player.y,player.r);
     player.x=safe.x;player.y=safe.y;
   }
-  const raceStart=nearestOpenGround(2050,1450,18);
-  const raceRoutes=[nearestOpenGround(2200,1450,18),nearestOpenGround(2200,1650,18),nearestOpenGround(1850,1650,18),nearestOpenGround(1850,1300,18)];
+  const raceStart=findExclusiveEventPoint(2050,1450,112,205);
+  const raceRoutes=[findExclusiveEventPoint(2200,1450,96,170),findExclusiveEventPoint(2200,1650,96,170),findExclusiveEventPoint(1850,1650,96,170),findExclusiveEventPoint(1850,1300,96,170)];
   function spawnStreetEncounter(){
-    const a=rand(0,Math.PI*2),d=rand(230,390),p=nearestOpenGround(clamp(player.x+Math.cos(a)*d,30,WORLD.w-30),clamp(player.y+Math.sin(a)*d,30,WORLD.h-30),18);
+    const a=rand(0,Math.PI*2),d=rand(260,420),p=findExclusiveEventPoint(clamp(player.x+Math.cos(a)*d,30,WORLD.w-30),clamp(player.y+Math.sin(a)*d,30,WORLD.h-30),108,170,220,true);
     const types=[{name:"DISTRESS CALL",reward:180,detail:"Reach the caller and secure the scene."},{name:"GANG SHAKEDOWN",reward:240,detail:"Break up the street shakedown."},{name:"HOT PACKAGE",reward:210,detail:"Recover the package before the window closes."},{name:"DISTRICT SUPPLY RUN",reward:320,detail:"Collect the district drop and deliver the goods."},{name:"UNDERGROUND STREET RACE",reward:360,detail:"Beat the rival crew to the event marker."},{name:"NEIGHBORHOOD DEFENSE",reward:400,detail:"Respond to a hostile crew moving into the block."}];
     const type=types[Math.floor(rand(0,types.length))];encounter={...type,x:p.x,y:p.y,expiresAt:Date.now()+90000};
     worldEventMessage=type.name+" — "+type.detail+" · INTERACT";showToast("DISTRICT ACTIVITY: "+type.name);
   }
   function resolveEncounter(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("complete");
-    if(!encounter)return;const name=encounter.name,reward=encounter.reward;credits+=reward;playerXP+=75;encounter=null;
+    if(!encounter)return;const name=encounter.name,reward=encounter.reward;releaseEventPoint(encounter);credits+=reward;playerXP+=75;encounter=null;
     worldEventMessage=name+" COMPLETE · +$"+reward;showToast(name+" COMPLETE — $"+reward+" / 75 XP");saveGame();renderContractHUD();
   }
   function startTournament(){
@@ -1734,7 +1767,7 @@
       }
     });
     if(!encounter&&Date.now()>nextEncounterAt&&Math.hypot(player.x,player.y)>180){nextEncounterAt=Date.now()+rand(42000,78000);spawnStreetEncounter();}
-    if(encounter&&Date.now()>encounter.expiresAt){encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";}
+    if(encounter&&Date.now()>encounter.expiresAt){releaseEventPoint(encounter);encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";}
     if(tournament.active){
       const elapsed=Date.now()-tournament.startedAt;
       const p=tournament.route[tournament.checkpoint];
@@ -4168,6 +4201,13 @@ function drawFreewaySupportPlots(){
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<82){collectFlagGun();return;}
     if(interiorHome){const home=interiorHome,door=houseEntrance(home);interiorHome=null;player.x=door.x;player.y=door.y+12;player.moving=false;saveGame();showToast("EXITED "+home.name+" · STREET ACCESS RESTORED");return;}
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
+    // Mission and event interactions always win over shops, fuel pumps, properties and garages.
+    if(activeContract&&contractCarrierDrop&&Math.hypot(player.x-contractCarrierDrop.x,player.y-contractCarrierDrop.y)<62){completeContract();return;}
+    if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
+    if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
+    if(encounter&&Math.hypot(player.x-encounter.x,player.y-encounter.y)<62){resolveEncounter();return;}
+    if(!tournament.active&&Math.hypot(player.x-raceStart.x,player.y-raceStart.y)<76){startTournament();return;}
+    if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
     const nearbyProperty=properties.map(p=>{const door=houseEntrance(p);return {p,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<48).sort((a,b)=>a.d-b.d)[0];
     if(nearbyProperty){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}selectedProperty=nearbyProperty.p;if(selectedProperty.owned){enterOwnedHome(selectedProperty);return;}openProgressionPanel("property");return;}
     const nearbyFuel=gasStations.map(g=>{const pump=gasStationPump(g),actor=activeVehicle||player;return {g,d:Math.hypot(actor.x-pump.x,actor.y-pump.y)};}).filter(v=>v.d<76).sort((a,b)=>a.d-b.d)[0];
@@ -4214,14 +4254,8 @@ function drawFreewaySupportPlots(){
     }
     if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
     if(Math.hypot(player.x-homeGarage.x,player.y-homeGarage.y)<82){openProgressionPanel("homegarage");return;}
-    if(activeContract&&contractCarrierDrop&&Math.hypot(player.x-contractCarrierDrop.x,player.y-contractCarrierDrop.y)<62){completeContract();return;}
-    if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
-    if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
-    if(encounter&&Math.hypot(player.x-encounter.x,player.y-encounter.y)<62){resolveEncounter();return;}
-    if(!tournament.active&&Math.hypot(player.x-raceStart.x,player.y-raceStart.y)<76){startTournament();return;}
     const nearby=vehicles.filter(v=>v.health>0&&Math.hypot(v.x-player.x,v.y-player.y)<58).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
     if(nearby){enterVehicle(nearby);return;}
-    if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105){unlockPackage();return;}
     showToast(specialUnlocked?"NO INTERACTION HERE — CHECK THE EVENT MARKERS":"EXPLORE THE CITY — WATCH FOR STREET EVENTS AND RACES");
   }
   function enterOwnedHome(property){
