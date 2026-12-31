@@ -367,7 +367,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const seeded = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-  function buildCity() {
+  // WORLD GENERATION — deterministic base blocks, lots, parks and street furniture.\n  function generateBaseCityGeometry() {
     let id = 0;
     for (let y = 0; y < WORLD.h; y += WORLD.block) {
       for (let x = 0; x < WORLD.w; x += WORLD.block) {
@@ -465,26 +465,23 @@
     {id:"carnival-grounds",name:"THE MIDWAY",x:1728,y:1728,w:600,h:600,type:"carnival",entry:{x:2028,y:1748}},
     {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2472,y:1728,w:600,h:600,type:"circus",entry:{x:2772,y:1748}}
   ];
-  // The city grid is generated before destination parcels are declared. Remove
-  // any ordinary block buildings, park trees and sidewalk fixtures that intrude
-  // into the two reserved attraction campuses so the venues own their full footprint.
-  const overlapsAttractionParcel=(x,y,w=0,h=0,pad=0)=>attractionZones.some(z=>
-    x+w+pad>z.x&&x-pad<z.x+z.w&&y+h+pad>z.y&&y-pad<z.y+z.h
-  );
-  const cityBuildingsBeforeParkClear=buildings.length;
-  for(let i=buildings.length-1;i>=0;i--){
-    const b=buildings[i];
-    if(overlapsAttractionParcel(b.x,b.y,b.w,b.h,8))buildings.splice(i,1);
+  // Keep destination campuses free of ordinary generated buildings and street props.
+  function clearCityGeometryFromReservedParcels(zones) {
+    const overlapsParcel=(x,y,w=0,h=0,pad=0)=>zones.some(z=>
+      x+w+pad>z.x&&x-pad<z.x+z.w&&y+h+pad>z.y&&y-pad<z.y+z.h
+    );
+    const buildingsBefore=buildings.length,propsBefore=props.length;
+    for(let i=buildings.length-1;i>=0;i--){
+      const b=buildings[i];
+      if(overlapsParcel(b.x,b.y,b.w,b.h,8))buildings.splice(i,1);
+    }
+    for(let i=props.length-1;i>=0;i--){
+      const p=props[i],pad=p.type==="tree"?30:p.type==="lamp"?24:p.type==="streetSign"?20:16;
+      if(overlapsParcel(p.x,p.y,p.w||0,p.h||0,pad))props.splice(i,1);
+    }
+    return {buildingsRemoved:buildingsBefore-buildings.length,propsRemoved:propsBefore-props.length};
   }
-  const cityPropsBeforeParkClear=props.length;
-  for(let i=props.length-1;i>=0;i--){
-    const p=props[i],pad=p.type==="tree"?30:p.type==="lamp"?24:p.type==="streetSign"?20:16;
-    if(overlapsAttractionParcel(p.x,p.y,p.w||0,p.h||0,pad))props.splice(i,1);
-  }
-  const attractionParcelCleanup={
-    buildingsRemoved:cityBuildingsBeforeParkClear-buildings.length,
-    propsRemoved:cityPropsBeforeParkClear-props.length
-  };
+  const attractionParcelCleanup=clearCityGeometryFromReservedParcels(attractionZones);
   const attractionCooldowns={carnival:0,circus:0};
   const carnivalGames=[
     {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1809,y:2203,type:"hoops"},
@@ -2913,7 +2910,7 @@
     ctx.save(); ctx.translate(-camera.x, -camera.y);
     // Lower three-quarter camera: compress the ground plane while actors counter-scale upright.
     ctx.translate(0,cameraOffsetY());ctx.scale(1,CAMERA_PITCH);
-    // Asphalt, sidewalks, curb seams and detailed lane markings.
+    // PASS 1 · Ground plane, road grid, intersections and street markings.\n    // Asphalt, sidewalks, curb seams and detailed lane markings.
     ctx.fillStyle="#11161b";ctx.fillRect(0,0,WORLD.w,WORLD.h);
     for(let x=0;x<=WORLD.w;x+=WORLD.block){
       const left=x-WORLD.road/2;
@@ -3970,7 +3967,7 @@
     drawTerritories();
     drawHomeGarageMarker();
     drawWorldEventMarkers();
-    // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
+    // PASS 4 · World markers, police cruisers and the unified ground-anchor actor depth queue.\n    // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
@@ -4036,7 +4033,7 @@
       ctx.beginPath();ctx.arc(b.x,b.y,radius,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
-    // All ground-anchored actors were depth-sorted before this foreground occlusion pass.
+    // PASS 5 · Foreground street, foliage, building and elevated-structure occlusion.\n    // All ground-anchored actors were depth-sorted before this foreground occlusion pass.
     // Street fixtures, foliage and building faces now share a foreground depth pass.
     drawStreetPropOcclusion();
     drawTreeOcclusion();
@@ -4263,9 +4260,38 @@
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,5,0,Math.PI*2);mctx.fill();
   }
 
+  let runtimeWorldValidated=false,runtimeHalted=false;
+  function drawRuntimeFailure(message){
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle="#08090d";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="#f04444";ctx.font="bold 22px system-ui";ctx.fillText("CHAOS CITY PAUSED",24,48);
+    ctx.fillStyle="#e8e8ee";ctx.font="13px ui-monospace,monospace";
+    ctx.fillText("A runtime error stopped the simulation to prevent cascading damage.",24,76);
+    ctx.fillText(String(message||"Unknown error").slice(0,120),24,100);
+    ctx.fillText("Reload the game after reporting this error.",24,124);
+  }
   function frame(time) {
+    const frameStartedAt=performance.now();
     const dt = Math.min((time - last) / 1000 || 0, .04); last = time;
-    update(dt); drawWorld(); if(!interiorGarage&&!interiorHome)drawMiniMap(); requestAnimationFrame(frame);
+    if(runtimeHalted){requestAnimationFrame(frame);return;}
+    try{
+      update(dt);
+      drawWorld();
+      if(!interiorGarage&&!interiorHome)drawMiniMap();
+      const diagnostics=window.ChaosRuntimeChecks;
+      if(diagnostics){
+        if(!runtimeWorldValidated){
+          diagnostics.validateWorld({world:WORLD,buildings,props,vehicles,pedestrians,cityTraffic,freewayTraffic,policeUnits,enemies,attractionZones});
+          runtimeWorldValidated=true;
+        }
+        diagnostics.sampleFrame(dt,frameStartedAt,canvas);
+      }
+    }catch(error){
+      runtimeHalted=true;
+      const message=window.ChaosRuntimeChecks?.fatal(error,"game loop")||error?.message||String(error);
+      drawRuntimeFailure(message);
+    }
+    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
