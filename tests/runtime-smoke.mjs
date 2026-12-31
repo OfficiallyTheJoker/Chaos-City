@@ -90,11 +90,11 @@ try {
   assert.ok(Math.abs(cityRoadProbe.eastOnStart.x-1217)<1&&Math.abs(cityRoadProbe.eastOnStart.y-1500)<1,"Eastbound entrance must meet its surface-road lane");
   assert.ok(cityRoadProbe.eastOnStart.dy<-.98&&cityRoadProbe.eastOnEnd.dx>.98,"Eastbound entrance must turn smoothly north-to-east");
   assert.ok(Math.abs(cityRoadProbe.eastOffStart.y-610)<1&&cityRoadProbe.eastOffStart.dx>.98,"Eastbound exit must leave the eastbound deck tangentially");
-  assert.ok(Math.abs(cityRoadProbe.eastOffEnd.x-1217)<1&&cityRoadProbe.eastOffEnd.dy<-.98,"Eastbound exit must rejoin the northbound surface lane");
+  assert.ok(Math.abs(cityRoadProbe.eastOffEnd.x-1483)<1&&cityRoadProbe.eastOffEnd.dy>.98,"Eastbound exit must rejoin the southbound surface lane");
   assert.ok(Math.abs(cityRoadProbe.westOnStart.x-1817)<1&&cityRoadProbe.westOnStart.dy<-.98,"Westbound entrance must meet its independent surface lane");
   assert.ok(cityRoadProbe.westOnEnd.dx<-.98&&Math.abs(cityRoadProbe.westOnEnd.y-630)<1,"Westbound entrance must merge westbound");
   assert.ok(cityRoadProbe.westOffStart.dx<-.98&&Math.abs(cityRoadProbe.westOffStart.y-630)<1,"Westbound exit must leave the westbound deck tangentially");
-  assert.ok(Math.abs(cityRoadProbe.westOffEnd.x-1817)<1&&cityRoadProbe.westOffEnd.dy<-.98,"Westbound exit must rejoin its own northbound surface lane");
+  assert.ok(Math.abs(cityRoadProbe.westOffEnd.x-1517)<1&&cityRoadProbe.westOffEnd.dy<-.98,"Westbound exit must rejoin the northbound surface lane");
   assert.deepEqual(cityRoadProbe.elevations,[[0,24],[0,24],[24,0],[24,0]],"Entrance ramps must climb and exit ramps must descend");
   assert.ok(cityRoadProbe.lengths.every(length=>length>250),"All four production ramps must have a gradual, usable length");
   assert.ok(cityRoadProbe.maxTurnPer10.every(turn=>turn<.18),"Every production ramp must keep curvature gradual enough for vehicle steering");
