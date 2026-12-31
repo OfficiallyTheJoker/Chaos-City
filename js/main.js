@@ -1985,27 +1985,24 @@ function drawTreeOcclusion(){
     // Two reserved slip lanes provide broad, striped approaches into the elevated carriageways.
     const drawSlipRamp=(r)=>{
       const samples=[];
-      for(let i=0;i<=32;i++){
-        const t=i/32,u=1-t;
-        const x=u*u*u*r.x1+3*u*u*t*r.c1x+3*u*t*t*r.c2x+t*t*t*r.x2;
-        const y=u*u*u*r.y1+3*u*u*t*r.c1y+3*u*t*t*r.c2y+t*t*t*r.y2;
-        const dx=3*u*u*(r.c1x-r.x1)+6*u*t*(r.c2x-r.c1x)+3*t*t*(r.x2-r.c2x);
-        const dy=3*u*u*(r.c1y-r.y1)+6*u*t*(r.c2y-r.c1y)+3*t*t*(r.y2-r.c2y);
-        const len=Math.max(1,Math.hypot(dx,dy)),half=34-11*t;
-        samples.push({x,y,nx:-dy/len,ny:dx/len,half});
+      for(let i=0;i<=48;i++){
+        const t=i/48,p=freewayRoadSegments.get(r.id).sample(t);
+        const half=30+4*t;
+        samples.push({x:p.x,y:p.y,nx:p.nx,ny:p.ny,half,elevation:p.elevation});
       }
       const left=samples.map(p=>({x:p.x+p.nx*p.half,y:p.y+p.ny*p.half}));
       const right=samples.slice().reverse().map(p=>({x:p.x-p.nx*p.half,y:p.y-p.ny*p.half}));
       ctx.fillStyle="#182431";ctx.beginPath();ctx.moveTo(left[0].x,left[0].y);
       left.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));right.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fill();
       // Deep under-deck shadows and concrete support bents make the curved ramps read as elevated infrastructure.
-      ctx.strokeStyle="#02050bd9";ctx.lineWidth=72;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18):ctx.moveTo(p.x+10,p.y+18));ctx.stroke();
+      ctx.strokeStyle="#02050bd9";ctx.lineWidth=68;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18+p.elevation*.35):ctx.moveTo(p.x+10,p.y+18+p.elevation*.35));ctx.stroke();
       for(const t of [.22,.46,.70,.88]){
-        const p=samples[Math.round(t*32)],pierW=13+(1-t)*5;
-        ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,p.y+12,pierW+3,52);
-        ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,p.y+12,pierW,48);
-        ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,p.y+12,2,47);
-        ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,p.y+56,pierW*2+3,7);
+        const p=samples[Math.round(t*48)],pierW=13+(1-t)*5,pierH=10+p.elevation*1.45,pierY=p.y+12;
+        if(pierH<17)continue;
+        ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,pierY,pierW+3,pierH+4);
+        ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,pierY,pierW,pierH);
+        ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,pierY,2,pierH-1);
+        ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,pierY+pierH-1,pierW*2+3,7);
       }
       // Raised retaining edges, metal guardrails, reflective posts and merge gore.
       [left,right].forEach((edge,side)=>{
