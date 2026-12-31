@@ -454,10 +454,10 @@
   // Control points flatten the
   // freeway end so vehicles merge parallel to traffic instead of hitting it diagonally.
   const freewayRampPaths=[
-    {id:"eastbound-on",role:"on",x1:1217,y1:1500,c1x:1217,c1y:1250,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
-    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1217,c2y:430,x2:1217,y2:300,laneY:610,dir:1},
-    {id:"westbound-on",role:"on",x1:1817,y1:1500,c1x:1817,c1y:1250,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
-    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1817,c2y:430,x2:1817,y2:300,laneY:630,dir:-1}
+    {id:"eastbound-on",role:"on",x1:1217,y1:1500,c1x:1217,c1y:1250,c2x:800,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
+    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1550,c1y:610,c2x:1483,c2y:740,x2:1483,y2:900,laneY:610,dir:1},
+    {id:"westbound-on",role:"on",x1:1817,y1:1500,c1x:1817,c1y:1250,c2x:2200,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
+    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1450,c1y:630,c2x:1517,c2y:460,x2:1517,y2:300,laneY:630,dir:-1}
   ];
   // Every ramp uses the same sampled road surface for projection, collision,
   // elevation and vehicle guidance. Surface-to-deck ramps climb; exits descend.
@@ -475,11 +475,13 @@
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],zone,12))buildings.splice(i,1);
     for(let i=props.length-1;i>=0;i--){const p=props[i],r=p.type==="tree"||p.parkTree?24:p.type==="lamp"?18:10;if(p.x>=zone.x-r&&p.x<=zone.x+zone.w+r&&p.y>=zone.y-r&&p.y<=zone.y+zone.h+r)props.splice(i,1);}
   });
-  const freewayPierPlots=Array.from({length:14},(_,i)=>({x:150+i*300,y:710,w:84,h:72})).filter(p=>p.x<WORLD.w-80);
   // Reserve a continuous curved right-of-way for all four ramps, not two crude rectangles.
   const rampClearance=62;
   const rampSamples=freewayRampPaths.flatMap(r=>Array.from({length:49},(_,i)=>rampPoint(r,i/48)));
   const nearRamp=(x,y,radius=0)=>rampSamples.some(p=>Math.hypot(x-p.x,y-p.y)<rampClearance+radius);
+  // Bridge supports must never occupy the ramp envelope or a vehicle path.
+  const freewayPierPlots=Array.from({length:14},(_,i)=>({x:150+i*300,y:710,w:84,h:72}))
+    .filter(p=>p.x<WORLD.w-80&&!nearRamp(p.x+p.w/2,p.y+p.h/2,Math.hypot(p.w,p.h)/2));
   for(let i=buildings.length-1;i>=0;i--){
     const b=buildings[i],cx=clamp(b.x+b.w/2,b.x,b.x+b.w),cy=clamp(b.y+b.h/2,b.y,b.y+b.h);
     if(nearRamp(cx,cy,Math.hypot(b.w,b.h)*.5))buildings.splice(i,1);

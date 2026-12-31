@@ -361,11 +361,11 @@ assert.match(main,/window\.ChaosFreewayDiagnostics=Object\.freeze/,"Ramp approac
 assert.match(main,/const rampApproach=!!rampEntryCandidate\(x,y,v\)/,"Aligned vehicles must be allowed through the ramp-entry collision gate");
 assert.match(main,/const rampAtVehicle=rampEntryCandidate\(v\.x,v\.y,v\)/,"Ramp entry state must use the same approach test after movement");
 assert.match(main,/x1:1817,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
-assert.match(main,/x2:1817,y2:300/,"Westbound exit must terminate on its own surface-road lane center");
+assert.match(main,/x2:1517,y2:300/,"Westbound exit must terminate on its northbound surface-road lane center");
 assert.match(main,/rampId:entry\.id,rampProgress,[^}]*exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");
 assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
-assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1217,c2y:430,x2:1217,y2:300/,"Eastbound exit ramp must terminate on the surface-street centerline");
-assert.match(main,/id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1817,c2y:430,x2:1817,y2:300/,"Westbound exit ramp must terminate on its own surface-street connection");
+assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1550,c1y:610,c2x:1483,c2y:740,x2:1483,y2:900/,"Eastbound exit ramp must curve to the southbound surface lane");
+assert.match(main,/id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1450,c1y:630,c2x:1517,c2y:460,x2:1517,y2:300/,"Westbound exit ramp must curve to the northbound surface lane");
 assert.match(main,/freewayRampPaths\.filter\(r=>r\.role==="on"\)/,"Only entrance ramps may acquire vehicles from surface streets");
 assert.match(main,/const x=dir>0\?\(n===4\?2200:800\):\(n===5\?3500:2800\)/,"At least one eastbound inner-lane traffic car must approach the exit from upstream");
 assert.match(main,/if\(r\.role!=="off"\)return false/,"Only direction-matched exit ramps may leave the freeway");
