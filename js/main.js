@@ -94,7 +94,7 @@
     const lookY=Math.sin(player.direction||0)*lookAhead;
     const desiredX=clamp(player.x+lookX-width*anchorX,0,WORLD.w-width);
     const anchorY=height*anchorRatio;
-    const desiredY=clamp(player.y+lookY-(anchorY-cameraOffsetY())/CAMERA_PITCH,-cameraOffsetY()/CAMERA_PITCH,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
+    const desiredY=clamp(player.y+lookY-(anchorY-cameraOffsetY())/CAMERA_PITCH,0,WORLD.h-(height-cameraOffsetY())/CAMERA_PITCH);
     const blend=dt===undefined?1:1-Math.exp(-Math.max(0,dt)*7.5);
     camera.x+=(desiredX-camera.x)*blend;
     camera.y+=(desiredY-camera.y)*blend;
@@ -2039,9 +2039,10 @@ function drawFreewaySupportPlots(){
     if(interiorHome){drawHomeInterior();return;}
     if(interiorGarage){drawGarageInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
-    ctx.save(); ctx.translate(-camera.x, -camera.y);
-    // Lower three-quarter camera: compress the ground plane while actors counter-scale upright.
-    ctx.translate(0,cameraOffsetY());ctx.scale(1,CAMERA_PITCH);
+    ctx.save();
+    // Pitch the ground plane before translating the camera; camera.y stays in world coordinates.
+    // This keeps the player anchored while travelling north or south.
+    ctx.translate(0,cameraOffsetY());ctx.scale(1,CAMERA_PITCH);ctx.translate(-camera.x,-camera.y);
     // PASS 1 · Ground plane, road grid, intersections and street markings.
     // Asphalt, sidewalks, curb seams and detailed lane markings.
     ctx.fillStyle="#11161b";ctx.fillRect(0,0,WORLD.w,WORLD.h);
