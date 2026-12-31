@@ -697,6 +697,7 @@
     pedestrians.push({x:start.x,y:start.y,route,targetIndex,speed:17+(i%5)*2,phase:i*1.7,facing:vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),walking:true,accessory:i%4===0,color:["#4b7892","#8d557e","#b18a4b","#557c68","#777d91"][i%5],skin:["#c58e6a","#8d5b43","#e0b18b","#a86e52"][i%4],hair:["#17151d","#49332b","#c5a45c","#272c35"][i%4]});
   }
   resetCityTraffic();
+  resetPolicePatrols();
   freewayTraffic.splice(0,freewayTraffic.length);
   // Four-lane elevated freeway: two lanes in each direction, with a central median.
   // Two cars occupy each lane and remain separated by their fixed lane center.
@@ -1399,17 +1400,46 @@
     // Rebuild traffic on evenly distributed streets throughout the expanded grid.
     // Lane indices and spawn positions are derived from the new perimeter so no
     // vehicle remains trapped in the former 3,000 x 2,400 map footprint.
-    const verticalRoads=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
-    const horizontalRoads=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n)); // Remove any street whose pavement overlaps a pedestrian attraction.
-    const verticalPositions=[WORLD.h*.12,WORLD.h*.62];
-    const horizontalPositions=[WORLD.w*.12,WORLD.w*.62];
+    const shuffle=list=>{
+      const copy=list.slice();
+      for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+      return copy;
+    };
+    const verticalCandidates=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
+    const horizontalCandidates=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n));
+    // Re-seed the road network on every fresh session: different streets carry
+    // traffic, and vehicles no longer appear in the same repeated grid pattern.
+    const verticalRoads=shuffle(verticalCandidates).slice(0,5+Math.floor(Math.random()*4));
+    const horizontalRoads=shuffle(horizontalCandidates).slice(0,3+Math.floor(Math.random()*4));
+    const pair=(limit)=>{const a=rand(limit*.08,limit*.38),b=rand(limit*.62,limit*.92);return [a,b];};
     verticalRoads.forEach(road=>{
-      addLane(true,road,1,verticalPositions);
-      addLane(true,road,-1,[WORLD.h*.38,WORLD.h*.88]);
+      addLane(true,road,1,pair(WORLD.h));
+      addLane(true,road,-1,pair(WORLD.h));
     });
     horizontalRoads.forEach(road=>{
-      addLane(false,road,1,horizontalPositions);
-      addLane(false,road,-1,[WORLD.w*.38,WORLD.w*.88]);
+      addLane(false,road,1,pair(WORLD.w));
+      addLane(false,road,-1,pair(WORLD.w));
+    });
+  }
+  function resetPolicePatrols(){
+    // Clear the previous patrol layout before creating a fresh city-wide roster.
+    policeUnits.splice(0,policeUnits.length);
+    policeVehicles.splice(0,policeVehicles.length);
+    const vertical=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
+    const horizontal=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n));
+    const shuffled=list=>{const copy=list.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;};
+    const roads=shuffled([...vertical.map(n=>({vertical:true,index:n})),...horizontal.map(n=>({vertical:false,index:n}))]);
+    roads.slice(0,4).forEach((road,i)=>{
+      const dir=Math.random()<.5?-1:1,lane=dir>0?-17:17;
+      const along=rand(180,(road.vertical?WORLD.h:WORLD.w)-180);
+      const x=road.vertical?road.index*WORLD.block+lane:along;
+      const y=road.vertical?along:road.index*WORLD.block+lane;
+      policeVehicles.push({x,y,angle:road.vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),vertical:road.vertical,dir,lane,speed:64+Math.random()*18,health:180,maxHealth:180,responding:false,attack:0,patrolSeed:i});
+    });
+    const patrolSpots=shuffled([[300,145],[900,445],[1500,745],[2100,1045],[600,1450],[2700,750],[3300,1350],[900,2250],[2700,2550]]);
+    patrolSpots.slice(0,6).forEach(([x,y])=>{
+      const p=nearestOpenGround(x+rand(-70,70),y+rand(-70,70),18);
+      policeUnits.push({x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:false,route:makePoliceFootRoute(p.x,p.y),routeIndex:0,phase:Math.random()*6.28});
     });
   }
   function trafficSignalGreen(vertical,ix,iy){
@@ -3502,6 +3532,20 @@ function drawFreewaySupportPlots(){
     if(nearbyProperty){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}selectedProperty=nearbyProperty.p;if(selectedProperty.owned){enterOwnedHome(selectedProperty);return;}openProgressionPanel("property");return;}
     const nearbyFuel=gasStations.map(g=>{const pump=gasStationPump(g),actor=activeVehicle||player;return {g,d:Math.hypot(actor.x-pump.x,actor.y-pump.y)};}).filter(v=>v.d<76).sort((a,b)=>a.d-b.d)[0];
     if(nearbyFuel){if(!activeVehicle){showToast("PULL A VEHICLE UP TO THE PUMP TO REFUEL");return;}selectedGasStation=nearbyFuel.g;openProgressionPanel("gas");return;}
+    if(flagGunFound&&!activeVehicle){
+      const market=buildings.filter(b=>b.type==="shop").map(b=>{
+        const dx=Math.max(b.x-player.x,0,player.x-(b.x+b.w));
+        const dy=Math.max(b.y-player.y,0,player.y-(b.y+b.h));
+        return {b,d:Math.hypot(dx,dy)};
+      }).filter(v=>v.d<64).sort((a,b)=>a.d-b.d)[0];
+      if(market){
+        const missing=12-flagGunAmmo,cost=missing*5;
+        if(missing<=0)showToast("FLAG AMMO FULL — MARKET STOCK READY");
+        else if(credits<cost)showToast("MARKET AMMO REFILL COSTS $"+cost+" · INSUFFICIENT CREDITS");
+        else{credits-=cost;flagGunAmmo=12;updateFlagGunButton();saveGame();renderContractHUD();showToast("MARKET REFILL — 12 FLAG ROUNDS RESTOCKED · -$"+cost);}
+        return;
+      }
+    }
     const nearbyGarage=publicGarages.map(b=>{const door=garageEntrance(b);return {b,door,d:Math.hypot(player.x-door.x,player.y-door.y)};}).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
     if(nearbyGarage){
       if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}
