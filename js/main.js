@@ -29,10 +29,9 @@
   const keys = new Set();
   const ACTOR_RADIUS=13, CIVILIAN_RADIUS=9;
   // A clearly readable 22-degree downward 2.5D projection; actor art counter-scales upright.
-  const CAMERA_TILT=22*Math.PI/180;
-  const CAMERA_PITCH=Math.cos(CAMERA_TILT);
-  const cameraOffsetY=()=>height*(1-CAMERA_PITCH)/2;
-  const projectCameraAngle=angle=>Math.atan2(Math.sin(angle)*CAMERA_PITCH,Math.cos(angle));
+  const CAMERA_PITCH=window.ChaosRendering.CAMERA_PITCH;
+  const cameraOffsetY=()=>window.ChaosRendering.cameraOffsetY(height);
+  const projectCameraAngle=window.ChaosRendering.projectCameraAngle;
   const player = { x: 260, y: 260, r: ACTOR_RADIUS, speed: 190, run: 1.65, direction: 0, moving: false, steps: 0 };
   const camera = { x: 0, y: 0 };
   let cameraMode="city";
