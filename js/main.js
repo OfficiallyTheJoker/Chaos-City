@@ -4031,8 +4031,8 @@ function drawFreewaySupportPlots(){
   function resolvePlayerFreewayState(v){
     if(!v)return null;
     if(!v.onFreeway&&Math.abs(v.speed)>20){
-      const ramp=freewayRampPaths.find(r=>{
-        if(r.role!=="on")return false;
+      const mergeCandidates=v.rampId?freewayRampPaths.filter(r=>r.id===v.rampId&&r.role==="on"):freewayRampPaths.filter(r=>r.role==="on");
+      const ramp=mergeCandidates.find(r=>{
         const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
         return p.distance<38&&p.progress>.94&&alignment>.72;
       });

@@ -358,6 +358,7 @@ assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lane
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
 assert.match(main,/function rampEntryCandidate\(x,y,v\)/,"Player ramp entry must be detected before collision resolution");
 assert.match(main,/v\.rampId=rampAtVehicle\.r\.id/,"Player vehicles must retain the exact entrance segment they acquired");
+assert.match(main,/const mergeCandidates=v\.rampId\?freewayRampPaths\.filter\(r=>r\.id===v\.rampId&&r\.role==="on"\):freewayRampPaths\.filter\(r=>r\.role==="on"\)/,"Entrance merge completion must remain on the assigned ramp segment");
 assert.match(main,/const assignedRamp=v\?\.rampId\?freewayRampPaths\.find\(r=>r\.id===v\.rampId\):null/,"Ramp collision must use the assigned road segment");
 assert.match(main,/const guidanceRamps=v\.rampId\?freewayRampPaths\.filter\(r=>r\.id===v\.rampId\):freewayRampPaths/,"Ramp steering must stay on the assigned road segment");
 assert.match(main,/v\.rampId=exitRamp\.id/,"Player vehicles must attach to the selected off-ramp segment");
