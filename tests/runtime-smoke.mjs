@@ -60,6 +60,43 @@ try {
   assert.ok(Math.abs(roadProbe.projectionLateral-12)<5,"Road projection lateral offset was "+roadProbe.projectionLateral+" (expected approximately 12)");
   assert.equal(roadProbe.containsCenter,true,"Road surface containment rejected its centerline");
   assert.equal(roadProbe.containsOutside,false,"Road surface containment accepted a point outside the carriageway");
+  
+  const trafficProbe = await page.evaluate(() => {
+    const api=window.ChaosRoadTraffic,network=window.ChaosRoadNetwork;
+    const on=network.createSegment({id:"test-on",p0:{x:0,y:0},p1:{x:30,y:0},p2:{x:70,y:0},p3:{x:100,y:0},width:68,lanes:1,z0:0,z1:24});
+    const off=network.createSegment({id:"test-off",p0:{x:200,y:0},p1:{x:230,y:0},p2:{x:270,y:50},p3:{x:300,y:50},width:68,lanes:1,z0:24,z1:0});
+    const ramps=[{id:"test-on",role:"on",dir:1,x1:0,y1:0,x2:100,y2:0,laneY:610},{id:"test-off",role:"off",dir:1,x1:200,y1:0,x2:300,y2:50,laneY:610}];
+    const segments=new Map([["test-on",on],["test-off",off]]);
+    const car={x:90,y:0,dir:1,speed:100,laneOffset:-10,exitEnabled:true,rampId:"test-on",rampProgress:.9,hidden:false};
+    api.advance(car,ramps,segments,1000,.1);
+    const merged={rampId:car.rampId,x:car.x,angle:car.angle};
+    car.x=150;api.advance(car,ramps,segments,1000,.5);
+    const enteredExit=car.rampId==="test-off";
+    api.advance(car,ramps,segments,1000,.25);
+    const curved={x:car.x,y:car.y,angle:car.angle,progress:car.rampProgress};
+    api.advance(car,ramps,segments,1000,2);
+    const exited={hidden:car.hidden,respawnTimer:car.respawnTimer};
+    api.advance(car,ramps,segments,1000,1);
+    const heldOffscreen=car.hidden;
+    api.advance(car,ramps,segments,1000,1.1);
+    api.advance(car,ramps,segments,1000,.2);
+    const respawned={hidden:car.hidden,rampId:car.rampId,progress:car.rampProgress};
+    const through={x:150,y:0,dir:1,speed:100,laneOffset:-34,exitEnabled:false,hidden:false};
+    api.advance(through,ramps,segments,1000,.5);
+    return {exported:typeof api.advance==="function",merged,enteredExit,curved,exited,heldOffscreen,respawned,through:{x:through.x,rampId:through.rampId}};
+  });
+  assert.equal(trafficProbe.exported,true,"Freeway traffic state machine did not initialize");
+  assert.equal(trafficProbe.merged.rampId,null,"Entrance traffic did not merge onto the freeway deck");
+  assert.equal(trafficProbe.merged.x,100,"Entrance traffic did not finish at the deck connection");
+  assert.equal(trafficProbe.enteredExit,true,"Ramp-connected traffic did not enter its matching exit");
+  assert.ok(trafficProbe.curved.y>0&&trafficProbe.curved.progress>0,"Exit traffic did not follow the curved road geometry");
+  assert.equal(trafficProbe.exited.hidden,true,"Traffic did not leave the world at the end of the off-ramp");
+  assert.equal(trafficProbe.heldOffscreen,true,"Offscreen traffic respawn timer did not hold");
+  assert.equal(trafficProbe.respawned.hidden,false,"Traffic did not respawn after its off-ramp cycle");
+  assert.equal(trafficProbe.respawned.rampId,"test-on","Respawned traffic did not return to the matching entrance");
+  assert.equal(trafficProbe.through.x,200,"Through-lane traffic should continue along the deck");
+  assert.equal(trafficProbe.through.rampId,undefined,"Through-lane traffic incorrectly took the exit");
+
 
   const geometryProbe = await page.evaluate(() => ({
     circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),

@@ -1564,43 +1564,7 @@
     });
   }
   function updateFreewayTraffic(dt){
-    freewayTraffic.forEach(car=>{
-      if(car.hidden){
-        car.respawnTimer=Math.max(0,(car.respawnTimer||0)-dt);
-        if(car.respawnTimer>0)return;
-        const entry=freewayRampPaths.find(r=>r.role==="on"&&r.dir===car.dir);
-        car.rampId=entry.id;car.rampProgress=0;car.laneOffset=entry.laneY-620;car.exitEnabled=true;car.hidden=false;
-      }
-      if(car.rampId){
-        const ramp=freewayRampPaths.find(r=>r.id===car.rampId),segment=freewayRoadSegments.get(car.rampId);
-        car.rampProgress=Math.min(1,car.rampProgress+car.speed*dt/segment.length);
-        const p=segment.sample(car.rampProgress);
-        car.x=p.x;car.y=p.y;car.angle=Math.atan2(p.dy,p.dx);
-        if(car.rampProgress>=1){
-          if(ramp.role==="on"){
-            car.rampId=null;car.x=ramp.x2;car.y=ramp.y2;car.laneOffset=ramp.laneY-620;
-            car.angle=ramp.dir>0?0:Math.PI;
-          }else{
-            // The vehicle leaves the visible world at street level. A fresh
-            // vehicle later appears at the matching entrance ramp.
-            car.rampId=null;car.hidden=true;car.respawnTimer=2.2;
-          }
-        }
-        return;
-      }
-      const exit=freewayRampPaths.find(r=>r.role==="off"&&r.dir===car.dir);
-      const nextX=car.x+car.dir*car.speed*dt;
-      const reachesExit=car.exitEnabled&&(car.dir>0?(car.x<exit.x1&&nextX>=exit.x1):(car.x>exit.x1&&nextX<=exit.x1));
-      if(reachesExit){
-        car.rampId=exit.id;car.rampProgress=0;
-        const p=freewayRoadSegments.get(exit.id).start;
-        car.x=p.x;car.y=p.y;car.angle=Math.atan2(p.dy,p.dx);
-      }else{
-        car.x=nextX;car.y=620+car.laneOffset;car.angle=car.dir>0?0:Math.PI;
-        if(car.x>WORLD.w+110)car.x=-110;
-        if(car.x< -110)car.x=WORLD.w+110;
-      }
-    });
+    freewayTraffic.forEach(car=>window.ChaosRoadTraffic.advance(car,freewayRampPaths,freewayRoadSegments,WORLD.w,dt));
   }
   function updateCityTrain(dt){
     const t=cityTrain;

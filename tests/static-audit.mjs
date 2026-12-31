@@ -14,8 +14,9 @@ const worldGeneration = read("js/world-generation.js");
 const rendering = read("js/rendering.js");
 const geometry = read("js/geometry.js");
 const roadNetwork = read("js/road-network.js");
+const roadTraffic = read("js/road-traffic.js");
 
-for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering], ["geometry.js", geometry], ["road-network.js", roadNetwork]]) {
+for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering], ["geometry.js", geometry], ["road-network.js", roadNetwork], ["road-traffic.js", roadTraffic]]) {
   new Function(source);
   console.log("PASS JavaScript syntax:", name);
 }
@@ -399,12 +400,12 @@ assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300, road: 144, sid
 assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Surface traffic must include the expanded eastern perimeter streets");
 assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Surface traffic must be distributed through the expanded southern street grid");
 assert.match(main,/rampId:entry\.id,rampProgress/,"Ambient freeway traffic must initialize on connected entrance ramps");
-assert.match(main,/car\.rampProgress=Math\.min\(1,car\.rampProgress\+car\.speed\*dt\/segment\.length\)/,"Ambient traffic must follow ramp arc length instead of moving along a straight line");
+assert.match(roadTraffic,/car\.rampProgress=clamp\(\(car\.rampProgress\|\|0\)\+Math\.max\(0,car\.speed\|\|0\)\*dt\/segment\.length,0,1\)/,"Ambient traffic must follow ramp arc length instead of moving along a straight line");
 assert.match(main,/ramp\.role==="on"/,"Ambient traffic must merge from entrance ramps onto the freeway deck");
 assert.match(main,/if\(ramp\.role==="on"\)/,"Ambient traffic must distinguish entrance ramps from exit ramps");
-assert.match(main,/car\.hidden=true;car\.respawnTimer=2\.2/,"Traffic must leave the visible world at street level before new entrance traffic appears");
+assert.match(roadTraffic,/car\.hidden=true;car\.respawnTimer=2\.2/,"Traffic must leave the visible world at street level before new entrance traffic appears");
 assert.match(main,/exitEnabled:true/,"Ramp-fed traffic must remain eligible for the matching freeway exit");
-assert.match(main,/car\.exitEnabled&&/,"Only traffic in the ramp-connected inner lane may take the exit");
+assert.match(roadTraffic,/car\.exitEnabled&&/,"Only traffic in the ramp-connected inner lane may take the exit");
 assert.match(main,/if\(v\.hidden\)return/,"Hidden freeway traffic must not render while it respawns");
 assert.match(rendering,/if\(!v\.hidden\)actors\.push/,"Hidden freeway traffic must not affect foreground occlusion");
 assert.match(main,/patrolBlockAnchors=\[\[1,1\],\[4,2\],\[8,1\],\[2,5\],\[6,6\],\[10,4\],\[12,11\],\[13,11\]\]/,"Foot patrol routes must be regenerated across the expanded city");
@@ -530,7 +531,7 @@ assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-physical-interchange-traffic-1/);
-assert.match(html, /main\.js\?v=20261231-physical-interchange-lane-centers-1/);
+assert.match(html, /main\.js\?v=20261231-physical-interchange-lane-centers-2/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
 assert.match(rendering, /function drawBuildingOcclusion\(data\)/, "Foreground building occlusion belongs in rendering.js");
@@ -539,7 +540,7 @@ assert.match(rendering, /const rows=Math\.max\(2,Math\.floor\(height\/8\)\)/, "B
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-physical-interchange-traffic-1/);
-assert.match(html, /main\.js\?v=20261231-physical-interchange-lane-centers-1/);
+assert.match(html, /main\.js\?v=20261231-physical-interchange-lane-centers-2/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
 assert.ok(rendering.includes("function drawWetRoadReflections(data)"), "Wet-road reflections belong in rendering.js");
@@ -548,7 +549,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20261231-physical-interchange-traffic-1"));
-assert.ok(html.includes("main.js?v=20261231-physical-interchange-lane-centers-1"));
+assert.ok(html.includes("main.js?v=20261231-physical-interchange-lane-centers-2"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
@@ -560,7 +561,7 @@ assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-physical-interchange-traffic-1/);
-assert.match(html, /main\.js\?v=20261231-physical-interchange-lane-centers-1/);
+assert.match(html, /main\.js\?v=20261231-physical-interchange-lane-centers-2/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
 assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing signal rendering must be modular");
@@ -570,6 +571,8 @@ assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be
 assert.match(rendering,/CAMERA_PITCH, cityClock = 0/,"Train renderer must receive its animation clock explicitly");
 assert.match(main,/drawCityTrain\(\{ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock\}\)/,"Train animation clock must be passed into the renderer");
 assert.match(html,/road-network\.js\?v=20261231-road-network-1/,"Shared road-network module must load before the game loop");
+assert.match(html,/road-traffic\.js\?v=20261231-road-traffic-1/,"Freeway traffic routing module must load before the game loop");
+assert.match(main,/window\.ChaosRoadTraffic\.advance\(car,freewayRampPaths,freewayRoadSegments,WORLD\.w,dt\)/,"Live freeway traffic must use the independently tested road-traffic state machine");
 assert.match(roadNetwork,/function createSegment\(spec\)/,"Road network must expose continuous road segments");
 assert.match(roadNetwork,/function tangentContinuity\(a,b,tolerance=/,"Road network must validate tangent continuity");
 assert.match(roadNetwork,/function connectedPosition\(a,b,tolerance=/,"Road network must validate endpoint continuity");
@@ -585,7 +588,7 @@ assert.match(main,/const lateralSteer=clamp\(p\.lateral\*\.012/,"Player vehicles
 assert.doesNotMatch(main,/v\.x=ramp\.x2;v\.y=ramp\.laneY/,"Freeway merges must not teleport vehicles");
 assert.match(main,/id:"eastbound-on",role:"on",x1:1217,y1:1500/,"Eastbound entrance must begin at a real city-road intersection");
 assert.match(main,/id:"westbound-on",role:"on",x1:1817,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
-assert.match(main,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
+assert.match(roadTraffic,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
 console.log("PASS continuous freeway ramp geometry, rendering and merge invariants");
 
 assert.match(rendering,/Couplers and hoses visibly connect the three rolling-stock sections/,"Train cars retain connected couplers");
@@ -603,5 +606,5 @@ assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors stand
 assert.match(main,/ChaosRendering\.drawTreeOcclusion\(\{/,"Main renderer must delegate tree occlusion");
 assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ Final foreground pass/,"Street props and trees must retain their painter-order slot before building occlusion");
 assert.match(html,/rendering\.js\?v=20261231-physical-interchange-traffic-1/);
-assert.match(html,/main\.js\?v=20261231-physical-interchange-lane-centers-1/);
+assert.match(html,/main\.js\?v=20261231-physical-interchange-lane-centers-2/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
