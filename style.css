@@ -856,3 +856,26 @@ html.touch-device .mobile-controls{display:block!important}
   html.touch-device .mobile-controls #flag-fire-btn{position:absolute!important;right:64px!important;left:auto!important;bottom:6px!important;top:auto!important;width:42px!important;height:42px!important}
   html.touch-device #viewport.vehicle-mode .mobile-controls #run-btn{right:64px!important;bottom:6px!important;top:auto!important}
 }
+
+
+/* Optional developer tip jar — never required for gameplay. */
+.tip-jar-link{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:7px 10px;border:1px solid #39d35388;border-radius:4px;
+  color:#baffc4;background:#102016;text-decoration:none;
+  font-size:8px;font-weight:900;letter-spacing:1px;white-space:nowrap;
+  box-shadow:0 0 12px #39d35318;transition:background .18s,border-color .18s,box-shadow .18s;
+}
+.tip-jar-link:hover,.tip-jar-link:focus-visible{
+  background:#17301e;border-color:#39d353;box-shadow:0 0 16px #39d35335;outline:none;
+}
+.tip-jar-pause{
+  display:block;margin:14px auto 0;max-width:280px;
+  color:#baffc4;text-decoration:none;font-size:9px;font-weight:800;
+  letter-spacing:.8px;line-height:1.6;
+}
+.tip-jar-pause:hover,.tip-jar-pause:focus-visible{color:#fff;text-decoration:underline}
+@media(max-width:700px){
+  .bottom-bar{gap:8px}
+  .tip-jar-link{padding:6px 7px;font-size:7px;letter-spacing:.5px}
+}
