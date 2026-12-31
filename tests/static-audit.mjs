@@ -388,7 +388,7 @@ assert.match(main,/v\.onRamp=true/,"Vehicles must acquire the raised ramp plane 
 assert.match(main,/elevatedRamp&&!v\?\.onRamp&&!v\?\.onFreeway/,"Ground vehicles must collide with elevated ramp spans instead of passing through them");
 assert.match(main,/if\(exitRamp\)\{v\.onFreeway=false;v\.onRamp=true/,"Vehicles must transition onto a descending off-ramp from the freeway");
 assert.match(main,/OFF-RAMP COMPLETE/,"Vehicles must return to street level at the foot of the exit ramp");
-assert.match(main,/if\(activeVehicle\?\.onFreeway\)drawVehicle\(activeVehicle\)/,"The player's vehicle must render above the elevated freeway deck");
+assert.match(main,/vehicles\.forEach\(v=>\{if\(v\.onFreeway\|\|v\.onRamp\)drawVehicle\(v\);\}\)/,"All player vehicles on ramps and the freeway must render above bridge occlusion");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
 assert.match(main,/for\(let x=0;x<WORLD\.w;x\+=24\)/,"Railway sleepers must run along the track corridor");
