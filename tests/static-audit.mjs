@@ -491,3 +491,14 @@ assert.ok(geometryScriptIndex >= 0 && mainScriptIndex > geometryScriptIndex,
 assert.match(html, /geometry-cache-fix-2/, "Geometry script cache key must be refreshed");
 assert.match(html, /geometry-bootstrap-fix-2/, "Main script cache key must be refreshed");
 assert.match(html, /ChaosGeometry\.circleRect/, "HTML must verify shared geometry initialization before main.js");
+
+assert.match(rendering, /const CAMERA_PITCH/);
+assert.match(rendering, /function cameraOffsetY/);
+assert.match(rendering, /function projectCameraAngle/);
+assert.match(main, /ChaosRendering\.CAMERA_PITCH/);
+assert.match(main, /ChaosRendering\.cameraOffsetY\(height\)/);
+assert.match(main, /ChaosRendering\.projectCameraAngle/);
+assert.doesNotMatch(main, /const CAMERA_TILT/);
+assert.match(html, /rendering\.js\?v=20261231-camera-projection-2/);
+assert.match(html, /main\.js\?v=20261231-render-projection-2/);
+console.log("PASS shared camera projection and render module integration");
