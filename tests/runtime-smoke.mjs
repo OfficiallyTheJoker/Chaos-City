@@ -8,7 +8,8 @@ import { chromium } from "playwright";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
 const server = http.createServer((request, response) => {
-  const requestedPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);\n  const pathname = requestedPath === "/" ? "/index.html" : requestedPath;
+  const requestedPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  const pathname = requestedPath === "/" ? "/index.html" : requestedPath;
   const file = path.resolve(root, "." + pathname);
   if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) {
     response.writeHead(403).end("Forbidden"); return;
