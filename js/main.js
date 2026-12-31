@@ -295,9 +295,9 @@
   }
   // Initialized before enemy movement can reference it; populated with ride parcels below.
   let carnivalRideFootprints=[];
-  const inCarnivalRide=(x,y,r=0)=>carnivalRideFootprints.some(b=>circleRect(x,y,r,b));
+  const inCarnivalRide=(x,y,r=0)=>carnivalRideFootprints.some(b=>window.ChaosGeometry.circleRect(x,y,r,b));
   function moveEnemy(e,dx,dy){
-    const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b))||inCarnivalRide(x,y,e.r);
+    const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>window.ChaosGeometry.circleRect(x,y,e.r,b))||inCarnivalRide(x,y,e.r);
     const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/6));
     const sx=dx/steps,sy=dy/steps;let moved=false;
     for(let i=0;i<steps;i++){
@@ -510,7 +510,7 @@
   // are snapped to open streets/sidewalks after the city geometry is generated.
   function openGround(x,y,r=15) {
     return x>=r && y>=r && x<=WORLD.w-r && y<=WORLD.h-r &&
-      !buildings.some(b=>circleRect(x,y,r,b)) && !inCarnivalRide(x,y,r);
+      !buildings.some(b=>window.ChaosGeometry.circleRect(x,y,r,b)) && !inCarnivalRide(x,y,r);
   }
   function nearestOpenGround(x,y,r=15) {
     if(openGround(x,y,r)) return {x,y};
@@ -558,7 +558,7 @@
     // A parked vehicle must remain outside attraction parcels and the freeway deck.
     if(attractionZones.some(z=>p.x+30>z.x&&p.x-30<z.x+z.w&&p.y+30>z.y&&p.y-30<z.y+z.h))return false;
     if(p.y>558&&p.y<682&&p.x>205&&p.x<WORLD.w-205)return false;
-    if(buildings.some(b=>circleRect(p.x,p.y,27,b)))return false;
+    if(buildings.some(b=>window.ChaosGeometry.circleRect(p.x,p.y,27,b)))return false;
     if(props.some(o=>{
       if(o.type==="park")return p.x+27>o.x&&p.x-27<o.x+o.w&&p.y+27>o.y&&p.y-27<o.y+o.h;
       const radius=o.type==="tree"||o.parkTree?25:o.type==="lamp"?23:o.type==="streetSign"?18:19;
@@ -872,7 +872,7 @@
           const v=vehicles.find(item=>item.id===saved.id);if(!v)return;
           if(Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
             const x=clamp(saved.x,30,WORLD.w-30),y=clamp(saved.y,30,WORLD.h-30);
-            if(!buildings.some(b=>circleRect(x,y,25,b))){v.x=x;v.y=y;v._loadedPosition=true;}
+            if(!buildings.some(b=>window.ChaosGeometry.circleRect(x,y,25,b))){v.x=x;v.y=y;v._loadedPosition=true;}
           }
           if(Number.isFinite(saved.angle))v.angle=saved.angle;
           if(Number.isFinite(saved.health))v.health=clamp(saved.health,0,v.maxHealth);
@@ -947,13 +947,9 @@
   }
   renderContractHUD();
 
-  function circleRect(cx, cy, r, b) {
-    const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
-    return (cx - nx) ** 2 + (cy - ny) ** 2 < r ** 2;
-  }
   function blocked(x, y) {
     if (x < player.r || y < player.r || x > WORLD.w - player.r || y > WORLD.h - player.r) return true;
-    return buildings.some(b => circleRect(x, y, player.r, b)) || inCarnivalRide(x,y,player.r);
+    return buildings.some(b => window.ChaosGeometry.circleRect(x, y, player.r, b)) || inCarnivalRide(x,y,player.r);
   }
   // If a saved position overlaps a newly sealed building, relocate to the nearest street.
   if (blocked(player.x,player.y)) {
@@ -1042,7 +1038,7 @@
   // and 92-unit roads; cruisers stay inside the central 44-unit road corridors.
   function policeCruiserBlocked(car,x,y){
     if(x<24||y<24||x>WORLD.w-24||y>WORLD.h-24)return true;
-    if(buildings.some(b=>circleRect(x,y,24,b))||inCarnivalGrounds(x,y,24))return true;
+    if(buildings.some(b=>window.ChaosGeometry.circleRect(x,y,24,b))||inCarnivalGrounds(x,y,24))return true;
     if(vehicles.some(v=>v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
     if(cityTraffic.some(v=>Math.hypot(v.x-x,v.y-y)<48))return true;
     if(policeVehicles.some(v=>v!==car&&v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
@@ -4453,7 +4449,7 @@
     const elevatedRamp=!!rampHit&&rampHit.p.progress>.10&&rampHit.p.progress<.98;
     const attraction=attractionZones.some(z=>x+25>z.x&&x-25<z.x+z.w&&y+25>z.y&&y-25<z.y+z.h);
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
-      buildings.some(b=>circleRect(x,y,25,b))||
+      buildings.some(b=>window.ChaosGeometry.circleRect(x,y,25,b))||
       inCarnivalGrounds(x,y,25)||
       attraction||
       (elevatedRamp&&!v?.onRamp&&!v?.onFreeway)||
@@ -4607,7 +4603,7 @@
       const hitEnemy=enemies.some(e=>e.health>0&&Math.hypot(e.x-p.x,e.y-p.y)<e.r+7);
       const hitCop=policeUnits.some(c=>c.health>0&&Math.hypot(c.x-p.x,c.y-p.y)<(c.r||13)+7);
       const hitCruiser=policeVehicles.some(car=>car.health>0&&Math.hypot(car.x-p.x,car.y-p.y)<30);
-      const hitWall=buildings.some(b=>circleRect(p.x,p.y,4,b));
+      const hitWall=buildings.some(b=>window.ChaosGeometry.circleRect(p.x,p.y,4,b));
       if(hitEnemy||hitCop||hitCruiser||hitWall||p.life<=0||p.x<0||p.y<0||p.x>WORLD.w||p.y>WORLD.h){explodeFlag(p.x,p.y);flagGunShots.splice(i,1);}
     }
     const now=performance.now();for(let i=flagGunBlasts.length-1;i>=0;i--)if(now-flagGunBlasts[i].at>520)flagGunBlasts.splice(i,1);
@@ -4636,7 +4632,7 @@
           if(car.health>0&&Math.hypot(car.x-s.x,car.y-s.y)<30){damagePoliceVehicle(car,24);hit=true;break;}
         }
       }
-      if(hit||s.life<=0||s.x<0||s.y<0||s.x>WORLD.w||s.y>WORLD.h||buildings.some(b=>circleRect(s.x,s.y,3,b)))vehicleShots.splice(i,1);
+      if(hit||s.life<=0||s.x<0||s.y<0||s.x>WORLD.w||s.y>WORLD.h||buildings.some(b=>window.ChaosGeometry.circleRect(s.x,s.y,3,b)))vehicleShots.splice(i,1);
     }
   }
   function drawVehicle(v){
