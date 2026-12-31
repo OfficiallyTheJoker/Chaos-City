@@ -588,7 +588,7 @@ assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Anima
 assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
-assert.ok(html.includes("rendering.js?v=20261231-fixer-objective-markers-1"));
+assert.ok(html.includes("rendering.js?v=20261231-disaster-minimap-perimeter-1"));
 assert.ok(html.includes("main.js?v=20261231-disaster-response-perimeter-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
@@ -637,6 +637,8 @@ assert.match(main,/contractCarrierDrop=\{x:e\.x,y:e\.y,contractId:activeContract
 assert.match(main,/missionGuards\.some\(guard=>guard\.health>0\)/,"Security must prevent objective completion until cleared");
 assert.match(rendering,/if\(missionCarrier&&missionCarrier\.health>0\)/,"The minimap must mark the moving carrier");
 assert.match(rendering,/if\(contractCarrierDrop\)/,"The minimap must mark the recovered package");
+assert.match(rendering,/if\(activeNaturalDisaster\)[\s\S]*?mctx\.ellipse\(activeNaturalDisaster\.x\*sx,activeNaturalDisaster\.y\*sy,radius\*sx,radius\*sy/,"The minimap must show the active disaster exclusion perimeter");
+assert.match(main,/missionCarrier,contractCarrierDrop,missionGuards, activeNaturalDisaster/,"The minimap must receive the live disaster state");
 assert.match(main,/cause==="lightning"&&cityClock>=\(call\.spreadAt\|\|Infinity\)/,"Storm lightning fires must be able to spread before fire crews contain them");
 assert.match(main,/!disaster\.aftershockDone&&cityClock>=disaster\.startedAt\+6/,"Earthquakes must trigger a secondary aftershock response");
 
