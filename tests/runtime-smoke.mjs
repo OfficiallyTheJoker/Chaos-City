@@ -235,11 +235,58 @@ try {
   await page.waitForTimeout(700);
   const mobileCanvas = await page.locator("#game").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
   assert.ok(mobileCanvas.width > 0 && mobileCanvas.height > 0, "Canvas failed after a mobile-landscape resize");
-  assert.deepEqual(pageErrors, [], "Mobile-landscape resize raised an uncaught JavaScript exception");
+  const inspectMobileLayout = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    return page.evaluate(() => {
+      const rect = element => {
+        if (!element) return null;
+        const r = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          x: r.x, y: r.y, width: r.width, height: r.height,
+          display: style.display, visibility: style.visibility,
+          pointerEvents: style.pointerEvents
+        };
+      };
+      return {
+        viewport: { width: innerWidth, height: innerHeight },
+        controls: rect(document.getElementById("mobile-controls")),
+        joystick: rect(document.getElementById("stick-zone")),
+        actions: Object.fromEntries(["run-btn", "interact-btn", "attack-btn", "dodge-btn"]
+          .map(id => [id, rect(document.getElementById(id))])),
+        hud: rect(document.querySelector(".hud")),
+        minimap: rect(document.querySelector(".map-frame"))
+      };
+    });
+  };
+  const assertMobileLayout = (layout, orientation) => {
+    assert.ok(layout.controls && layout.controls.width > 0 && layout.controls.height > 0,
+      `Mobile controls are not laid out in ${orientation}`);
+    const targets = [["joystick", layout.joystick], ...Object.entries(layout.actions)];
+    for (const [name, box] of targets) {
+      assert.ok(box && box.display !== "none" && box.visibility !== "hidden",
+        `${name} is hidden in mobile ${orientation}`);
+      assert.ok(box.width >= 32 && box.height >= 32,
+        `${name} is too small to use as a touch target in mobile ${orientation}`);
+      assert.ok(box.x >= -1 && box.y >= -1 &&
+        box.x + box.width <= layout.viewport.width + 1 &&
+        box.y + box.height <= layout.viewport.height + 1,
+        `${name} extends beyond the screen in mobile ${orientation}`);
+    }
+    assert.ok(layout.joystick.pointerEvents !== "none",
+      `Joystick cannot receive touch input in mobile ${orientation}`);
+  };
+  const landscapeLayout = await inspectMobileLayout(844, 390);
+  assertMobileLayout(landscapeLayout, "landscape");
+  const portraitLayout = await inspectMobileLayout(390, 844);
+  assertMobileLayout(portraitLayout, "portrait");
+  assert.deepEqual(pageErrors, [], "Mobile orientation changes raised an uncaught JavaScript exception");
   console.log("PASS browser runtime smoke test:", JSON.stringify({
     frames: result.frameSamples,
     canvas: [result.canvasWidth, result.canvasHeight],
     mobileCanvas: [mobileCanvas.width, mobileCanvas.height],
+    mobileTargets: ["landscape", "portrait"],
     runtimeIssues: result.issues.length
   }));
 } finally {
