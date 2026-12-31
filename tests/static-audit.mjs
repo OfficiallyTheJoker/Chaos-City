@@ -517,8 +517,8 @@ assert.match(rendering, /const flicker=\.88\+\.12\*Math\.sin\(now\*3\.1/, "Lamp 
 assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must be preserved");
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20261231-atmospheric-lighting-5/);
-assert.match(html, /main\.js\?v=20261231-atmospheric-lighting-5/);
+assert.match(html, /rendering\.js\?v=20261231-building-occlusion-6/);
+assert.match(html, /main\.js\?v=20261231-building-occlusion-6/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
 assert.match(rendering, /function drawBuildingOcclusion\(data\)/, "Foreground building occlusion belongs in rendering.js");
