@@ -3572,7 +3572,8 @@ function drawFreewaySupportPlots(){
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
-    if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
+    // Repaint elevated-road actors after the final fascia pass so the bridge cannot cover them.
+    vehicles.forEach(v=>{if(v.onFreeway||v.onRamp)drawVehicle(v);});
     ctx.restore();
     // PASS 6 · Screen-space lighting, grade and vignette.
     drawCinematicScreenGrade();
