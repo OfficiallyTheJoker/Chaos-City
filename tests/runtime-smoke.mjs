@@ -154,9 +154,32 @@ try {
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
       cityTraffic: [{ x: 50, y: 30 }], props: [{ type: "tree", x: 50, y: 35 }]
     }));
+    const streetLampBehind = drawProbe(45, 31, ctx => render.drawStreetPropOcclusion({
+      ctx, activeVehicle: null, player: { x: 45, y: 31 }, ACTOR_RADIUS: 12,
+      enemies: [], policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
+      CIVILIAN_RADIUS: 7, cityTraffic: [], freewayTraffic: [],
+      WORLD: { w: 200, h: 200, block: 100, road: 40 },
+      camera: { x: 0, y: 0 }, width: 120, height: 100,
+      props: [{ type: "lamp", x: 45, y: 40 }]
+    }));
+    const streetLampInFront = drawProbe(45, 55, ctx => render.drawStreetPropOcclusion({
+      ctx, activeVehicle: null, player: { x: 45, y: 55 }, ACTOR_RADIUS: 12,
+      enemies: [], policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
+      CIVILIAN_RADIUS: 7, cityTraffic: [], freewayTraffic: [],
+      WORLD: { w: 200, h: 200, block: 100, road: 40 },
+      camera: { x: 0, y: 0 }, width: 120, height: 100,
+      props: [{ type: "lamp", x: 45, y: 40 }]
+    }));
+    const utilityPoleBehind = drawProbe(39, 20, ctx => render.drawStreetPropOcclusion({
+      ctx, activeVehicle: null, player: { x: 39, y: 20 }, ACTOR_RADIUS: 12,
+      enemies: [], policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
+      CIVILIAN_RADIUS: 7, cityTraffic: [], freewayTraffic: [],
+      WORLD: { w: 200, h: 200, block: 100, road: 40 },
+      camera: { x: 0, y: 0 }, width: 120, height: 100, props: []
+    }));
     return { treeBehind, treeInFront, treeVehicleBehind, treePedestrianBehind,
-      treeTrafficBehind, buildingBehind, buildingInFront, buildingVehicleBehind,
-      buildingTrafficBehind };
+      treeTrafficBehind, streetLampBehind, streetLampInFront, utilityPoleBehind,
+      buildingBehind, buildingInFront, buildingVehicleBehind, buildingTrafficBehind };
   });
   assert.notDeepEqual(depthProbe.buildingBehind.after, depthProbe.buildingBehind.before,
     "Building front face must visually cover an actor behind its ground plane");
@@ -166,6 +189,12 @@ try {
     "Building front face must cover an active vehicle behind its ground plane");
   assert.notDeepEqual(depthProbe.buildingTrafficBehind.after, depthProbe.buildingTrafficBehind.before,
     "Building front face must cover ambient traffic behind its ground plane");
+  assert.notDeepEqual(depthProbe.streetLampBehind.after, depthProbe.streetLampBehind.before,
+    "Street lamp pole must visually cover an actor behind its ground anchor");
+  assert.deepEqual(depthProbe.streetLampInFront.after, depthProbe.streetLampInFront.before,
+    "Street lamp pole must not cover an actor standing in front of its ground anchor");
+  assert.notDeepEqual(depthProbe.utilityPoleBehind.after, depthProbe.utilityPoleBehind.before,
+    "Overhead utility pole must visually cover an actor behind its ground anchor");
   assert.notDeepEqual(depthProbe.treeBehind.after, depthProbe.treeBehind.before,
     "Foreground tree must visually cover an actor behind its ground anchor");
   assert.deepEqual(depthProbe.treeInFront.after, depthProbe.treeInFront.before,
