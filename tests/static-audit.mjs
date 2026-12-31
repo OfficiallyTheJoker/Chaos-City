@@ -390,6 +390,15 @@ for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTE
 assert.match(main,/civicUsed\.add\(b\);b\.id=90000\+index;b\.type=facility\.type;b\.label=facility\.kind/,"Civic facilities must be assigned distinct generated building parcels");
 assert.match(main,/w:2100,h:1800,control:72/,"Territory boundaries must scale with the expanded world");
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
+assert.match(main,/const carnivalRideFootprints=\[/,"Carnival ride and booth structures must reserve solid walkable footprints");
+assert.match(main,/!inCarnivalRide\(x,y,r\)/,"Pedestrian open-ground navigation must avoid carnival ride footprints");
+assert.match(main,/inCarnivalGrounds\(x,y,25\)/,"Vehicles must be blocked from the carnival grounds");
+assert.match(main,/function verticalRide\(x,baseY,draw\)/,"Carnival rides must use upright 2.5D elevation rather than flat ground-plane artwork");
+assert.match(main,/const wheelX=1960,wheelBase=2045/,"The Ferris wheel must be rendered as a raised, structured ride");
+assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have individually supported track sections");
+assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Traffic routes must exclude the east-west road through the carnival");
+assert.match(main,/const attraction=attractionZones\.some/,"Vehicles must remain excluded from attraction parcels");
+
 assert.match(main,/JOKER WAY/,"The street grid must use CHAOS CITY themed north-south names");
 assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed east-west names");
 assert.match(main,/verticalStreetName\(ix\),"#245aa8"/,"North-south street signs must be blue");
