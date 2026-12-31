@@ -763,7 +763,7 @@
       const entry=freewayRampPaths.find(r=>r.role==="on"&&r.dir===dir);
       const rampProgress=n<2?.12:.55,p=freewayRoadSegments.get(entry.id).sample(rampProgress);
       freewayTraffic.push({id:n,x:p.x,y:p.y,dir,speed,color,style:"sedan",vertical:false,
-        rampId:entry.id,rampProgress,laneOffset:entry.laneY-620,angle:Math.atan2(p.dy,p.dx),hidden:false});
+        rampId:entry.id,rampProgress,laneOffset:entry.laneY-620,angle:Math.atan2(p.dy,p.dx),exitEnabled:true,hidden:false});
     }else{
       const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
       const x=dir>0?(n===4?2200:3000):(n===5?3500:2800);
