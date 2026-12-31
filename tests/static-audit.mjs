@@ -172,7 +172,7 @@ assert.match(main,/updateCityTraffic\(dt\)/,"city simulation must invoke lane-aw
 assert.match(main,/function resetCityTraffic\(\)/,"Traffic must have a deterministic reset routine");
 assert.match(main,/cityTraffic\.splice\(0,cityTraffic\.length\)/,"Traffic reset must clear clustered cars");
 assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Vertical traffic must cover the widened east-west perimeter");
-assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Horizontal traffic must cover the widened north-south perimeter");
+assert.match(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"Horizontal traffic must cover the widened north-south perimeter");
 assert.match(main,/const verticalPositions=\[WORLD\.h\*\.12,WORLD\.h\*\.62\]/,"Same-lane traffic must be spaced relative to the new map height");
 assert.match(main,/addLane\(true,road,-1,\[WORLD\.h\*\.38,WORLD\.h\*\.88\]\)/,"Opposing traffic must use its own right-hand lane across the new perimeter");
 assert.match(main,/function trafficSignalGreen\(vertical,ix,iy\)/,"Intersections must have coordinated traffic signals");
@@ -373,7 +373,7 @@ console.log("PASS multi-direction traffic, isolated elevated freeway and structu
 
 assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300, road: 144, sidewalk: 24 \}/,"The expanded city perimeter must be 4,200 by 3,600 world units");
 assert.match(main,/const verticalRoads=\[2,4,6,8,10,11,12,13\]/,"Surface traffic must include the expanded eastern perimeter streets");
-assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Surface traffic must be distributed through the expanded southern street grid");
+assert.match(main,/const horizontalRoads=\[1,2,5,7,9,11\]/,"Surface traffic must be distributed through the expanded southern street grid");
 assert.match(main,/x:160\+n\*\(\(WORLD\.w-320\)\/8\)/,"Freeway traffic must be respawned across the full widened freeway");
 assert.match(main,/patrolBlockAnchors=\[\[1,1\],\[4,2\],\[8,1\],\[2,5\],\[6,6\],\[10,4\],\[12,11\],\[13,11\]\]/,"Foot patrol routes must be regenerated across the expanded city");
 for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTERS","EAST DISTRICT FIRE & RESCUE","CENTRAL FIRE STATION","SOUTH PRECINCT","CITY ELECTRIC GRID OPERATIONS","CITY TELECOMMUNICATIONS EXCHANGE","MUNICIPAL SERVICES DEPOT"]){
