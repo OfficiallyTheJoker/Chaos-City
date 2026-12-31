@@ -399,7 +399,7 @@ assert.match(main,/!inCarnivalRide\(x,y,r\)/,"Pedestrian open-ground navigation 
 assert.match(main,/inCarnivalGrounds\(x,y,25\)/,"Vehicles must be blocked from the carnival grounds");
 assert.match(main,/const verticalRide=\(x,baseY,draw\)=>/,"Carnival rides must use upright 2.5D elevation rather than flat ground-plane artwork");
 assert.match(main,/const wheelX=1960,wheelBase=2028/,"The Ferris wheel must be rendered as a compact raised, structured ride");
-assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have individually supported track sections");
+assert.match(main,/const coaster=\[\{x:2100,y:2028,h:48\}/,"The roller coaster must have individually supported track sections");
 assert.match(main,/trafficLaneCrossesAttraction\(vertical,roadIndex\)/,"Traffic route graph must reject lanes overlapping pedestrian attractions");
 assert.match(main,/!trafficLaneCrossesAttraction\(turnVertical,turnRoadIndex\)/,"Dynamically rerouted traffic must never turn onto a lane through an attraction");
 assert.match(main,/const attraction=attractionZones\.some/,"Vehicles must remain excluded from attraction parcels");
