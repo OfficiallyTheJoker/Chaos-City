@@ -173,12 +173,49 @@
     });
   
   }
+  function drawWetRoadReflections(data) {
+    const { ctx, camera, width, height, WORLD, cityClock, seeded } = data;
+
+    const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"];
+    ctx.save();ctx.globalCompositeOperation="screen";
+    const puddle=(x,y,rx,ry,color,rotation,phase)=>{
+      const shimmer=.78+.22*Math.sin(cityClock*1.7+phase);
+      ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+      ctx.globalAlpha=.42*shimmer;
+      const g=ctx.createRadialGradient(0,0,1,0,0,Math.max(rx,ry));
+      g.addColorStop(0,color+"35");g.addColorStop(.48,color+"19");g.addColorStop(1,color+"00");
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=color+"25";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-rx*.55,0);ctx.lineTo(rx*.55,0);ctx.stroke();
+      // Tiny, slow ripple rings make puddles feel like part of a living wet street.
+      const ripple=(cityClock*.22+phase*.13)%1;
+      ctx.globalAlpha=.10*(1-ripple);
+      ctx.strokeStyle=color+"66";ctx.lineWidth=.7;
+      ctx.beginPath();ctx.ellipse(0,0,rx*(.24+ripple*.7),ry*(.24+ripple*.7),0,0,Math.PI*2);ctx.stroke();
+      // A narrow specular streak shifts gently across the reflected surface.
+      ctx.globalAlpha=.13*shimmer;ctx.strokeStyle="#e8f7ff99";ctx.lineWidth=.65;
+      const glint=Math.sin(cityClock*.65+phase)*rx*.24;
+      ctx.beginPath();ctx.moveTo(glint-rx*.22,-ry*.12);ctx.lineTo(glint+rx*.18,-ry*.12);ctx.stroke();
+      ctx.restore();
+    };
+    for(let gx=0;gx<=WORLD.w;gx+=WORLD.block){
+      for(let gy=0;gy<=WORLD.h;gy+=WORLD.block){
+        if(gx<camera.x-100||gx>camera.x+width+100||gy<camera.y-100||gy>camera.y+height+100)continue;
+        const seed=seeded(gx*13+gy*29+71),color=palette[Math.floor(seed*palette.length)];
+        if(seed>.16)puddle(gx+(seed-.5)*22,gy+104+seeded(gx+gy+8)*105,3+seed*3,13+seed*15,color,0,gx*.017+gy*.013);
+        const hseed=seeded(gx*31+gy*7+19),hcolor=palette[Math.floor(hseed*palette.length)];
+        if(hseed>.22)puddle(gx+92+hseed*105,gy+(hseed-.5)*18,15+hseed*18,3+hseed*3,hcolor,0,gx*.011+gy*.019+1.7);
+      }
+    }
+    ctx.restore();
+  
+  }
   window.ChaosRendering = Object.freeze({
     CAMERA_PITCH,
     cameraOffsetY,
     projectCameraAngle,
     drawMiniMap,
     drawBuildingOcclusion,
+    drawWetRoadReflections,
     drawAtmosphericLighting,
     drawCinematicScreenGrade,
     drawDepthQueue
