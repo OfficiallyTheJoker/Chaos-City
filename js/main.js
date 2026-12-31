@@ -462,8 +462,14 @@
     {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440,type:"circus",entry:{x:2740,y:1880}}
   ];
   const attractionCooldowns={carnival:0,circus:0};
-  const verticalStreetNames=["WEST FRONTAGE RD","ASH ST","JUNIPER ST","PINE ST","ELM ST","JOKER AVE","COLUMBINE ST","NEON BLVD","CEDAR ST","MESA ST","ORCHARD ST","FOUNTAIN ST","CARNIVAL WAY","CIRCUS AVE","EAST FRONTAGE RD"];
-  const horizontalStreetNames=["NORTHGATE AVE","PIKES PEAK AVE","GARDEN OF THE GODS RD","UINTAH ST","BIJOU ST","PIKE ST","COLORADO AVE","VERMIJO AVE","PLATTE AVE","MORENO AVE","LAS VEGAS ST","COSTILLA ST","SOUTHGATE RD"];
+  const carnivalGames=[
+    {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1905,y:2180,type:"hoops"},
+    {id:"ducks",name:"SHOOT THE DUCKS",prompt:"DUCKS",x:2050,y:2180,type:"ducks"},
+    {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2195,y:2180,type:"snacks"}
+  ];
+  const carnivalGameCooldowns={};
+  const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","CARNIVAL WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","THE BIG TOP RD","OUTLAW AVE"];
+  const horizontalStreetNames=["LAUGH TRACK AVE","FIRECRACKER BLVD","PANDEMONIUM ST","RIOT ROW","BEDLAM AVE","CONFETTI WAY","SPOTLIGHT ST","NOISEMAKER AVE","JESTER ROW","MIDWAY BLVD","HOUSE OF CARDS ST","MAYHEM MILE","FINAL ACT AVE"];
   const verticalStreetName=i=>verticalStreetNames[clamp(i,0,verticalStreetNames.length-1)];
   const horizontalStreetName=i=>horizontalStreetNames[clamp(i,0,horizontalStreetNames.length-1)];
   // Denver-inspired curved entrance/exit ramps. Regression-tested shared geometry.
@@ -2539,6 +2545,8 @@
         ctx.strokeStyle="#101923";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(z.x+48,z.y+z.h*.68);ctx.bezierCurveTo(z.x+95,z.y+z.h*.35,z.x+160,z.y+z.h*.8,z.x+210,z.y+z.h*.54);ctx.bezierCurveTo(z.x+270,z.y+z.h*.28,z.x+330,z.y+z.h*.8,z.x+z.w-35,z.y+z.h*.57);ctx.stroke();ctx.strokeStyle="#e6b94b";ctx.lineWidth=4;ctx.stroke();
         [z.x+78,z.x+155,z.x+230,z.x+330].forEach((px,n)=>{const py=z.y+z.h*(n%2?.55:.68);ctx.fillStyle="#111923";ctx.fillRect(px-4,py,8,75);ctx.fillStyle="#71808e";ctx.fillRect(px-2,py,2,75);});
         for(let i=0;i<4;i++){const bx=z.x+30+i*96,by=z.y+z.h-78;raisedBox(bx,by,68,48,15,i%2?"#472b50":"#30263f","#171421","#5b4564",i%2?"#e6b94b":accent);ctx.fillStyle=i%2?"#e6b94b":accent;ctx.fillRect(bx+4,by+7,60,8);ctx.fillStyle="#f4e8ef";ctx.fillRect(bx+13,by+23,42,3);}
+        // Walk-up midway: three raised, individually playable booths with lit marquees.
+        carnivalGames.forEach((game,i)=>{const bx=game.x-42,by=game.y-25,w=84,h=48,glow=["#e6b94b","#65d9e8","#39d353"][i];raisedBox(bx,by,w,h,17,"#34283b","#171421","#57465d",glow);ctx.fillStyle="#111723";ctx.fillRect(bx+8,by-12,w-16,16);ctx.fillStyle=glow;ctx.fillRect(bx+10,by-10,w-20,3);ctx.fillStyle="#f5edf2";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText(game.name,bx+w/2,by+1);if(game.type==="hoops"){for(let n=0;n<2;n++){const hx=bx+25+n*34;ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.strokeRect(hx-9,by+13,18,13);ctx.strokeStyle="#e6b94b";ctx.beginPath();ctx.arc(hx,by+28,7,0,Math.PI);ctx.stroke();ctx.fillStyle="#f07a39";ctx.beginPath();ctx.arc(hx,by+17,4,0,Math.PI*2);ctx.fill();}}else if(game.type==="ducks"){for(let n=0;n<4;n++){const dx=bx+17+n*17,dy=by+24+Math.sin(cityClock*2+n)*3;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.ellipse(dx,dy,6,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f4edf4";ctx.beginPath();ctx.arc(dx+5,dy-3,2.5,0,Math.PI*2);ctx.fill();}}else{ctx.fillStyle="#e6b94b";ctx.fillRect(bx+15,by+15,14,12);ctx.fillStyle="#d94b4b";ctx.fillRect(bx+33,by+15,14,12);ctx.fillStyle="#75c9e8";ctx.fillRect(bx+51,by+15,14,12);}});
         const sx=z.x+z.w*.23,sy=z.y+z.h*.68;ctx.strokeStyle="#8c9aaa";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx,sy+42);ctx.lineTo(sx,sy-66);ctx.stroke();ctx.fillStyle=accent;ctx.beginPath();ctx.arc(sx,sy-67,12,0,Math.PI*2);ctx.fill();for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.7;ctx.strokeStyle="#d6dce5";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx,sy-67);ctx.lineTo(sx+44*Math.cos(a),sy-67+25*Math.sin(a));ctx.stroke();ctx.fillStyle="#e6b94b";ctx.fillRect(sx+42*Math.cos(a)-4,sy-67+24*Math.sin(a)-3,8,6);}
       }else{
         // Striped big-top canopy rises to a central mast and finial above its dark skirt.
@@ -2557,7 +2565,7 @@
       const x=ix*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8,y=iy*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8;
       ctx.fillStyle="#050a12";ctx.beginPath();ctx.ellipse(x+4,y+5,15,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#263544";ctx.fillRect(x-2,y-43,4,47);ctx.fillStyle="#9aa9b8";ctx.fillRect(x-1,y-42,1,44);
       const plate=(px,py,w,label,fill)=>{ctx.fillStyle="#07111a";ctx.fillRect(px,py,w,12);ctx.fillStyle=fill;ctx.fillRect(px+1,py+1,w-2,10);ctx.strokeStyle="#aab9c8";ctx.lineWidth=.7;ctx.strokeRect(px+.5,py+.5,w-1,11);ctx.fillStyle="#f1f5f7";ctx.font="900 6.5px Inter";ctx.textAlign="center";ctx.fillText(label,px+w/2,py+8,w-5);};
-      plate(x-52,y-40,104,verticalStreetName(ix),"#174b46");plate(x-52,y-26,104,horizontalStreetName(iy),"#244968");
+      plate(x-52,y-40,104,verticalStreetName(ix),"#245aa8");plate(x-52,y-26,104,horizontalStreetName(iy),"#287447");
     }
   }
   function drawWorld() {
@@ -4004,6 +4012,8 @@
       openProgressionPanel("garage");return;
     }
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
+    const carnivalGame=carnivalGames.map(g=>({g,d:Math.hypot(player.x-g.x,player.y-g.y)})).filter(v=>v.d<54).sort((a,b)=>a.d-b.d)[0];
+    if(carnivalGame){const {g}=carnivalGame,now=Date.now();if(now<(carnivalGameCooldowns[g.id]||0)){showToast(g.type==="snacks"?"THE SNACK STAND IS RESTOCKING":"STEP RIGHT UP — THIS GAME IS RESETTING");return;}carnivalGameCooldowns[g.id]=now+(g.type==="snacks"?18000:12000);if(g.type==="snacks"){const healed=Math.min(12,combat.maxHealth-combat.health);combat.health+=healed;updateHealthUI();showToast(healed>0?"MIDWAY SNACKS — +"+healed+" HEALTH":"YOU ARE ALREADY FULL");}else{const won=Math.random()<.58;playerXP+=won?20:5;if(won){credits+=35;showToast((g.type==="hoops"?"BUCKET! THREE POINTER!":"DIRECT HIT! DUCK DOWN!")+" +35 CREDITS · +20 XP");}else showToast(g.type==="hoops"?"RIM OUT! KEEP SHOOTING · +5 XP":"MISS! THE DUCKS GOT AWAY · +5 XP");saveGame();renderContractHUD();}return;}
     const attraction=attractionZones.map(z=>({z,d:Math.hypot(player.x-z.entry.x,player.y-z.entry.y)})).filter(v=>v.d<76).sort((a,b)=>a.d-b.d)[0];
     if(attraction){
       const type=attraction.z.type,now=Date.now();
@@ -4461,8 +4471,10 @@
       const property=properties.map(p=>({p,d:distance(houseEntrance(p).x,houseEntrance(p).y)})).filter(v=>v.d<48).sort((a,b)=>a.d-b.d)[0];
       const garage=publicGarages.map(b=>({b,d:distance(garageEntrance(b).x,garageEntrance(b).y)})).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
       const attraction=attractionZones.map(z=>({z,d:distance(z.entry.x,z.entry.y)})).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
+      const midwayGame=carnivalGames.map(g=>({g,d:distance(g.x,g.y)})).filter(v=>v.d<54).sort((a,b)=>a.d-b.d)[0];
       const vehicle=vehicles.filter(v=>v.health>0&&distance(v.x,v.y)<76).sort((a,b)=>distance(a.x,a.y)-distance(b.x,b.y))[0];
-      if(property)action=property.p.owned?"ENTER":"BUY";
+      if(midwayGame)action=midwayGame.g.prompt;
+      else if(property)action=property.p.owned?"ENTER":"BUY";
       else if(garage)action="ENTER";
       else if(attraction)action=attraction.z.type==="carnival"?"RIDE":"SHOW";
       else if(distance(safehouse.x,safehouse.y)<76)action="SAFE";
