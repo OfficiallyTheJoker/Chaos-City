@@ -408,6 +408,14 @@ assert.match(main,/startCityIncident\("fire",x,y,\{building:target\}\)/,"Lightni
 assert.match(main,/slice\(0,2\)\.forEach\(p=>startCityIncident\("medical"/,"Earthquakes must trigger limited EMS calls");
 assert.match(main,/function drawNaturalDisasterScreenEffects\(\)/,"Severe weather must be visible on screen");
 assert.match(main,/function drawNaturalDisasterGround\(\)/,"Earthquake damage and lightning must be visible in the world");
+assert.match(main,/function dispatchPoliceToIncident\(x,y,reason=/,"Police must independently dispatch to civilian incidents");
+assert.match(main,/function startRoadRageEvent\(\)/,"Ambient traffic must occasionally trigger road rage");
+assert.match(main,/function updateRoadRageEvents\(dt\)/,"Road rage events must progress and clear");
+assert.match(main,/v\.roadRageUntil/,"Road rage must temporarily stop the involved traffic cars");
+assert.match(main,/dispatchPoliceToIncident\(event\.x,event\.y,"ROAD RAGE"\)/,"Police must respond to road rage without player crime reporting");
+assert.match(main,/startCityIncident\("medical",patient\.x,patient\.y,\{patient\}\)/,"Road rage injuries must enter the EMS system");
+assert.match(main,/cop\.incidentTarget/,"Incident responders must remain separate from player wanted-state pursuit");
+assert.match(main,/event\.actors\.forEach\(actor=>\{const index=pedestrians\.indexOf\(actor\)/,"Road rage participants must be cleaned up when the incident ends");
 
 
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
