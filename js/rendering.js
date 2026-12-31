@@ -12,7 +12,7 @@
     for (const item of items) item.draw();
   }
   function drawMiniMap(data) {
-    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards, activeNaturalDisaster, cityIncidents } = data;
+    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards, activeNaturalDisaster, cityIncidents, emergencyVehicles, policeVehicles } = data;
 
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
     // Keep the 4:3 world map at a true, undistorted scale.
@@ -58,6 +58,29 @@
     mctx.strokeStyle="#39d353";mctx.lineWidth=1;mctx.strokeRect(camera.x*sx,camera.y*sy,Math.min(width,WORLD.w)*sx,Math.min(height,WORLD.h)*sy);
     vehicles.forEach(v=>{mctx.fillStyle=v===activeVehicle?"#39d353":v.owned?"#b45aff":v.health<35?"#f04444":"#f2c66d";mctx.fillRect(v.x*sx-2,v.y*sy-2,5,5);});
     policeUnits.forEach(cop=>{mctx.fillStyle="#4da6ff";mctx.fillRect(cop.x*sx-2,cop.y*sy-2,4,4);});
+    // Responding units and their dispatch destinations are visible independently of the call marker.
+    const drawDispatchTarget=(target,color)=>{
+      if(!target)return;const x=target.x*sx,y=target.y*sy;
+      mctx.save();mctx.strokeStyle=color;mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(x,y,7,0,Math.PI*2);mctx.stroke();
+      mctx.beginPath();mctx.moveTo(x-4,y);mctx.lineTo(x+4,y);mctx.moveTo(x,y-4);mctx.lineTo(x,y+4);mctx.stroke();mctx.restore();
+    };
+    policeUnits.forEach(unit=>{
+      if(!unit.responding)return;
+      if(unit.incidentTarget)drawDispatchTarget(unit.incidentTarget,"#4da6ff");
+      mctx.fillStyle="#4da6ff";mctx.beginPath();mctx.arc(unit.x*sx,unit.y*sy,3.2,0,Math.PI*2);mctx.fill();
+    });
+    policeVehicles.forEach(unit=>{
+      if(!unit.responding)return;
+      if(unit.incidentTarget)drawDispatchTarget(unit.incidentTarget,"#4da6ff");
+      mctx.fillStyle="#4da6ff";mctx.fillRect(unit.x*sx-3,unit.y*sy-3,6,6);
+    });
+    emergencyVehicles.forEach(unit=>{
+      if(!unit.responding)return;
+      const color=unit.type==="fire"?"#ff873d":"#55e8ff";
+      const incident=cityIncidents.find(call=>call.id===unit.incidentId);
+      if(incident)drawDispatchTarget(incident,color);
+      mctx.fillStyle=color;mctx.beginPath();mctx.arc(unit.x*sx,unit.y*sy,3.5,0,Math.PI*2);mctx.fill();
+    });
     if(encounter){mctx.fillStyle="#55e8ff";mctx.fillRect(encounter.x*sx-2,encounter.y*sy-2,4,4);}
     if(!tournament.active){mctx.fillStyle="#e6b94b";mctx.fillRect(raceStart.x*sx-3,raceStart.y*sy-3,6,6);}
     mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,5,0,Math.PI*2);mctx.fill();
