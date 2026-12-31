@@ -224,7 +224,7 @@
       if(!e.missionGuard)changeGangReputation(e.gangId,-12,"PLAYER ATTACK");
     }else e.provokedUntil=cityClock+24;
     reportCrimeAt(e.x,e.y,"ASSAULT");
-    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={x:e.x,y:e.y,contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");}combat.defeated++;e.respawnAt=(e.missionGuard||e.missionCarrier)?0:performance.now()+90000;if(!e.missionGuard){const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}}showToast("HOSTILE NEUTRALIZED");}
+    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={x:e.x,y:e.y,contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");renderContractHUD();}combat.defeated++;e.respawnAt=(e.missionGuard||e.missionCarrier)?0:performance.now()+90000;if(!e.missionGuard){const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}}showToast("HOSTILE NEUTRALIZED");}
   }
   function attack(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
@@ -955,7 +955,10 @@
     if(!contractStatus)return;
     if(activeContract){
       missionTitle.textContent=activeContract.name;
-      missionDetail.textContent=activeContract.brief+" Reach the green marker and interact to complete.";
+      const retrieval=["ghost-data","dead-drop"].includes(activeContract.id);
+      const guardsLeft=missionGuards.some(guard=>guard.health>0);
+      const phaseText=retrieval?(missionCarrier&&missionCarrier.health>0?"Track the red carrier on your map. Take them down, then clear the objective guards.":contractCarrierDrop?"Carrier down. Reach the cyan package marker and interact to recover it.":"Locate the carrier and recover the marked package."):(guardsLeft?"Clear the marked objective's security team, then interact at the site.":"Reach the green objective marker and interact to complete.");
+      missionDetail.textContent=activeContract.brief+" "+phaseText;
       progressEl.style.width="50%";
       contractStatus.textContent=activeContract.action+" · REWARD $"+activeContract.reward+" / "+activeContract.xp+" XP · WALLET $"+credits+" · REP "+reputationRank();
     }else{
@@ -3727,7 +3730,7 @@ function drawFreewaySupportPlots(){
     // Stage 5 safehouse and garage waypoints.
     [[safehouse,homePropertyId?"OWNED HOME":"SAFEHOUSE","#39d353"]].forEach(([p,label,color])=>{ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17+Math.sin(performance.now()/250)*2,0,Math.PI*2);ctx.stroke();ctx.fillRect(-5,-5,10,10);ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText(label,0,-25);ctx.restore();});
     // Stage 4 contract marker: pulsing diamond and beacon beam at the active objective.
-    if(activeContract){
+    if(activeContract&&!["ghost-data","dead-drop"].includes(activeContract.id)){
       const p=activeContract,pulse=1+Math.sin(performance.now()/180)*.18;
       ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#39d353";ctx.fillStyle="#39d353";
       ctx.shadowColor="#39d353";ctx.shadowBlur=20;ctx.lineWidth=2;

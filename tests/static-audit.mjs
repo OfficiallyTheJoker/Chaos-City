@@ -579,7 +579,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20261231-fixer-objective-markers-1"));
-assert.ok(html.includes("main.js?v=20261231-fixer-security-carriers-2"));
+assert.ok(html.includes("main.js?v=20261231-fixer-security-carriers-3"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
@@ -635,3 +635,9 @@ assert.match(main,/gangId:null,maxHealth:role\.health/,"Contract security must b
 assert.match(main,/e\.missionGuard\|\|e\.missionCarrier\|\|gangStanding<=-35/,"Mission carriers and guards must engage regardless of favored gang status");
 assert.match(main,/e\.respawnAt=\(e\.missionGuard\|\|e\.missionCarrier\)\?0:performance\.now\(\)\+90000/,"Mission actors must stay defeated after being cleared");
 assert.match(main,/if\(!e\.missionGuard\)changeGangReputation\(e\.gangId,-12,"PLAYER ATTACK"\)/,"Security attacks must not corrupt gang reputation");
+
+assert.match(main,/Track the red carrier on your map/,"Retrieval HUD must explain the moving carrier phase");
+assert.match(main,/Reach the cyan package marker and interact to recover it/,"Retrieval HUD must explain package recovery");
+assert.match(main,/activeContract&&!\["ghost-data","dead-drop"\]\.includes\(activeContract\.id\)/,"Retrieval contracts must not show a duplicate green objective marker");
+assert.match(main,/renderContractHUD\(\);\}combat\.defeated\+\+/,"Carrier defeat must immediately refresh the mission instructions");
+console.log("PASS retrieval contract HUD, carrier and package phase markers");
