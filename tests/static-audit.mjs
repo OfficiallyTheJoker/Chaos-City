@@ -390,6 +390,17 @@ for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTE
 assert.match(main,/civicUsed\.add\(b\);b\.id=90000\+index;b\.type=facility\.type;b\.label=facility\.kind/,"Civic facilities must be assigned distinct generated building parcels");
 assert.match(main,/w:2100,h:1800,control:72/,"Territory boundaries must scale with the expanded world");
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
+assert.match(main,/JOKER WAY/,"The street grid must use CHAOS CITY themed north-south names");
+assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed east-west names");
+assert.match(main,/verticalStreetName\(ix\),"#245aa8"/,"North-south street signs must be blue");
+assert.match(main,/horizontalStreetName\(iy\),"#287447"/,"East-west street signs must be green");
+assert.match(main,/const carnivalGames=\[/,"The Midway must have distinct walk-up activity stations");
+assert.match(main,/name:"BASKETBALL"/,"The carnival must include a basketball hoop mini-game");
+assert.match(main,/name:"SHOOT THE DUCKS"/,"The carnival must include a shooting-gallery mini-game");
+assert.match(main,/name:"SNACK STAND"/,"The carnival must include snack stands");
+assert.match(main,/if\(carnivalGame\)/,"Carnival booths must be directly interactable");
+assert.match(main,/midwayGame\)action=midwayGame\.g\.prompt/,"Mobile interaction prompts must identify carnival activities");
+
 
 
 assert.match(main,/drawAmbientDepthSorted\(\);[\s\S]*?drawHighwayOverpassDepthPass\(\);\s*freewayTraffic\.forEach\(v=>drawTrafficCar\(v\)\)/,"street actors must render beneath the raised deck while freeway cars render above it");
