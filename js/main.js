@@ -1244,7 +1244,7 @@
           worldEventMessage="FIRE CONTAINED · FIRE & RESCUE CLEAR";
           incident.status="resolved";unit.returnAt=cityClock+4;
         }else if(incident.type==="medical"&&incident.progress>=6){
-          if(incident.patient){incident.patient.injured=false;incident.patient.walking=true;incident.patient.injuryUntil=0;incident.patient.rescuedAt=cityClock;if(incident.gangCasualty){incident.patient.health=Math.max(1,Math.round(incident.patient.maxHealth*.35));incident.patient.state="patrol";incident.patient.alert=0;incident.patient.gangTargetId=null;incident.patient.navPath=[];incident.patient.navIndex=0;incident.patient.respawnAt=0;}}
+          if(incident.patient){incident.patient.injured=false;incident.patient.walking=true;incident.patient.injuryUntil=0;incident.patient.rescuedAt=cityClock;if(incident.gangCasualty){incident.patient.health=Math.max(1,Math.round(incident.patient.maxHealth*.35));incident.patient.state="patrol";incident.patient.alert=0;incident.patient.gangTargetId=null;incident.patient.navPath=[];incident.patient.navIndex=0;incident.patient.respawnAt=0;}if(incident.patient.cleanupAfterRescue){const patientIndex=pedestrians.indexOf(incident.patient);if(patientIndex>=0)pedestrians.splice(patientIndex,1);}}
           worldEventMessage="CIVILIAN STABILIZED · AMBULANCE CLEAR";
           incident.status="resolved";unit.returnAt=cityClock+4;
         }
@@ -1399,7 +1399,7 @@
       }
       if(cityClock>=event.endsAt){
         event.cars.forEach(car=>{car.roadRageUntil=0;car.braking=false;car.currentSpeed=0;});
-        event.actors.forEach(actor=>{const index=pedestrians.indexOf(actor);if(index>=0)pedestrians.splice(index,1);});
+        event.actors.forEach(actor=>{const awaitingEMS=cityIncidents.some(incident=>incident.patient===actor&&incident.status!=="resolved");if(awaitingEMS){actor.cleanupAfterRescue=true;return;}const index=pedestrians.indexOf(actor);if(index>=0)pedestrians.splice(index,1);});
         roadRageEvents.splice(i,1);
         worldEventMessage="ROAD RAGE CLEARED · TRAFFIC FLOW RESTORED";
       }

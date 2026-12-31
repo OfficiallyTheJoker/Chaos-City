@@ -419,6 +419,8 @@ assert.match(main,/dispatchPoliceToIncident\(event\.x,event\.y,"ROAD RAGE"\)/,"P
 assert.match(main,/startCityIncident\("medical",patient\.x,patient\.y,\{patient\}\)/,"Road rage injuries must enter the EMS system");
 assert.match(main,/cop\.incidentTarget/,"Incident responders must remain separate from player wanted-state pursuit");
 assert.match(main,/event\.actors\.forEach\(actor=>\{const index=pedestrians\.indexOf\(actor\)/,"Road rage participants must be cleaned up when the incident ends");
+assert.match(main,/const awaitingEMS=cityIncidents\.some\(incident=>incident\.patient===actor&&incident\.status!==\"resolved\"\)/,"Road rage participants awaiting an ambulance must remain in the world");
+assert.match(main,/if\(incident\.patient\.cleanupAfterRescue\)[\s\S]*?pedestrians\.splice\(patientIndex,1\)/,"Road rage patients must be cleaned up after EMS completes treatment");
 
 
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
@@ -522,7 +524,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20261231-city-train-clock-fix-2"));
-assert.ok(html.includes("main.js?v=20261231-gang-ems-1"));
+assert.ok(html.includes("main.js?v=20261231-gang-ems-2"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
