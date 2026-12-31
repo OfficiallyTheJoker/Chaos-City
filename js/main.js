@@ -2018,97 +2018,14 @@
 
   // Raised 2.5D traffic signal assemblies. Their lamps share the traffic AI's exact cycle.
   function drawTrafficSignals(){
-    const roadHalf=WORLD.road/2,corner=roadHalf+19,now=performance.now()/1000;
-    for(let ix=0;ix<=WORLD.w;ix+=WORLD.block)for(let iy=0;iy<=WORLD.h;iy+=WORLD.block){
-      if(ix<camera.x-110||iy<camera.y-110||ix>camera.x+width+110||iy>camera.y+height/CAMERA_PITCH+110)continue;
-      const phase=((cityClock+(ix/WORLD.block)*2.3+(iy/WORLD.block)*3.1)%20+20)%20;
-      const vertical=trafficSignalGreen(true,ix,iy),horizontal=trafficSignalGreen(false,ix,iy);
-      const verticalAmber=phase>=8.8&&phase<10.2,horizontalAmber=phase>=19;
-      const heads=[
-        {x:ix-corner,y:iy-corner,green:vertical,amber:verticalAmber,angle:0},
-        {x:ix+corner,y:iy+corner,green:vertical,amber:verticalAmber,angle:Math.PI},
-        {x:ix+corner,y:iy-corner,green:horizontal,amber:horizontalAmber,angle:Math.PI/2},
-        {x:ix-corner,y:iy+corner,green:horizontal,amber:horizontalAmber,angle:-Math.PI/2}
-      ];
-      heads.forEach((h,i)=>{
-        ctx.save();ctx.translate(h.x,h.y);
-        ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(5,7,8,4,.12,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="#18212b";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-30);ctx.stroke();
-        ctx.strokeStyle="#83909e";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-1,2);ctx.lineTo(-1,-29);ctx.stroke();
-        ctx.translate(0,-34); // Keep every signal housing and lamp stack vertically upright.
-        ctx.fillStyle="#090e16";ctx.strokeStyle="#64717e";ctx.lineWidth=1;
-        ctx.beginPath();ctx.roundRect(-6,-11,12,23,3);ctx.fill();ctx.stroke();
-        const lamps=[{y:-6,color:"#f04444",on:!h.green&&!h.amber},{y:0,color:"#f0b94a",on:h.amber},{y:6,color:"#39d879",on:h.green}];
-        lamps.forEach(l=>{
-          ctx.fillStyle=l.on?l.color:"#26303a";ctx.beginPath();ctx.arc(0,l.y,2.15,0,Math.PI*2);ctx.fill();
-          if(l.on){ctx.shadowColor=l.color;ctx.shadowBlur=7+Math.sin(now*5+i)*1.5;ctx.fillStyle=l.color;ctx.beginPath();ctx.arc(0,l.y,1.8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
-        });
-        ctx.restore();
-      });
-    }
+    window.ChaosRendering.drawTrafficSignals({ctx,WORLD,camera,width,height,cityClock,trafficSignalGreen});
   }
 
-  // Overhead utility runs add a restrained elevated layer above the street grid.
-  // Cables follow the city blocks with shallow catenary sag; visual-only, no collision changes.
+
   function drawOverheadUtilityCables(){
-    const step=WORLD.block,half=WORLD.road/2,span=step-WORLD.road-38,supports=new Set();
-    const drawSupport=(x,y)=>{
-      const key=Math.round(x)+":"+Math.round(y);if(supports.has(key))return;supports.add(key);
-      if(x<camera.x-110||x>camera.x+width+110||y<camera.y-150||y>camera.y+height/CAMERA_PITCH+100)return;
-      const top=y-78;
-      ctx.save();
-      ctx.fillStyle="#02030888";ctx.beginPath();ctx.ellipse(x+3,y+3,8,4,0,0,Math.PI*2);ctx.fill();
-      // Tapered timber/steel mast, with a lit edge so it reads against dark facades.
-      ctx.strokeStyle="#080d14";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y+1);ctx.lineTo(x+1.5,top);ctx.stroke();
-      ctx.strokeStyle="#667586";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-1.5,y-2);ctx.lineTo(x,top+2);ctx.stroke();
-      // Crossarm, ceramic insulators and a small transformer canister.
-      ctx.strokeStyle="#263444";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-12,top+5);ctx.lineTo(x+13,top+5);ctx.stroke();
-      ctx.strokeStyle="#9aa8b6";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-11,top+3);ctx.lineTo(x+12,top+3);ctx.stroke();
-      for(const ox of [-9,0,9]){
-        ctx.fillStyle="#182a37";ctx.fillRect(x+ox-2,top-1,4,7);
-        ctx.fillStyle="#9ab4c3";ctx.fillRect(x+ox-1,top,2,4);
-      }
-      ctx.fillStyle="#263746";ctx.fillRect(x+4,top+13,8,15);
-      ctx.fillStyle="#b2c0ca";ctx.fillRect(x+5,top+14,2,12);
-      ctx.strokeStyle="#111b27";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+1,top+8);ctx.lineTo(x+9,top+14);ctx.stroke();
-      ctx.restore();
-    };
-    const drawRun=(x1,y1,x2,y2,seed)=>{
-      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
-      if(len<20)return;
-      const sag=Math.min(13,len*.025),lift=72+(seed%3)*5;
-      drawSupport(x1,y1);drawSupport(x2,y2);
-      ctx.save();
-      ctx.strokeStyle="#050a11";ctx.lineWidth=3.2;ctx.globalAlpha=.78;
-      ctx.beginPath();ctx.moveTo(x1,y1-lift);ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-lift+sag,x2,y2-lift);ctx.stroke();
-      ctx.strokeStyle="#657383";ctx.lineWidth=1.15;ctx.globalAlpha=.72;
-      ctx.beginPath();ctx.moveTo(x1,y1-lift-1);ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-lift+sag-1,x2,y2-lift-1);ctx.stroke();
-      for(const u of [.08,.92]){
-        const px=x1+dx*u,py=y1+dy*u-lift+sag*4*u*(1-u);
-        ctx.fillStyle="#b0bdc9";ctx.fillRect(px-2,py-2,4,3);
-      }
-      ctx.restore();
-    };
-    for(let gx=0;gx<=WORLD.w;gx+=step*2){
-      if(gx<camera.x-100||gx>camera.x+width+100)continue;
-      for(let gy=0;gy<WORLD.h;gy+=step){
-        if(gy<camera.y-120||gy>camera.y+height/CAMERA_PITCH+120)continue;
-        const y=gy+half+19;
-        drawRun(gx+half+19,y,gx+step-half-19,y,(gx+gy)/step);
-      }
-    }
-    for(let gy=0;gy<=WORLD.h;gy+=step*2){
-      if(gy<camera.y-120||gy>camera.y+height/CAMERA_PITCH+120)continue;
-      for(let gx=0;gx<WORLD.w;gx+=step){
-        if(gx<camera.x-100||gx>camera.x+width+100)continue;
-        const x=gx+half+19;
-        drawRun(x,gy+half+19,x,gy+step-half-19,(gx+gy)/step+1);
-      }
-    }
+    window.ChaosRendering.drawOverheadUtilityCables({ctx,WORLD,camera,width,height});
   }
 
-  // Elevated freeway occupies its own raised plane above the y=900 street-level underpass.
-  // Hand-inked non-photorealistic contours, using original city geometry and palette.
   function drawNprArchitectureAccents(){
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height/CAMERA_PITCH+100)return;
