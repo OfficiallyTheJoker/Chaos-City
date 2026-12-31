@@ -1643,6 +1643,17 @@
     updateFlagGunShots(dt);
     flagGunCooldown=Math.max(0,flagGunCooldown-dt);
     updateFlagGunButton();
+    if(activeParkRide){
+      player.moving=false;
+      if(Date.now()>=parkRideEndsAt){
+        const ride=activeParkRide;activeParkRide=null;
+        playerXP+=ride.reward||25;credits+=Math.round((ride.reward||25)*.6);
+        if(ride.type==="family")combat.health=Math.min(combat.maxHealth,combat.health+8);
+        updateHealthUI();saveGame();renderContractHUD();
+        showToast(ride.name+" COMPLETE · +"+ride.reward+" XP · +"+Math.round((ride.reward||25)*.6)+" CREDITS");
+      }
+      updateCameraFollow(dt);return;
+    }
     if(activeVehicle){updateVehicle(dt);return;}
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
@@ -4138,6 +4149,13 @@
       openProgressionPanel("garage");return;
     }
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
+    const nearbyParkRide=parkRides.map(r=>({r,d:Math.hypot(player.x-r.x,player.y-r.y)})).filter(v=>v.d<68).sort((a,b)=>a.d-b.d)[0];
+    if(nearbyParkRide){
+      const {r}=nearbyParkRide,now=Date.now();
+      if(now<(parkRideCooldowns[r.id]||0)){showToast(r.name+" IS RESETTING — PLEASE WAIT");return;}
+      parkRideCooldowns[r.id]=now+18000;activeParkRide=r;parkRideEndsAt=now+7000;player.moving=false;
+      showToast("BOARDING "+r.name+" — ENJOY THE RIDE!");return;
+    }
     const carnivalGame=carnivalGames.map(g=>({g,d:Math.hypot(player.x-g.x,player.y-g.y)})).filter(v=>v.d<54).sort((a,b)=>a.d-b.d)[0];
     if(carnivalGame){const {g}=carnivalGame,now=Date.now();if(now<(carnivalGameCooldowns[g.id]||0)){showToast(g.type==="snacks"?"THE SNACK STAND IS RESTOCKING":"STEP RIGHT UP — THIS GAME IS RESETTING");return;}carnivalGameCooldowns[g.id]=now+(g.type==="snacks"?18000:12000);if(g.type==="snacks"){const healed=Math.min(12,combat.maxHealth-combat.health);combat.health+=healed;updateHealthUI();showToast(healed>0?"MIDWAY SNACKS — +"+healed+" HEALTH":"YOU ARE ALREADY FULL");}else{const won=Math.random()<.58;playerXP+=won?20:5;if(won){credits+=35;showToast((g.type==="hoops"?"BUCKET! THREE POINTER!":"DIRECT HIT! DUCK DOWN!")+" +35 CREDITS · +20 XP");}else showToast(g.type==="hoops"?"RIM OUT! KEEP SHOOTING · +5 XP":"MISS! THE DUCKS GOT AWAY · +5 XP");saveGame();renderContractHUD();}return;}
     const attraction=attractionZones.map(z=>({z,d:Math.hypot(player.x-z.entry.x,player.y-z.entry.y)})).filter(v=>v.d<76).sort((a,b)=>a.d-b.d)[0];
