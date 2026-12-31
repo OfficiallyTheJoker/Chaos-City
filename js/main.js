@@ -294,7 +294,7 @@
     updateHealthUI();
   }
   function moveEnemy(e,dx,dy){
-    const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b));
+    const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b))||inCarnivalRide(x,y,e.r);
     const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/6));
     const sx=dx/steps,sy=dy/steps;let moved=false;
     for(let i=0;i<steps;i++){
@@ -468,6 +468,16 @@
     {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2195,y:2180,type:"snacks"}
   ];
   const carnivalGameCooldowns={};
+  // Solid footprints for ride machinery and booth structures. Walkways between these
+  // parcels remain open so actors can navigate the midway instead of walking over art.
+  const carnivalRideFootprints=[
+    {id:"ferris-wheel",x:1900,y:1920,w:120,h:120},
+    {id:"roller-coaster",x:2070,y:1900,w:205,h:205},
+    {id:"carousel",x:1910,y:2100,w:88,h:88},
+    ...carnivalGames.map(g=>({id:"booth-"+g.id,x:g.x-43,y:g.y-25,w:86,h:50}))
+  ];
+  const inCarnivalRide=(x,y,r=0)=>carnivalRideFootprints.some(b=>circleRect(x,y,r,b));
+  const inCarnivalGrounds=(x,y,r=0)=>attractionZones.some(z=>z.type==="carnival"&&x+r>z.x&&x-r<z.x+z.w&&y+r>z.y&&y-r<z.y+z.h);
   const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","CARNIVAL WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","THE BIG TOP RD","OUTLAW AVE"];
   const horizontalStreetNames=["LAUGH TRACK AVE","FIRECRACKER BLVD","PANDEMONIUM ST","RIOT ROW","BEDLAM AVE","CONFETTI WAY","SPOTLIGHT ST","NOISEMAKER AVE","JESTER ROW","MIDWAY BLVD","HOUSE OF CARDS ST","MAYHEM MILE","FINAL ACT AVE"];
   const verticalStreetName=i=>verticalStreetNames[clamp(i,0,verticalStreetNames.length-1)];
@@ -531,7 +541,7 @@
   // are snapped to open streets/sidewalks after the city geometry is generated.
   function openGround(x,y,r=15) {
     return x>=r && y>=r && x<=WORLD.w-r && y<=WORLD.h-r &&
-      !buildings.some(b=>circleRect(x,y,r,b));
+      !buildings.some(b=>circleRect(x,y,r,b)) && !inCarnivalRide(x,y,r);
   }
   function nearestOpenGround(x,y,r=15) {
     if(openGround(x,y,r)) return {x,y};
@@ -952,7 +962,7 @@
   }
   function blocked(x, y) {
     if (x < player.r || y < player.r || x > WORLD.w - player.r || y > WORLD.h - player.r) return true;
-    return buildings.some(b => circleRect(x, y, player.r, b));
+    return buildings.some(b => circleRect(x, y, player.r, b)) || inCarnivalRide(x,y,player.r);
   }
   // If a saved position overlaps a newly sealed building, relocate to the nearest street.
   if (blocked(player.x,player.y)) {
@@ -1041,7 +1051,7 @@
   // and 92-unit roads; cruisers stay inside the central 44-unit road corridors.
   function policeCruiserBlocked(car,x,y){
     if(x<24||y<24||x>WORLD.w-24||y>WORLD.h-24)return true;
-    if(buildings.some(b=>circleRect(x,y,24,b)))return true;
+    if(buildings.some(b=>circleRect(x,y,24,b))||inCarnivalGrounds(x,y,24))return true;
     if(vehicles.some(v=>v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
     if(cityTraffic.some(v=>Math.hypot(v.x-x,v.y-y)<48))return true;
     if(policeVehicles.some(v=>v!==car&&v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
@@ -2520,42 +2530,94 @@
     });
   }
   function drawAttractionGrounds(){
-    const raisedBox=(x,y,w,h,rise,front,side,top,accent)=>{
-      ctx.fillStyle="#02040ac9";ctx.beginPath();ctx.ellipse(x+w*.54+rise*.22,y+h*.58+rise*.34,w*.62+rise*.3,h*.55+rise*.22,.08,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+rise*.62,y+rise*.42);ctx.lineTo(x+w+rise*.62,y+h+rise*.42);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
-      ctx.fillStyle=front;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w+rise*.62,y+h+rise*.42);ctx.lineTo(x+rise*.62,y+h+rise*.42);ctx.closePath();ctx.fill();
-      ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w+rise*.62,y+rise*.42);ctx.lineTo(x+rise*.62,y+rise*.42);ctx.closePath();ctx.fill();
-      ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=accent+"66";ctx.fillRect(x+8,y+h-5,w-16,3);
+    const raisedBox=(x,y,w,h,depth,front,side,top,accent)=>{
+      const dx=depth*.58,dy=depth*.38;
+      ctx.fillStyle="#02040ac9";ctx.beginPath();ctx.ellipse(x+w*.55+dx,y+h*.62+dy,w*.62+dx,h*.48+dy,.06,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+dx,y+dy);ctx.lineTo(x+w+dx,y+h+dy);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
+      ctx.fillStyle=front;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w+dx,y+h+dy);ctx.lineTo(x+dx,y+h+dy);ctx.closePath();ctx.fill();
+      ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w+dx,y+dy);ctx.lineTo(x+dx,y+dy);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=accent;ctx.lineWidth=1.8;ctx.stroke();
+    };
+    const verticalRide=(x,baseY,draw)=>{
+      ctx.save();ctx.translate(x,baseY);ctx.scale(1,1/CAMERA_PITCH);draw();ctx.restore();
     };
     attractionZones.forEach(z=>{
       if(z.x+z.w<camera.x-100||z.y+z.h<camera.y-100||z.x>camera.x+width+100||z.y>camera.y+height/CAMERA_PITCH+100)return;
-      const carnival=z.type==="carnival",accent=carnival?"#ff5caa":"#e6b94b",cx=z.x+z.w*.5,cy=z.y+z.h*.39;
-      ctx.fillStyle="#02040a99";ctx.beginPath();ctx.ellipse(z.x+z.w*.53,z.y+z.h*.58,z.w*.58,z.h*.48,.05,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=carnival?"#34213a":"#202a37";ctx.fillRect(z.x,z.y,z.w,z.h);ctx.fillStyle=carnival?"#50304d":"#344253";ctx.fillRect(z.x+12,z.y+12,z.w-24,z.h-24);
-      // Perimeter fence is a raised wall with visible curb face, coping and gate piers.
-      ctx.fillStyle="#111723";ctx.fillRect(z.x+8,z.y+8,z.w-16,12);ctx.fillRect(z.x+8,z.y+8,12,z.h-16);ctx.fillStyle="#596575";ctx.fillRect(z.x+8,z.y+8,z.w-16,3);ctx.fillRect(z.x+8,z.y+8,3,z.h-16);ctx.fillStyle="#171e2b";ctx.fillRect(z.x+8,z.y+z.h-18,z.w-16,10);ctx.fillRect(z.x+z.w-18,z.y+8,10,z.h-16);
-      ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.strokeRect(z.x+9,z.y+9,z.w-18,z.h-18);ctx.strokeStyle="#e8edf044";ctx.lineWidth=2;ctx.setLineDash([12,9]);ctx.strokeRect(z.x+24,z.y+24,z.w-48,z.h-48);ctx.setLineDash([]);
-      const gx=z.x+z.w*.4,gw=z.w*.2,gy=z.y-5;raisedBox(gx-9,gy,14,27,13,"#202b3b","#101824","#435269",accent);raisedBox(gx+gw-5,gy,14,27,13,"#202b3b","#101824","#435269",accent);
-      ctx.fillStyle="#0b111b";ctx.fillRect(gx-7,gy-9,gw+14,14);ctx.fillStyle=accent;ctx.fillRect(gx-5,gy-7,gw+10,2);ctx.fillStyle="#f4edf4";ctx.font="900 9px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=9;ctx.fillText(carnival?"THE MIDWAY":"GRAND CIRCUS",gx+gw/2,gy+2);ctx.shadowBlur=0;
+      const carnival=z.type==="carnival",accent=carnival?"#ff5caa":"#e6b94b";
+      const cx=z.x+z.w*.5,cy=z.y+z.h*.39;
+      // Continuous park parcel replaces the former through-road surface with paved midway.
+      ctx.fillStyle=carnival?"#26343a":"#202a37";ctx.fillRect(z.x,z.y,z.w,z.h);
+      ctx.fillStyle=carnival?"#39464a":"#344253";ctx.fillRect(z.x+12,z.y+12,z.w-24,z.h-24);
+      ctx.fillStyle="#48524d";ctx.fillRect(z.x+26,z.y+26,z.w-52,z.h-52);
+      // Main promenade and cross paths remain clear between ride footprints.
+      ctx.fillStyle="#77756a";ctx.fillRect(z.x+z.w*.43,z.y+25,z.w*.14,z.h-50);
+      ctx.fillRect(z.x+28,z.y+z.h*.69,z.w-56,34);
+      ctx.strokeStyle="#b7b39b";ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.strokeRect(z.x+22,z.y+22,z.w-44,z.h-44);ctx.setLineDash([]);
+      // Raised perimeter fencing has a deliberate pedestrian gate.
+      ctx.fillStyle="#111923";ctx.fillRect(z.x+8,z.y+8,z.w-16,9);ctx.fillRect(z.x+8,z.y+8,9,z.h-16);ctx.fillRect(z.x+z.w-17,z.y+8,9,z.h-16);ctx.fillRect(z.x+8,z.y+z.h-17,z.w-16,9);
+      ctx.fillStyle="#aeb8bd";ctx.fillRect(z.x+8,z.y+8,z.w-16,2);ctx.fillRect(z.x+8,z.y+8,2,z.h-16);
+      const gateX=z.x+z.w*.4,gateW=z.w*.2;
+      ctx.fillStyle="#121b28";ctx.fillRect(gateX-4,z.y-5,gateW+8,20);ctx.fillStyle=accent;ctx.fillRect(gateX,z.y-3,gateW,3);
+      ctx.fillStyle="#f5edf4";ctx.font="900 10px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=10;ctx.fillText(carnival?"THE MIDWAY":"GRAND CIRCUS",gateX+gateW/2,z.y+8);ctx.shadowBlur=0;
       if(carnival){
-        // Ferris wheel: A-frame legs, elevated rim, hub, radial spokes and hanging gondolas.
-        ctx.strokeStyle="#151d2a";ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(cx-72,cy+150);ctx.lineTo(cx,cy+8);ctx.lineTo(cx+72,cy+150);ctx.stroke();ctx.strokeStyle="#9aa9b9";ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,112,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
-        for(let n=0;n<12;n++){const a=n*Math.PI/6+cityClock*.22,px=cx+112*Math.cos(a),py=cy+112*Math.sin(a);ctx.strokeStyle="#d7e1ed";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#8b70d6"][n%4];ctx.fillRect(px-7,py-5,14,11);ctx.fillStyle="#111923";ctx.fillRect(px-5,py+5,10,5);}
-        ctx.fillStyle="#dce5ed";ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.fill();ctx.fillStyle=accent;ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="#101923";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(z.x+48,z.y+z.h*.68);ctx.bezierCurveTo(z.x+95,z.y+z.h*.35,z.x+160,z.y+z.h*.8,z.x+210,z.y+z.h*.54);ctx.bezierCurveTo(z.x+270,z.y+z.h*.28,z.x+330,z.y+z.h*.8,z.x+z.w-35,z.y+z.h*.57);ctx.stroke();ctx.strokeStyle="#e6b94b";ctx.lineWidth=4;ctx.stroke();
-        [z.x+78,z.x+155,z.x+230,z.x+330].forEach((px,n)=>{const py=z.y+z.h*(n%2?.55:.68);ctx.fillStyle="#111923";ctx.fillRect(px-4,py,8,75);ctx.fillStyle="#71808e";ctx.fillRect(px-2,py,2,75);});
-        for(let i=0;i<4;i++){const bx=z.x+30+i*96,by=z.y+z.h-78;raisedBox(bx,by,68,48,15,i%2?"#472b50":"#30263f","#171421","#5b4564",i%2?"#e6b94b":accent);ctx.fillStyle=i%2?"#e6b94b":accent;ctx.fillRect(bx+4,by+7,60,8);ctx.fillStyle="#f4e8ef";ctx.fillRect(bx+13,by+23,42,3);}
-        // Walk-up midway: three raised, individually playable booths with lit marquees.
-        carnivalGames.forEach((game,i)=>{const bx=game.x-42,by=game.y-25,w=84,h=48,glow=["#e6b94b","#65d9e8","#39d353"][i];raisedBox(bx,by,w,h,17,"#34283b","#171421","#57465d",glow);ctx.fillStyle="#111723";ctx.fillRect(bx+8,by-12,w-16,16);ctx.fillStyle=glow;ctx.fillRect(bx+10,by-10,w-20,3);ctx.fillStyle="#f5edf2";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText(game.name,bx+w/2,by+1);if(game.type==="hoops"){for(let n=0;n<2;n++){const hx=bx+25+n*34;ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.strokeRect(hx-9,by+13,18,13);ctx.strokeStyle="#e6b94b";ctx.beginPath();ctx.arc(hx,by+28,7,0,Math.PI);ctx.stroke();ctx.fillStyle="#f07a39";ctx.beginPath();ctx.arc(hx,by+17,4,0,Math.PI*2);ctx.fill();}}else if(game.type==="ducks"){for(let n=0;n<4;n++){const dx=bx+17+n*17,dy=by+24+Math.sin(cityClock*2+n)*3;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.ellipse(dx,dy,6,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f4edf4";ctx.beginPath();ctx.arc(dx+5,dy-3,2.5,0,Math.PI*2);ctx.fill();}}else{ctx.fillStyle="#e6b94b";ctx.fillRect(bx+15,by+15,14,12);ctx.fillStyle="#d94b4b";ctx.fillRect(bx+33,by+15,14,12);ctx.fillStyle="#75c9e8";ctx.fillRect(bx+51,by+15,14,12);}});
-        const sx=z.x+z.w*.23,sy=z.y+z.h*.68;ctx.strokeStyle="#8c9aaa";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx,sy+42);ctx.lineTo(sx,sy-66);ctx.stroke();ctx.fillStyle=accent;ctx.beginPath();ctx.arc(sx,sy-67,12,0,Math.PI*2);ctx.fill();for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.7;ctx.strokeStyle="#d6dce5";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx,sy-67);ctx.lineTo(sx+44*Math.cos(a),sy-67+25*Math.sin(a));ctx.stroke();ctx.fillStyle="#e6b94b";ctx.fillRect(sx+42*Math.cos(a)-4,sy-67+24*Math.sin(a)-3,8,6);}
+        // Ferris wheel is a vertical structure, not a flat circle on the pavement.
+        const wheelX=1960,wheelBase=2045,wheelY=wheelBase-5,wheelR=61;
+        verticalRide(wheelX,wheelBase,()=>{
+          ctx.fillStyle="#02040a99";ctx.beginPath();ctx.ellipse(0,0,53,12,0,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#172431";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-38,0);ctx.lineTo(0,-112);ctx.lineTo(38,0);ctx.stroke();
+          ctx.strokeStyle="#8b9baa";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-wheelR,wheelR,0,Math.PI*2);ctx.stroke();
+          ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-wheelR,wheelR-4,0,Math.PI*2);ctx.stroke();
+          for(let n=0;n<12;n++){const a=n*Math.PI/6+cityClock*.12,px=wheelR*Math.cos(a),py=-wheelR+wheelR*Math.sin(a);ctx.strokeStyle="#d5dfe8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-wheelR);ctx.lineTo(px,py);ctx.stroke();ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#65d9e8"][n%4];ctx.fillRect(px-5,py-4,10,8);ctx.fillStyle="#111923";ctx.fillRect(px-4,py+4,8,3);}
+          ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(0,-wheelR,8,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#111923";ctx.fillRect(-52,-2,104,5);ctx.fillStyle="#8999a8";ctx.fillRect(-44,-7,88,5);
+        });
+        raisedBox(1910,2037,100,25,13,"#1b2937","#101a25","#405468","#65d9e8");
+        // Steel coaster: separate support bents, elevated track, cross-bracing and station.
+        const track=[{x:2080,y:2040,h:82},{x:2105,y:1975,h:112},{x:2140,y:1948,h:145},{x:2174,y:1980,h:116},{x:2200,y:2040,h:76},{x:2240,y:2015,h:100},{x:2260,y:1965,h:132}];
+        track.forEach((p,i)=>{
+          const groundY=p.y+10;
+          verticalRide(p.x,groundY,()=>{
+            ctx.strokeStyle="#182532";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-7,-p.h);ctx.lineTo(8,-p.h);ctx.lineTo(11,0);ctx.stroke();
+            ctx.strokeStyle="#71899a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-7,-p.h+8);ctx.lineTo(8,-p.h+8);ctx.stroke();
+            ctx.strokeStyle="#536c7d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,-p.h*.45);ctx.lineTo(9,-p.h*.7);ctx.moveTo(9,-p.h*.45);ctx.lineTo(-9,-p.h*.7);ctx.stroke();
+          });
+        });
+        verticalRide(2170,2050,()=>{
+          ctx.strokeStyle="#c53e54";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-96,-62);ctx.bezierCurveTo(-66,-150,-18,-150,8,-76);ctx.bezierCurveTo(34,5,82,-14,94,-94);ctx.stroke();
+          ctx.strokeStyle="#f0b74e";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-96,-62);ctx.bezierCurveTo(-66,-150,-18,-150,8,-76);ctx.bezierCurveTo(34,5,82,-14,94,-94);ctx.stroke();ctx.lineCap="butt";
+        });
+        raisedBox(2115,2050,92,35,18,"#243b4b","#111d28","#526b7d","#e6b94b");
+        ctx.fillStyle="#f5edf4";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText("COASTER STATION",2161,2072);
+        // Carousel platform, canopy, central spindle and individually mounted horses.
+        raisedBox(1910,2100,88,88,18,"#273b42","#15242a","#526b64","#e6b94b");
+        verticalRide(1954,2160,()=>{
+          ctx.fillStyle="#b94255";ctx.beginPath();ctx.ellipse(0,-26,39,12,0,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#e7d7bd";ctx.beginPath();ctx.moveTo(0,-82);ctx.lineTo(42,-28);ctx.lineTo(-42,-28);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#b94255";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-82);ctx.lineTo(0,-27);ctx.stroke();
+          for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.18;ctx.fillStyle=n%2?"#e6b94b":"#65d9e8";ctx.fillRect(25*Math.cos(a)-3,-35+10*Math.sin(a),6,10);}
+          ctx.fillStyle="#f7e9d4";ctx.beginPath();ctx.arc(0,-84,5,0,Math.PI*2);ctx.fill();
+        });
+        // Game and food booths are real raised kiosk structures with readable fronts.
+        carnivalGames.forEach((game,i)=>{
+          const bx=game.x-43,by=game.y-25,glow=["#e6b94b","#65d9e8","#39d353"][i];
+          raisedBox(bx,by,86,50,17,"#34283b","#171421","#57465d",glow);
+          ctx.fillStyle="#101722";ctx.fillRect(bx+7,by-13,72,15);ctx.fillStyle=glow;ctx.fillRect(bx+9,by-11,68,3);
+          ctx.fillStyle="#f5edf2";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText(game.name,bx+43,by-1);
+          if(game.type==="hoops"){for(let n=0;n<2;n++){const hx=bx+25+n*36;ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.strokeRect(hx-9,by+14,18,13);ctx.strokeStyle="#e6b94b";ctx.beginPath();ctx.arc(hx,by+28,7,0,Math.PI);ctx.stroke();ctx.fillStyle="#f07a39";ctx.beginPath();ctx.arc(hx,by+17,4,0,Math.PI*2);ctx.fill();}}
+          else if(game.type==="ducks"){for(let n=0;n<4;n++){const dx=bx+17+n*17,dy=by+26+Math.sin(cityClock*2+n)*2;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.ellipse(dx,dy,6,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f4edf4";ctx.beginPath();ctx.arc(dx+5,dy-3,2.5,0,Math.PI*2);ctx.fill();}}
+          else{ctx.fillStyle="#e6b94b";ctx.fillRect(bx+14,by+17,15,12);ctx.fillStyle="#d94b4b";ctx.fillRect(bx+35,by+17,15,12);ctx.fillStyle="#75c9e8";ctx.fillRect(bx+56,by+17,15,12);}
+        });
+        // Landscaping, lamps and queue rails frame rides without closing the pedestrian spine.
+        [[2040,2130],[2260,2130],[1888,2165],[2280,2190]].forEach(([tx,ty],i)=>{ctx.fillStyle="#17251f";ctx.beginPath();ctx.ellipse(tx,ty+5,13,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=i%2?"#397653":"#4b8757";ctx.beginPath();ctx.arc(tx,ty-8,10,0,Math.PI*2);ctx.fill();});
       }else{
-        // Striped big-top canopy rises to a central mast and finial above its dark skirt.
-        ctx.fillStyle="#02040ac9";ctx.beginPath();ctx.ellipse(cx+8,cy+48,184,112,.03,0,Math.PI*2);ctx.fill();ctx.fillStyle="#0b111a";ctx.beginPath();ctx.ellipse(cx,cy+22,180,108,0,0,Math.PI*2);ctx.fill();
-        for(let n=0;n<12;n++){const a=n*Math.PI/6;ctx.fillStyle=n%2?"#b52d48":"#e7d9c4";ctx.beginPath();ctx.moveTo(cx,cy-152);ctx.quadraticCurveTo(cx+60*Math.cos(a),cy-70+60*Math.sin(a),cx+180*Math.cos(a),cy+22+108*Math.sin(a));ctx.quadraticCurveTo(cx+80*Math.cos(a+Math.PI/12),cy+55+90*Math.sin(a+Math.PI/12),cx,cy-152);ctx.closePath();ctx.fill();}
-        ctx.strokeStyle="#e7d9c4";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(cx,cy+22,180,108,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#8e9aa8";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx,cy-150);ctx.lineTo(cx,cy+28);ctx.stroke();ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(cx,cy-177);ctx.lineTo(cx+42,cy-162);ctx.lineTo(cx,cy-147);ctx.closePath();ctx.fill();
-        raisedBox(z.x+65,z.y+z.h*.68,105,54,18,"#1a2431","#0b121b","#3a4a5c","#e6b94b");raisedBox(z.x+z.w-170,z.y+z.h*.68,105,54,18,"#151d29","#0a1018","#344253","#f04444");ctx.fillStyle="#f4edf4";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("TICKETS",z.x+117,z.y+z.h*.68+30);ctx.strokeStyle="#c7d0d9";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx-118,cy+98);ctx.lineTo(cx-118,cy+145);ctx.moveTo(cx+118,cy+98);ctx.lineTo(cx+118,cy+145);ctx.stroke();ctx.fillStyle="#f04444";ctx.fillRect(cx-128,cy+91,256,13);ctx.fillStyle="#f2e5d0";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("ONE RING · ONE NIGHT · NO ESCAPE",cx,cy+101);
+        const tentX=cx,tentY=cy+25;
+        ctx.fillStyle="#02040ac9";ctx.beginPath();ctx.ellipse(tentX,tentY+20,174,92,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#111923";ctx.beginPath();ctx.ellipse(tentX,tentY,170,88,0,0,Math.PI*2);ctx.fill();
+        for(let n=0;n<12;n++){const a=n*Math.PI/6;ctx.fillStyle=n%2?"#b52d48":"#e7d9c4";ctx.beginPath();ctx.moveTo(tentX,tentY-128);ctx.quadraticCurveTo(tentX+55*Math.cos(a),tentY-55+55*Math.sin(a),tentX+170*Math.cos(a),tentY+88*Math.sin(a));ctx.quadraticCurveTo(tentX+70*Math.cos(a+Math.PI/12),tentY+50+70*Math.sin(a+Math.PI/12),tentX,tentY-128);ctx.closePath();ctx.fill();}
+        verticalRide(tentX,tentY,()=>{ctx.strokeStyle="#e7d9c4";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,-130);ctx.lineTo(0,0);ctx.stroke();ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(0,-150);ctx.lineTo(34,-138);ctx.lineTo(0,-126);ctx.closePath();ctx.fill();});
+        raisedBox(z.x+65,z.y+z.h*.68,105,54,18,"#1a2431","#0b121b","#3a4a5c","#e6b94b");raisedBox(z.x+z.w-170,z.y+z.h*.68,105,54,18,"#151d29","#0a1018","#344253","#f04444");
       }
-      ctx.fillStyle="#f4edf4";ctx.font="900 16px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=14;ctx.fillText(z.name,z.x+z.w/2,z.y+z.h-24);ctx.shadowBlur=0;
+      ctx.fillStyle="#f4edf4";ctx.font="900 15px Inter";ctx.textAlign="center";ctx.shadowColor=accent;ctx.shadowBlur=12;ctx.fillText(z.name,z.x+z.w/2,z.y+z.h-22);ctx.shadowBlur=0;
     });
   }
   function drawStreetNameSigns(){
@@ -2863,7 +2925,6 @@
       }
     });
     drawAttractionGrounds();
-    drawStreetNameSigns();
     drawStreetNameSigns();
     drawFreewaySupportPlots();
     buildings.forEach(b=>{
@@ -4145,6 +4206,7 @@
     const attraction=attractionZones.some(z=>x+25>z.x&&x-25<z.x+z.w&&y+25>z.y&&y-25<z.y+z.h);
     return x<24||y<24||x>WORLD.w-24||y>WORLD.h-24||
       buildings.some(b=>circleRect(x,y,25,b))||
+      inCarnivalGrounds(x,y,25)||
       attraction||
       (elevatedRamp&&!v?.onRamp&&!v?.onFreeway)||
       (raisedDeck&&!v?.onFreeway&&!ramp&&!v?.onRamp)||
