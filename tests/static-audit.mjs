@@ -331,7 +331,7 @@ assert.match(main,/drawStreetNameSigns\(\);/,"Street-name signs must be part of 
 assert.match(main,/const raisedBox=/,"Attraction booths and portals need raised 2.5D geometry");
 
 
-assert.match(main,/Striped big-top canopy rises to a central mast and finial/,"Circus tent must have a volumetric silhouette");
+assert.match(main,/for\(let n=0;n<12;n\+\+\).*quadraticCurveTo/,"Circus tent must have a segmented striped canopy");
 assert.match(main,/Deep under-deck shadows and concrete support bents/,"Freeway ramps must have elevated support structure");
 assert.match(main,/const wheelX=1960,wheelBase=2045/,"The carnival Ferris wheel must be an upright elevated structure");
 assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have supported raised track sections");
@@ -394,13 +394,14 @@ for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTE
 assert.match(main,/civicUsed\.add\(b\);b\.id=90000\+index;b\.type=facility\.type;b\.label=facility\.kind/,"Civic facilities must be assigned distinct generated building parcels");
 assert.match(main,/w:2100,h:1800,control:72/,"Territory boundaries must scale with the expanded world");
 console.log("PASS expanded city perimeter, regenerated traffic and patrol networks, and civic facilities");
-assert.match(main,/const carnivalRideFootprints=\[/,"Carnival ride and booth structures must reserve solid walkable footprints");
+assert.match(main,/carnivalRideFootprints=\[/,"Carnival ride and booth structures must reserve solid walkable footprints");
 assert.match(main,/!inCarnivalRide\(x,y,r\)/,"Pedestrian open-ground navigation must avoid carnival ride footprints");
 assert.match(main,/inCarnivalGrounds\(x,y,25\)/,"Vehicles must be blocked from the carnival grounds");
 assert.match(main,/function verticalRide\(x,baseY,draw\)/,"Carnival rides must use upright 2.5D elevation rather than flat ground-plane artwork");
 assert.match(main,/const wheelX=1960,wheelBase=2045/,"The Ferris wheel must be rendered as a raised, structured ride");
 assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have individually supported track sections");
-assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Traffic routes must exclude the east-west road through the carnival");
+assert.match(main,/trafficLaneCrossesAttraction\(vertical,roadIndex\)/,"Traffic route graph must reject lanes overlapping pedestrian attractions");
+assert.match(main,/!trafficLaneCrossesAttraction\(turnVertical,turnRoadIndex\)/,"Dynamically rerouted traffic must never turn onto a lane through an attraction");
 assert.match(main,/const attraction=attractionZones\.some/,"Vehicles must remain excluded from attraction parcels");
 assert.match(main,/if\(inCarnivalGrounds\(x,y,0\)\)continue/,"Street signs must not be drawn inside the carnival");
 
