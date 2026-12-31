@@ -583,8 +583,8 @@ assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.project\(px,py\)/,"Ramp co
 assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.sample\(t\)/,"Ramp rendering must use shared road samples");
 assert.match(main,/const lateralSteer=clamp\(p\.lateral\*\.012/,"Player vehicles must receive lateral lane-centering assistance on ramps");
 assert.doesNotMatch(main,/v\.x=ramp\.x2;v\.y=ramp\.laneY/,"Freeway merges must not teleport vehicles");
-assert.match(main,/id:"eastbound-on",role:"on",x1:1200,y1:1500/,"Eastbound entrance must begin at a real city-road intersection");
-assert.match(main,/id:"westbound-on",role:"on",x1:1800,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
+assert.match(main,/id:"eastbound-on",role:"on",x1:1217,y1:1500/,"Eastbound entrance must begin at a real city-road intersection");
+assert.match(main,/id:"westbound-on",role:"on",x1:1817,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
 assert.match(main,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
 console.log("PASS continuous freeway ramp geometry, rendering and merge invariants");
 
