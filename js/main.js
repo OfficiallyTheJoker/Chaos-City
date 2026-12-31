@@ -416,8 +416,8 @@
   let activeParkRide=null,parkRideEndsAt=0,parkRideStartedAt=0;
   carnivalRideFootprints=[];
   const inCarnivalGrounds=()=>false;
-  const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","CARNIVAL WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","THE BIG TOP RD","OUTLAW AVE"];
-  const horizontalStreetNames=["LAUGH TRACK AVE","FIRECRACKER BLVD","PANDEMONIUM ST","RIOT ROW","BEDLAM AVE","CONFETTI WAY","SPOTLIGHT ST","NOISEMAKER AVE","JESTER ROW","MIDWAY BLVD","HOUSE OF CARDS ST","MAYHEM MILE","FINAL ACT AVE"];
+  const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","IRONWOOD WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","FABLE ST","OUTLAW AVE"];
+  const horizontalStreetNames=["LAUGH TRACK AVE","FIRECRACKER BLVD","PANDEMONIUM ST","RIOT ROW","BEDLAM AVE","SILVERLINE WAY","SPOTLIGHT ST","NOISEMAKER AVE","JESTER ROW","GAMBIT BLVD","HOUSE OF CARDS ST","MAYHEM MILE","FINAL ACT AVE"];
   const verticalStreetName=i=>verticalStreetNames[clamp(i,0,verticalStreetNames.length-1)];
   const horizontalStreetName=i=>horizontalStreetNames[clamp(i,0,horizontalStreetNames.length-1)];
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
@@ -1252,7 +1252,7 @@
   function drawHomeInterior(){
     const home=interiorHome;if(!home)return;ctx.fillStyle="#080b12";ctx.fillRect(0,0,width,height);
     const pad=Math.min(28,width*.055),x=pad,y=pad+12,w=width-pad*2,h=height-pad*2-24;
-    ctx.fillStyle=home.building.district==="carnival"?"#30202f":"#252936";ctx.fillRect(x,y,w,h);ctx.fillStyle="#d7c7ae";ctx.fillRect(x+18,y+18,w-36,h-36);ctx.strokeStyle="#7e6d5d";ctx.lineWidth=5;ctx.strokeRect(x+8,y+8,w-16,h-16);
+    ctx.fillStyle="#252936";ctx.fillRect(x,y,w,h);ctx.fillStyle="#d7c7ae";ctx.fillRect(x+18,y+18,w-36,h-36);ctx.strokeStyle="#7e6d5d";ctx.lineWidth=5;ctx.strokeRect(x+8,y+8,w-16,h-16);
     ctx.fillStyle="#394452";ctx.fillRect(x+30,y+65,w*.34,h*.30);ctx.fillStyle="#62778a";ctx.fillRect(x+36,y+71,w*.34-12,h*.30-12);
     ctx.fillStyle="#3c3344";ctx.beginPath();ctx.roundRect(x+42,y+h*.48,w*.37,h*.19,12);ctx.fill();ctx.fillStyle="#76617d";ctx.fillRect(x+52,y+h*.51,w*.34,h*.10);ctx.fillStyle="#6b523d";ctx.fillRect(x+w*.39,y+h*.56,w*.19,h*.12);
     ctx.fillStyle="#39434b";ctx.fillRect(x+w*.62,y+h*.48,w*.27,h*.10);ctx.fillStyle="#d2d7dc";ctx.fillRect(x+w*.65,y+h*.50,w*.21,5);ctx.fillStyle="#313c4c";ctx.fillRect(x+w*.06,y+h*.75,w*.34,h*.15);ctx.fillStyle="#a6b6c5";ctx.fillRect(x+w*.08,y+h*.77,w*.30,h*.11);
@@ -1759,7 +1759,7 @@ function drawTreeOcclusion(){
       const entrySeed=seeded(b.id*307+41),doorW=Math.max(15,Math.min(24,b.w*.13));
       const doorX=b.x+b.w*(.43+entrySeed*.12),doorY=b.y+b.h+depthY*.34,doorH=Math.max(18,Math.min(27,b.h*.24));
       const canopyY=doorY-5,canopyOut=Math.max(10,depthY*.38);
-      const hasBlade=b.type==="shop"||b.type==="club"||b.type==="stripClub"||b.district==="carnival";
+      const hasBlade=b.type==="shop"||b.type==="club"||b.type==="stripClub";
       const awnY=doorY-doorH*.88,awnX=doorX-7,awnW=doorW+14,proj=Math.max(5,depthX*.22);
       const signX=doorX+doorW+13+proj,signY=doorY-doorH*.72,signH=Math.max(19,doorH*.68);
       const fixtureLeft=hasBlade?Math.min(doorX-10,signX-6):doorX-10;
@@ -2956,7 +2956,7 @@ function drawFreewaySupportPlots(){
         ctx.moveTo(fx+fw*.32,fy+fh+5);ctx.lineTo(fx+fw*.68,fy+fh+5);ctx.stroke();
         ctx.strokeStyle="#d4dce655";ctx.lineWidth=1;
         for(let rung=0;rung<5;rung++){const ry=fy+fh-2-rung*5;ctx.beginPath();ctx.moveTo(fx+fw*.32,ry);ctx.lineTo(fx+fw*.68,ry);ctx.stroke();}
-      }else if(b.district==="carnival"&&b.w>82&&exteriorVariant===1){
+      }else if(b.district==="outskirts"&&b.w>82&&exteriorVariant===1){
         // Projecting vertical blade sign with a dark mounting bracket and neon edge.
         const sx=ax+aw*.82,sy=ay+ah*.24,sh=Math.min(ah*.48,40);
         ctx.fillStyle="#070811";ctx.fillRect(sx-3,sy,aw*.12,sh);
@@ -3039,7 +3039,7 @@ function drawFreewaySupportPlots(){
         ctx.save();
         ctx.fillStyle="#080d13";ctx.beginPath();ctx.moveTo(hx+3,hy+17);ctx.lineTo(mid,hy+2);ctx.lineTo(hx+hw-3,hy+17);ctx.lineTo(hx+hw-3,hy+hh-8);ctx.lineTo(hx+3,hy+hh-8);ctx.closePath();ctx.fill();
         const roofA=ctx.createLinearGradient(hx,hy,mid,hy+hh);
-        roofA.addColorStop(0,b.district==="carnival"?"#70465c":"#596878");roofA.addColorStop(1,"#222d3a");
+        roofA.addColorStop(0,"#596878");roofA.addColorStop(1,"#222d3a");
         ctx.fillStyle=roofA;ctx.beginPath();ctx.moveTo(hx+5,hy+17);ctx.lineTo(mid,hy+4);ctx.lineTo(mid,hy+hh-9);ctx.lineTo(hx+5,hy+hh-9);ctx.closePath();ctx.fill();
         const roofB=ctx.createLinearGradient(mid,hy,hx+hw,hy+hh);
         roofB.addColorStop(0,"#3c4b5b");roofB.addColorStop(1,"#131d29");
