@@ -398,6 +398,7 @@ assert.match(main,/const wheelX=1960,wheelBase=2045/,"The Ferris wheel must be r
 assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have individually supported track sections");
 assert.match(main,/const horizontalRoads=\[1,2,5,9,11\]/,"Traffic routes must exclude the east-west road through the carnival");
 assert.match(main,/const attraction=attractionZones\.some/,"Vehicles must remain excluded from attraction parcels");
+assert.match(main,/if\(inCarnivalGrounds\(x,y,0\)\)continue/,"Street signs must not be drawn inside the carnival");
 
 assert.match(main,/JOKER WAY/,"The street grid must use CHAOS CITY themed north-south names");
 assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed east-west names");
