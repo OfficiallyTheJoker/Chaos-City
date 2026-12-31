@@ -53,6 +53,8 @@
   const cityIncidents=[];
   const emergencyVehicles=[];
   let nextCityIncidentId=1,nextEmergencyVehicleId=1;
+  let activeNaturalDisaster=null,nextNaturalDisasterAt=150;
+  let nextLightningAt=0;
   const cityTraffic=[];
   const freewayTraffic=[];
   const cityTrain={x:-170,previousX:-170,previousDirection:1,y:1500,direction:1,speed:118,length:3};
@@ -1256,7 +1258,86 @@
     // Unattended fires are contained eventually, but only a dispatched crew can
     // clear the active incident and restore the building's safe state.
   }
+  function startNaturalDisaster(type){
+    if(activeNaturalDisaster||!["storm","earthquake"].includes(type))return false;
+    const angle=rand(0,Math.PI*2),distance=rand(220,520);
+    const epicenter=nearestOpenGround(clamp(player.x+Math.cos(angle)*distance,45,WORLD.w-45),clamp(player.y+Math.sin(angle)*distance,45,WORLD.h-45),20);
+    const duration=type==="storm"?38:12;
+    activeNaturalDisaster={type,x:epicenter.x,y:epicenter.y,startedAt:cityClock,endsAt:cityClock+duration,flashUntil:0,cracks:Array.from({length:9},(_,i)=>({angle:i*Math.PI*2/9+rand(-.18,.18),length:rand(34,92)}))};
+    if(type==="storm"){
+      nextLightningAt=cityClock+5;
+      worldEventMessage="SEVERE THUNDERSTORM · SEEK COVER";
+      showToast("WEATHER ALERT · SEVERE THUNDERSTORM");
+    }else{
+      worldEventMessage="EARTHQUAKE · AFTERSHOCKS REPORTED";
+      showToast("EMERGENCY ALERT · EARTHQUAKE");
+      // One localized shock damages nearby parked traffic and can injure a small
+      // number of civilians; each injury enters the regular EMS dispatch system.
+      vehicles.filter(v=>v.health>0&&Math.hypot(v.x-epicenter.x,v.y-epicenter.y)<210).forEach(v=>damageVehicle(v,rand(12,24)));
+      policeVehicles.filter(v=>v.health>0&&Math.hypot(v.x-epicenter.x,v.y-epicenter.y)<180).forEach(v=>damagePoliceVehicle(v,12));
+      pedestrians.filter(p=>!p.dead&&!p.injured&&Math.hypot(p.x-epicenter.x,p.y-epicenter.y)<175)
+        .sort((a,b)=>Math.hypot(a.x-epicenter.x,a.y-epicenter.y)-Math.hypot(b.x-epicenter.x,b.y-epicenter.y))
+        .slice(0,2).forEach(p=>startCityIncident("medical",p.x,p.y,{patient:p}));
+    }
+    return true;
+  }
+  function updateNaturalDisasters(dt){
+    if(!activeNaturalDisaster){
+      if(cityClock>=nextNaturalDisasterAt){
+        const type=Math.random()<.62?"storm":"earthquake";
+        startNaturalDisaster(type);
+      }
+      return;
+    }
+    const disaster=activeNaturalDisaster;
+    if(disaster.type==="storm"&&cityClock>=nextLightningAt){
+      const candidates=buildings.filter(b=>!b.onFire&&!b.publicHome&&!b.publicDealership&&!b.gasStation);
+      const target=candidates[Math.floor(Math.random()*candidates.length)];
+      if(target){
+        const x=target.x+target.w*.5,y=target.y+target.h*.5;
+        disaster.lightningX=x;disaster.lightningY=y;disaster.flashUntil=cityClock+.22;
+        startCityIncident("fire",x,y,{building:target});
+        worldEventMessage="LIGHTNING STRIKE · FIRE & RESCUE DISPATCHED";
+      }
+      nextLightningAt=cityClock+rand(8,14);
+    }
+    if(cityClock>=disaster.endsAt){
+      worldEventMessage=disaster.type==="storm"?"THUNDERSTORM PASSED · ROADS CLEARING":"EARTHQUAKE RESPONSE COMPLETE";
+      activeNaturalDisaster=null;
+      nextNaturalDisasterAt=cityClock+rand(150,230);
+      showToast("NATURAL DISASTER CLEAR · CITY SERVICES STANDING DOWN");
+    }
+  }
+  function drawNaturalDisasterGround(){
+    if(!activeNaturalDisaster)return;
+    const d=activeNaturalDisaster;
+    if(d.type==="earthquake"){
+      ctx.save();ctx.translate(d.x,d.y);ctx.strokeStyle="#e7c9a088";ctx.lineWidth=2;ctx.shadowColor="#e6b94b";ctx.shadowBlur=5;
+      d.cracks.forEach(crack=>{
+        const a=crack.angle,len=crack.length;
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*len*.42+5,Math.sin(a)*len*.42-3);ctx.lineTo(Math.cos(a)*len*.72-4,Math.sin(a)*len*.72+4);ctx.lineTo(Math.cos(a)*len,Math.sin(a)*len);ctx.stroke();
+      });
+      ctx.restore();
+    }
+    if(d.type==="storm"&&d.flashUntil>cityClock&&Number.isFinite(d.lightningX)){
+      ctx.save();ctx.strokeStyle="#dff8ff";ctx.shadowColor="#9edfff";ctx.shadowBlur=26;ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(d.lightningX-7,d.lightningY-150);ctx.lineTo(d.lightningX+8,d.lightningY-92);ctx.lineTo(d.lightningX-4,d.lightningY-55);ctx.lineTo(d.lightningX+5,d.lightningY);ctx.stroke();ctx.restore();
+    }
+  }
+  function drawNaturalDisasterScreenEffects(){
+    if(!activeNaturalDisaster||activeNaturalDisaster.type!=="storm")return;
+    const flash=activeNaturalDisaster.flashUntil>cityClock;
+    ctx.save();ctx.fillStyle=flash?"#dcefff30":"#101b2c24";ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle="#b9d9ef66";ctx.lineWidth=1;
+    for(let i=0;i<72;i++){
+      const x=(i*83+cityClock*310)%width,y=(i*47+cityClock*540)%height;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y+17);ctx.stroke();
+    }
+    if(flash){ctx.fillStyle="#dcefff42";ctx.fillRect(0,0,width,height);}
+    ctx.restore();
+  }
   function updateWorldSystems(dt){
+    updateNaturalDisasters(dt);
     updateEmergencyServices(dt);
     if(cityClock>=nextGangConflictAt){
       if(startGangSkirmish())nextGangConflictAt=cityClock+rand(42,72);
@@ -3316,6 +3397,7 @@ function drawFreewaySupportPlots(){
     drawTerritories();
     drawHomeGarageMarker();
     drawCityIncidents();
+    drawNaturalDisasterGround();
     drawWorldEventMarkers();
     // PASS 4 · World markers, police cruisers and the unified ground-anchor actor depth queue.
     // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
@@ -3411,6 +3493,7 @@ function drawFreewaySupportPlots(){
     const vignette=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.22,width*.5,height*.48,Math.max(width,height)*.72);
     vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#03040a88");
     ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);
+    drawNaturalDisasterScreenEffects();
   }
 
   function drawTrafficCar(v){
