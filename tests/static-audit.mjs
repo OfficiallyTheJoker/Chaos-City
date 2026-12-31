@@ -12,8 +12,9 @@ const audio = read("js/audio.js");
 const runtimeChecks = read("js/runtime-checks.js");
 const worldGeneration = read("js/world-generation.js");
 const rendering = read("js/rendering.js");
+const geometry = read("js/geometry.js");
 
-for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering]]) {
+for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering], ["geometry.js", geometry]]) {
   new Function(source);
   console.log("PASS JavaScript syntax:", name);
 }
