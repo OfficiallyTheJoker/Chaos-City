@@ -538,3 +538,15 @@ assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing inter
 assert.ok(html.includes("rendering.js?v=20261231-wet-reflections-7"));
 assert.ok(html.includes("main.js?v=20261231-wet-reflections-7"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
+
+assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
+assert.match(rendering, /const phase=\(\(cityClock\+\(ix\/WORLD\.block\)\*2\.3/, "Coordinated signal phase must be preserved");
+assert.match(main, /ChaosRendering\.drawTrafficSignals\(\{ctx,WORLD,camera,width,height,cityClock,trafficSignalGreen\}\)/);
+assert.doesNotMatch(main, /const roadHalf=WORLD\.road\/2,corner=roadHalf\+19/, "Traffic-signal drawing internals must not remain in main.js");
+assert.match(rendering, /function drawOverheadUtilityCables\(data\)/, "Utility infrastructure renderer belongs in rendering.js");
+assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\)\*5/);
+assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
+assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
+assert.match(html, /rendering\.js\?v=20261230-utility-signals-8/);
+assert.match(html, /main\.js\?v=20261230-utility-signals-8/);
+console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
