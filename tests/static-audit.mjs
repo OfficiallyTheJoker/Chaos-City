@@ -633,7 +633,7 @@ assert.match(main,/function activateContractSecurity\(contract\)/,"Fixer mission
 assert.match(main,/missionHostileGangs=gangFactions\.filter\(f=>\(gangReputation\[f\.id\]\?\?-5\)<25\)/,"Non-favored gangs must become hostile only during active contracts");
 assert.match(main,/\(activeContract\?\.missionHostileGangs\|\|\[\]\)\.includes\(e\.gangId\)/,"Temporary contract hostility must feed enemy detection");
 assert.match(main,/missionCarrier:true/,"Data and package recovery contracts must assign a moving carrier");
-assert.match(main,/contractCarrierDrop=\{x:e\.x,y:e\.y,contractId:activeContract\.id\}/,"Defeating the carrier must create a recoverable package drop");
+assert.match(main,/contractCarrierDrop=\{\.\.\.findExclusiveEventPoint\(e\.x,e\.y,82,145,0,false\),contractId:activeContract\.id\}/,"Defeating the carrier must create a recoverable package drop at a safe location");
 assert.match(main,/missionGuards\.some\(guard=>guard\.health>0\)/,"Security must prevent objective completion until cleared");
 assert.match(rendering,/if\(missionCarrier&&missionCarrier\.health>0\)/,"The minimap must mark the moving carrier");
 assert.match(rendering,/if\(contractCarrierDrop\)/,"The minimap must mark the recovered package");
