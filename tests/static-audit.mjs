@@ -588,7 +588,7 @@ assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Anima
 assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
-assert.ok(html.includes("rendering.js?v=20261231-disaster-minimap-responders-1"));
+assert.ok(html.includes("rendering.js?v=20261231-minimap-street-events-1"));
 assert.ok(html.includes("main.js?v=20261231-disaster-response-perimeter-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
@@ -641,7 +641,9 @@ assert.match(rendering,/if\(activeNaturalDisaster\)[\s\S]*?mctx\.ellipse\(active
 assert.match(rendering,/cityIncidents\?\.forEach\(call=>\{[\s\S]*?call\.status==="resolved"[\s\S]*?call\.type==="fire"/,"The minimap must mark active fire and medical calls but hide resolved incidents");
 assert.match(main,/activeNaturalDisaster, cityIncidents/,"The minimap must receive live emergency incident state");
 assert.match(rendering,/policeUnits\.forEach\(unit=>\{[\s\S]*?unit\.incidentTarget[\s\S]*?emergencyVehicles\.forEach\(unit=>\{[\s\S]*?cityIncidents\.find\(call=>call\.id===unit\.incidentId\)/,"The minimap must show responding police, emergency vehicles, and dispatch targets");
-assert.match(main,/activeNaturalDisaster, cityIncidents, emergencyVehicles, policeVehicles/,"The minimap must receive live responder positions");
+assert.match(main,/activeNaturalDisaster, cityIncidents, emergencyVehicles, policeVehicles, roadRageEvents, enemies/,"The minimap must receive live responder and street-event positions");
+assert.match(rendering,/roadRageEvents\?\.forEach\(event=>\{[\s\S]*?event\.phase==="fight"\|\|event\.phase==="casualty"[\s\S]*?ff4f9a/,"The minimap must distinguish active road-rage fights from arguments");
+assert.match(rendering,/enemies\?\.forEach\(member=>\{[\s\S]*?\["gangCombat","policeCombat"\]\.includes\(member\.state\)/,"The minimap must mark active gang and police-gang confrontations");
 assert.match(main,/function drawMiniMap\(\)[\s\S]*?ChaosRendering\.drawMiniMap\(\{[\s\S]*?activeNaturalDisaster/,"The minimap must receive the live disaster state");
 assert.match(main,/cause==="lightning"&&cityClock>=\(call\.spreadAt\|\|Infinity\)/,"Storm lightning fires must be able to spread before fire crews contain them");
 assert.match(main,/!disaster\.aftershockDone&&cityClock>=disaster\.startedAt\+6/,"Earthquakes must trigger a secondary aftershock response");

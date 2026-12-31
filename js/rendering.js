@@ -12,7 +12,7 @@
     for (const item of items) item.draw();
   }
   function drawMiniMap(data) {
-    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards, activeNaturalDisaster, cityIncidents, emergencyVehicles, policeVehicles } = data;
+    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards, activeNaturalDisaster, cityIncidents, emergencyVehicles, policeVehicles, roadRageEvents, enemies } = data;
 
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
     // Keep the 4:3 world map at a true, undistorted scale.
@@ -30,6 +30,23 @@
       mctx.setLineDash([]);mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(activeNaturalDisaster.x*sx,activeNaturalDisaster.y*sy,3.5,0,Math.PI*2);mctx.fill();
       mctx.restore();
     }
+    // Active street confrontations are separate from emergency-call markers.
+    roadRageEvents?.forEach(event=>{
+      const x=event.x*sx,y=event.y*sy,fighting=event.phase==="fight"||event.phase==="casualty";
+      mctx.save();mctx.strokeStyle=fighting?"#ff4f9a":"#f2c66d";mctx.fillStyle=fighting?"#ff4f9a":"#f2c66d";mctx.lineWidth=1.6;
+      mctx.beginPath();mctx.arc(x,y,fighting?6.5:5,0,Math.PI*2);mctx.stroke();
+      if(fighting){mctx.beginPath();mctx.moveTo(x-3.5,y-3.5);mctx.lineTo(x+3.5,y+3.5);mctx.moveTo(x+3.5,y-3.5);mctx.lineTo(x-3.5,y+3.5);mctx.stroke();}
+      else mctx.fillRect(x-1.2,y-1.2,2.4,2.4);
+      mctx.restore();
+    });
+    // Gang skirmishes and police engagements get a compact conflict marker.
+    enemies?.forEach(member=>{
+      if(member.health<=0||!["gangCombat","policeCombat"].includes(member.state))return;
+      if(member.state==="gangCombat"&&member.gangTargetId!=null&&member.id>member.gangTargetId)return;
+      const x=member.x*sx,y=member.y*sy;
+      mctx.save();mctx.strokeStyle=member.state==="policeCombat"?"#4da6ff":"#f2a93b";mctx.lineWidth=1.5;
+      mctx.beginPath();mctx.moveTo(x,y-5);mctx.lineTo(x+5,y);mctx.lineTo(x,y+5);mctx.lineTo(x-5,y);mctx.closePath();mctx.stroke();mctx.restore();
+    });
     // Active fire and medical calls remain visible until resolved.
     cityIncidents?.forEach(call=>{
       if(call.status==="resolved")return;
