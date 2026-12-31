@@ -4168,8 +4168,12 @@ function drawFreewaySupportPlots(){
       if(exitRamp){v.onFreeway=false;v.onRamp=true;v.rampId=exitRamp.id;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
     }
     if(v.onRamp){
-      const q=freewayRampPaths.filter(r=>r.role==="off").map(r=>rampDistance(v.x,v.y,r)).sort((a,b)=>a.distance-b.distance)[0];
-      if(q&&q.progress>.965&&q.distance<52){v.onRamp=false;v.rampId=null;v.freewayApproach=false;showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");}
+      const assignedExit=v.rampId?freewayRampPaths.find(r=>r.id===v.rampId&&r.role==="off"):null;
+      const q=assignedExit?rampDistance(v.x,v.y,assignedExit):null;
+      if(q&&q.progress>.965&&q.distance<52){
+        v.onRamp=false;v.rampId=null;v.freewayApproach=false;
+        showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");
+      }
     }
     // Ground-level police and pedestrians only collide with the car while it
     // shares their elevation; elevated ramp travel passes safely above them.
