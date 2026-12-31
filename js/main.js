@@ -460,31 +460,43 @@
   buildCity();
 
   // Dedicated attraction parcels occupy the expanded southern edge of the map.
+  // Two complete 2x2-block destination campuses aligned to arterial curb lines.
   const attractionZones=[
-    {id:"carnival-grounds",name:"THE MIDWAY",x:1860,y:1860,w:440,h:440,type:"carnival",entry:{x:2080,y:1880}},
-    {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440,type:"circus",entry:{x:2740,y:1880}}
+    {id:"carnival-grounds",name:"THE MIDWAY",x:1728,y:1728,w:600,h:600,type:"carnival",entry:{x:2028,y:1748}},
+    {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2472,y:1728,w:600,h:600,type:"circus",entry:{x:2772,y:1748}}
   ];
   const attractionCooldowns={carnival:0,circus:0};
   const carnivalGames=[
-    {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1905,y:2220,type:"hoops"},
-    {id:"ducks",name:"SHOOT THE DUCKS",prompt:"DUCKS",x:2050,y:2220,type:"ducks"},
-    {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2195,y:2220,type:"snacks"}
+    {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1809,y:2203,type:"hoops"},
+    {id:"ducks",name:"SHOOT THE DUCKS",prompt:"DUCKS",x:1990,y:2203,type:"ducks"},
+    {id:"snacks",name:"SNACK STAND",prompt:"SNACKS",x:2171,y:2203,type:"snacks"}
   ];
   const carnivalGameCooldowns={};
-  // Solid footprints for ride machinery and booth structures. Walkways between these
-  // parcels remain open so actors can navigate the midway instead of walking over art.
+  const parkRides=[
+    {id:"coaster",name:"LAUGHING SKULLS COASTER",type:"thrill",x:2115,y:2100,reward:45},
+    {id:"sky-wheel",name:"SKY WHEEL",type:"family",x:1878,y:2028,reward:25},
+    {id:"carousel",name:"MIDWAY CAROUSEL",type:"family",x:1873,y:2160,reward:20},
+    {id:"drop-tower",name:"JESTER DROP TOWER",type:"thrill",x:2200,y:2150,reward:40},
+    {id:"trapeze",name:"FLYING TRAPEZE",type:"circus",x:2772,y:1900,reward:45},
+    {id:"wheel-of-destiny",name:"WHEEL OF DESTINY",type:"circus",x:2900,y:2040,reward:45},
+    {id:"acrobatics",name:"ACROBATICS ARENA",type:"circus",x:2650,y:2150,reward:30}
+  ];
+  const parkRideCooldowns={};
+  let activeParkRide=null,parkRideEndsAt=0;
   carnivalRideFootprints=[
-    // Midway machinery, ride platforms and game stalls.
-    {id:"ferris-wheel",x:1908,y:1930,w:104,h:122},
-    {id:"roller-coaster",x:2075,y:1925,w:165,h:150},
-    {id:"carousel",x:1914,y:2110,w:82,h:78},
+    {id:"ferris-wheel",x:1820,y:1905,w:116,h:140},
+    {id:"coaster-track",x:2025,y:1845,w:260,h:245},
+    {id:"carousel",x:1835,y:2110,w:105,h:100},
+    {id:"drop-tower",x:2150,y:2110,w:90,h:120},
     ...carnivalGames.map(g=>({id:"booth-"+g.id,x:g.x-43,y:g.y-25,w:86,h:50})),
-    // Circus big top, ticket kiosks and side-show tents are solid walk-around structures too.
-    {id:"grand-big-top",x:2640,y:1955,w:200,h:150},
-    {id:"circus-ticket-east",x:2810,y:2165,w:72,h:42},
-    {id:"circus-ticket-west",x:2590,y:2165,w:72,h:42},
-    {id:"side-show-east",x:2845,y:2070,w:68,h:58},
-    {id:"side-show-west",x:2565,y:2070,w:68,h:58}
+    {id:"grand-big-top",x:2650,y:1900,w:245,h:180},
+    {id:"circus-trapeze-rig",x:2670,y:1790,w:200,h:90},
+    {id:"circus-wheel-rig",x:2830,y:1960,w:110,h:150},
+    {id:"circus-arena",x:2585,y:2110,w:160,h:120},
+    {id:"circus-ticket-east",x:2910,y:2180,w:72,h:42},
+    {id:"circus-ticket-west",x:2540,y:2180,w:72,h:42},
+    {id:"side-show-east",x:2910,y:2080,w:68,h:58},
+    {id:"side-show-west",x:2505,y:2080,w:68,h:58}
   ];
   const inCarnivalGrounds=(x,y,r=0)=>attractionZones.some(z=>z.type==="carnival"&&x+r>z.x&&x-r<z.x+z.w&&y+r>z.y&&y-r<z.y+z.h);
   const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","CARNIVAL WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","THE BIG TOP RD","OUTLAW AVE"];
