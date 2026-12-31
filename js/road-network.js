@@ -38,12 +38,12 @@
         grade:(z1-z0)*6*u*(1-u)/length};
     };
     const project=(x,y)=>{
-      finite(x,"x");finite(y,"y");let best=null;
+      finite(x,"x");finite(y,"y");let best=null,bestDistance=Infinity;
       for(let i=1;i<table.length;i++){
         const a=table[i-1],b=table[i],vx=b.p.x-a.p.x,vy=b.p.y-a.p.y;
         const f=clamp(((x-a.p.x)*vx+(y-a.p.y)*vy)/(vx*vx+vy*vy||1),0,1);
         const px=a.p.x+vx*f,py=a.p.y+vy*f,dist=Math.hypot(x-px,y-py);
-        if(!best||dist<best.distance){const q=atDistance(a.s+(b.s-a.s)*f);best={...q,distanceToCenter:dist,lateral:(x-q.x)*q.nx+(y-q.y)*q.ny};}
+        if(dist<bestDistance){bestDistance=dist;const q=atDistance(a.s+(b.s-a.s)*f);best={...q,distanceToCenter:dist,lateral:(x-q.x)*q.nx+(y-q.y)*q.ny};}
       }
       return best;
     };
