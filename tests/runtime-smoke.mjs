@@ -57,7 +57,7 @@ try {
   assert.equal(roadProbe.elevationStart,0,"Ramp elevation must begin at surface grade");
   assert.equal(roadProbe.elevationEnd,24,"Ramp elevation must reach deck grade");
   assert.ok(roadProbe.midpointElevation>0&&roadProbe.midpointElevation<24,"Ramp elevation profile must transition smoothly");
-  assert.ok(Math.abs(roadProbe.projectionLateral-12)<5,"Road projection lost lateral offset");
+  assert.ok(Math.abs(roadProbe.projectionLateral-12)<5,"Road projection lateral offset was "+roadProbe.projectionLateral+" (expected approximately 12)");
   assert.equal(roadProbe.containsCenter,true,"Road surface containment rejected its centerline");
   assert.equal(roadProbe.containsOutside,false,"Road surface containment accepted a point outside the carriageway");
 
