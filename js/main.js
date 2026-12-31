@@ -2003,6 +2003,43 @@
         }
         p.emergencyYieldUntil=0;p.emergencyYieldTarget=null;
       }
+      // Civilians flee nearby gang violence, road-rage brawls and fresh explosions.
+      if(p.violencePanicUntil){
+        if(cityClock<p.violencePanicUntil&&p.violencePanicTarget){
+          const dx=p.violencePanicTarget.x-p.x,dy=p.violencePanicTarget.y-p.y,d=Math.hypot(dx,dy);
+          if(d>5){const step=Math.min(d,p.speed*3.1*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
+        }
+        p.violencePanicUntil=0;p.violencePanicTarget=null;
+      }
+      if(!p.roadRageId&&cityClock>=(p.violencePanicCooldownUntil||0)){
+        let threat=null,threatDistance=158;
+        enemies.forEach(e=>{
+          if(e.health<=0||e.state!=="gangCombat")return;
+          const d=Math.hypot(p.x-e.x,p.y-e.y);
+          if(d<threatDistance){threat=e;threatDistance=d;}
+        });
+        roadRageEvents.forEach(event=>{
+          if(event.phase!=="fight")return;
+          event.actors.forEach(actor=>{
+            if(actor.injured||actor.dead)return;
+            const d=Math.hypot(p.x-actor.x,p.y-actor.y);
+            if(d<threatDistance){threat=actor;threatDistance=d;}
+          });
+        });
+        flagGunBlasts.forEach(blast=>{
+          if(Date.now()-blast.at>1500)return;
+          const d=Math.hypot(p.x-blast.x,p.y-blast.y);
+          if(d<threatDistance){threat=blast;threatDistance=d;}
+        });
+        if(threat){
+          const away=Math.atan2(p.y-threat.y,p.x-threat.x);
+          const safe=nearestOpenGround(clamp(p.x+Math.cos(away)*rand(125,175),30,WORLD.w-30),clamp(p.y+Math.sin(away)*rand(125,175),30,WORLD.h-30),12);
+          p.violencePanicTarget=safe;p.violencePanicUntil=cityClock+6;
+          p.violencePanicCooldownUntil=cityClock+12;
+          const dx=safe.x-p.x,dy=safe.y-p.y,d=Math.hypot(dx,dy);
+          if(d>5){const step=Math.min(d,p.speed*3.1*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
+        }
+      }
       let approaching=null,approachDistance=96;
       activeResponders.forEach(unit=>{
         const dx=p.x-unit.x,dy=p.y-unit.y,d=Math.hypot(dx,dy);
