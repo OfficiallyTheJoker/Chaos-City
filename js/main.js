@@ -4026,6 +4026,40 @@ function drawFreewaySupportPlots(){
       freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)})).sort((a,b)=>a.p.distance-b.p.distance)[0]);
     return nearest&&nearest.p.distance<80?nearest.p.elevation:0;
   }
+  // One authoritative player road-state transition path, shared with regression probes.
+  // It deliberately preserves x/y so a ramp join never snaps the vehicle.
+  function resolvePlayerFreewayState(v){
+    if(!v)return null;
+    if(!v.onFreeway&&Math.abs(v.speed)>20){
+      const ramp=freewayRampPaths.find(r=>{
+        if(r.role!=="on")return false;
+        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+        return p.distance<38&&p.progress>.94&&alignment>.72;
+      });
+      if(ramp){
+        const end=freewayRoadSegments.get(ramp.id).end;
+        v.angle=Math.atan2(end.dy,end.dx);v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;v.rampId=null;
+        return "merged";
+      }
+    }
+    if(v.onFreeway&&Math.abs(v.speed)>18){
+      const exitRamp=freewayRampPaths.find(r=>{
+        if(r.role!=="off")return false;
+        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
+        return p.distance<48&&p.progress<.12&&alignment>.62;
+      });
+      if(exitRamp){v.onFreeway=false;v.onRamp=true;v.rampId=exitRamp.id;return "exiting";}
+    }
+    if(v.onRamp&&v.rampId){
+      const assignedExit=freewayRampPaths.find(r=>r.id===v.rampId&&r.role==="off");
+      const q=assignedExit?rampDistance(v.x,v.y,assignedExit):null;
+      if(q&&q.progress>.965&&q.distance<52){
+        v.onRamp=false;v.rampId=null;v.freewayApproach=false;
+        return "surface";
+      }
+    }
+    return null;
+  }
   // Read-only freeway probes are exposed only in the automated/debug build.
   if(new URLSearchParams(location.search).get("debug")==="1"){
     window.ChaosFreewayDiagnostics=Object.freeze({
@@ -4034,9 +4068,13 @@ function drawFreewaySupportPlots(){
         return q?Object.freeze({id:q.r.id,progress:q.p.progress,distance:q.p.distance,alignment:q.alignment}):null;
       },
       vehicleRoadElevation:(x,y,v)=>vehicleRoadElevation(v,x,y),
+      resolvePlayerFreewayState:v=>{
+        const copy={...v},event=resolvePlayerFreewayState(copy);
+        return Object.freeze({event,x:copy.x,y:copy.y,angle:copy.angle,onFreeway:!!copy.onFreeway,onRamp:!!copy.onRamp,rampId:copy.rampId||null,freewayApproach:!!copy.freewayApproach});
+      },
       rampSample:(id,progress)=>{
         const p=freewayRoadSegments.get(id)?.sample(progress);
-        return p?Object.freeze({x:p.x,y:p.y,elevation:p.elevation}):null;
+        return p?Object.freeze({x:p.x,y:p.y,dx:p.dx,dy:p.dy,elevation:p.elevation}):null;
       }
     });
   }
@@ -4149,32 +4187,11 @@ function drawFreewaySupportPlots(){
         v.angle+=clamp(delta,-1.65*dt,1.65*dt);
       }
     }
-    // Enter only at the flattened deck throat, aligned with the freeway lane.
-    if(!v.onFreeway&&Math.abs(v.speed)>20){
-      const ramp=freewayRampPaths.find(r=>{
-        if(r.role!=="on")return false;
-        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
-        return p.distance<38&&p.progress>.94&&alignment>.72;
-      });
-      if(ramp){const end=freewayRoadSegments.get(ramp.id).end;v.angle=Math.atan2(end.dy,end.dx);v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;v.rampId=null;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
-    }
-    // Leave only by reversing onto a real ramp; guardrails block arbitrary deck exits.
-    if(v.onFreeway&&Math.abs(v.speed)>18){
-      const exitRamp=freewayRampPaths.find(r=>{
-        if(r.role!=="off")return false;
-        const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
-        return p.distance<48&&p.progress<.12&&alignment>.62;
-      });
-      if(exitRamp){v.onFreeway=false;v.onRamp=true;v.rampId=exitRamp.id;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
-    }
-    if(v.onRamp){
-      const assignedExit=v.rampId?freewayRampPaths.find(r=>r.id===v.rampId&&r.role==="off"):null;
-      const q=assignedExit?rampDistance(v.x,v.y,assignedExit):null;
-      if(q&&q.progress>.965&&q.distance<52){
-        v.onRamp=false;v.rampId=null;v.freewayApproach=false;
-        showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");
-      }
-    }
+    // Road-layer changes happen after movement and never alter world position.
+    const roadTransition=resolvePlayerFreewayState(v);
+    if(roadTransition==="merged")showToast("FREEWAY MERGE — ELEVATED LANES JOINED");
+    else if(roadTransition==="exiting")showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");
+    else if(roadTransition==="surface")showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");
     // Ground-level police and pedestrians only collide with the car while it
     // shares their elevation; elevated ramp travel passes safely above them.
     if(vehicleRoadElevation(v)<12){
