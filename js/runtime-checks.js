@@ -4,7 +4,7 @@
   const params = new URLSearchParams(window.location.search);
   let enabled = params.get("debug") === "1";
   try { enabled = enabled || localStorage.getItem("chaosCityDiagnostics") === "1"; } catch (_) {}
-  const state = { enabled, frames: 0, lastSampleAt: 0, lastFrameMs: 0, issues: [], fatal: null, worldChecked: false };
+  const state = { enabled, frames: 0, lastSampleAt: 0, lastFrameMs: 0, issues: [], events: [], fatal: null, worldChecked: false };
   let panel = null;
 
   function ensurePanel() {
@@ -13,12 +13,12 @@
     panel.id = "chaos-runtime-diagnostics";
     panel.setAttribute("aria-live", "polite");
     Object.assign(panel.style, {
-      position: "fixed", zIndex: "99999", left: "8px", bottom: "8px",
-      maxWidth: "min(92vw, 460px)", maxHeight: "32vh", overflow: "auto",
+      position: "fixed", zIndex: "999999", left: "max(8px, env(safe-area-inset-left))", top: "max(8px, env(safe-area-inset-top))",
+      maxWidth: "min(94vw, 520px)", maxHeight: "46vh", overflow: "auto",
       margin: "0", padding: "9px 11px", border: "1px solid #39d353",
       borderRadius: "6px", background: "rgba(5,9,13,.92)", color: "#d9f7df",
       font: "11px/1.4 ui-monospace,monospace", whiteSpace: "pre-wrap",
-      pointerEvents: "none"
+      pointerEvents: "auto", touchAction: "pan-y", userSelect: "text", WebkitUserSelect: "text"
     });
     document.body.appendChild(panel);
     refreshPanel();
@@ -26,24 +26,30 @@
 
   function record(message, severity = "warning") {
     const issue = { message: String(message), severity, at: new Date().toISOString() };
-    state.issues.push(issue);
-    if (state.issues.length > 30) state.issues.shift();
+    state.events.push(issue);
+    if (state.events.length > 40) state.events.shift();
+    if (severity !== "info") {
+      state.issues.push(issue);
+      if (state.issues.length > 30) state.issues.shift();
+    }
     if (severity === "error" || severity === "fatal") console.error("[CHAOS CITY runtime]", issue.message);
-    else if (enabled) console.warn("[CHAOS CITY runtime]", issue.message);
+    else if (severity === "warning" && enabled) console.warn("[CHAOS CITY runtime]", issue.message);
+    else if (severity === "info" && enabled) console.info("[CHAOS CITY runtime]", issue.message);
     refreshPanel();
     return issue;
   }
 
   function refreshPanel() {
     if (!panel) return;
-    const recent = state.issues.slice(-8).map(item => item.severity.toUpperCase() + ": " + item.message);
+    const recent = state.events.slice(-10).map(item => item.severity.toUpperCase() + ": " + item.message);
     panel.textContent = [
       "CHAOS CITY · RUNTIME CHECKS",
       "Frames sampled: " + state.frames,
       "Last frame: " + state.lastFrameMs.toFixed(1) + " ms",
       "Issues: " + state.issues.length,
       state.fatal ? "HALTED: " + state.fatal : "STATUS: " + (state.issues.length ? "CHECK LOG" : "HEALTHY"),
-      ...recent
+      "RECENT LOG:",
+      ...(recent.length ? recent : ["No warnings or errors recorded."])
     ].join("\n");
   }
 
@@ -166,7 +172,7 @@
     validateWorld,
     sampleFrame,
     fatal,
-    getState: () => ({ ...state, issues: state.issues.slice() })
+    getState: () => ({ ...state, issues: state.issues.slice(), events: state.events.slice() })
   });
   if (enabled) {
     ensurePanel();
