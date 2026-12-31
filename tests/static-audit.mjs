@@ -489,7 +489,7 @@ const mainScriptIndex = html.indexOf('src="js/main.js?');
 assert.ok(geometryScriptIndex >= 0 && mainScriptIndex > geometryScriptIndex,
   "Shared geometry must load before main.js");
 assert.match(html, /geometry-cache-fix-2/, "Geometry script cache key must be refreshed");
-assert.match(html, /geometry-bootstrap-fix-2/, "Main script cache key must be refreshed");
+assert.match(html, /render-projection-2/, "Main script cache key must be refreshed");
 assert.match(html, /ChaosGeometry\.circleRect/, "HTML must verify shared geometry initialization before main.js");
 
 assert.match(rendering, /const CAMERA_PITCH/);
