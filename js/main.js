@@ -1388,11 +1388,12 @@
       const p=nearestOpenGround(car.x+(car.vertical?side*52:0),car.y+(car.vertical?0:side*52),CIVILIAN_RADIUS);
       const actor={x:p.x,y:p.y,route:null,targetIndex:0,speed:0,phase:id+index,walking:false,accessory:false,
         color:index?"#a84c3e":"#426b8b",skin:index?"#b98261":"#d3a07c",hair:index?"#201a19":"#b38b56",
-        facing:Math.atan2(pair[1-index].y-p.y,pair[1-index].x-p.x),roadRageId:id,injured:false,dead:false};
+        facing:Math.atan2(pair[1-index].y-p.y,pair[1-index].x-p.x),roadRageId:id,injured:false,dead:false,
+        health:100,maxHealth:100,brawlCooldown:rand(.2,.8),hitFlash:0,brawlSwing:0};
       pedestrians.push(actor);return actor;
     });
     const event={id,cars:pair,actors,x:(pair[0].x+pair[1].x)/2,y:(pair[0].y+pair[1].y)/2,
-      startedAt:cityClock,phase:"argument",fightAt:cityClock+3,injuryAt:cityClock+10,endsAt:cityClock+18,policeDispatched:false,medicalDispatched:false};
+      startedAt:cityClock,phase:"argument",fightAt:cityClock+3,endsAt:cityClock+24,policeDispatched:false,medicalDispatched:false,casualty:null};
     pair.forEach(car=>{car.roadRageUntil=event.endsAt+1;car.currentSpeed=0;car.braking=true;});
     roadRageEvents.push(event);
     worldEventMessage="ROAD RAGE · DRIVERS CONFRONT EACH OTHER";
@@ -1407,18 +1408,33 @@
       const event=roadRageEvents[i];
       event.actors.forEach((actor,index)=>{
         const other=event.actors[1-index];
-        actor.facing=Math.atan2(other.y-actor.y,other.x-actor.x);
-        actor.walking=event.phase==="fight";
+        actor.hitFlash=Math.max(0,(actor.hitFlash||0)-dt);
+        actor.brawlSwing=Math.max(0,(actor.brawlSwing||0)-dt);
+        if(!actor.injured&&!actor.dead)actor.facing=Math.atan2(other.y-actor.y,other.x-actor.x);
+        actor.walking=event.phase==="fight"&&!actor.injured&&!actor.dead;
       });
       if(event.phase==="argument"&&cityClock>=event.fightAt){
         event.phase="fight";event.fightAt=cityClock;
         if(!event.policeDispatched){dispatchPoliceToIncident(event.x,event.y,"ROAD RAGE");event.policeDispatched=true;}
-        worldEventMessage="ROAD RAGE ESCALATES · POLICE RESPONDING";
+        worldEventMessage="ROAD RAGE ESCALATES · DRIVERS BRAWL · POLICE RESPONDING";
       }
-      if(event.phase==="fight"&&!event.medicalDispatched&&cityClock>=event.injuryAt){
-        const patient=event.actors[1];
-        if(!patient.dead)startCityIncident("medical",patient.x,patient.y,{patient});
-        event.medicalDispatched=true;
+      if(event.phase==="fight"){
+        event.actors.forEach((actor,index)=>{
+          if(actor.injured||actor.dead)return;
+          actor.brawlCooldown=Math.max(0,(actor.brawlCooldown||0)-dt);
+          const target=event.actors[1-index];
+          if(target.injured||target.dead||actor.brawlCooldown>0||Math.hypot(target.x-actor.x,target.y-actor.y)>34)return;
+          actor.brawlCooldown=rand(.82,1.12);actor.brawlSwing=.24;
+          target.health=Math.max(0,(target.health??100)-rand(15,22));target.hitFlash=.2;
+          if(target.health<=0){
+            const rescue=startCityIncident("medical",target.x,target.y,{patient:target});
+            if(rescue){
+              target.injured=true;target.walking=false;target.injuryUntil=cityClock+36;
+              event.casualty=target;event.medicalDispatched=true;event.phase="casualty";event.endsAt=cityClock+8;
+              worldEventMessage="ROAD RAGE VICTIM DOWN · EMS DISPATCHED";
+            }else target.health=1;
+          }
+        });
       }
       if(cityClock>=event.endsAt){
         event.cars.forEach(car=>{car.roadRageUntil=0;car.braking=false;car.currentSpeed=0;});
