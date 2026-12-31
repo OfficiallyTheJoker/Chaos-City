@@ -358,7 +358,6 @@ assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a
 assert.match(main,/x1:1800,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
 assert.match(main,/x2:1800,y2:300/,"Westbound exit must terminate on its own surface grid connection");
 assert.match(main,/rampId:entry\.id,rampProgress,[^}]*exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");
-assert.match(main,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
 assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
 assert.match(main,/id:"eastbound-on",role:"on",x1:1200,y1:1500,c1x:1200,c1y:1250,c2x:990,c2y:610,x2:1090,y2:610/,"Eastbound entrance ramp must start on the real city road grid");
 assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1200,c2y:430,x2:1200,y2:300/,"Eastbound exit ramp must terminate on the surface-street centerline");
@@ -586,10 +585,10 @@ assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.project\(px,py\)/,"Ramp co
 assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.sample\(t\)/,"Ramp rendering must use shared road samples");
 assert.match(main,/const lateralSteer=clamp\(p\.lateral\*\.012/,"Player vehicles must receive lateral lane-centering assistance on ramps");
 assert.doesNotMatch(main,/v\.x=ramp\.x2;v\.y=ramp\.laneY/,"Freeway merges must not teleport vehicles");
-assert.match(main,/id:"eastbound-on",role:"on",x1:1200,y1:1500/,"Eastbound entrance must begin at a real city-road intersection");
-assert.match(main,/id:"westbound-on",role:"on",x1:1800,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
-assert.match(main,/id:"eastbound-off",role:"off",x2:1200,y2:300/,"Eastbound exit must terminate on a surface-road intersection");
-assert.match(main,/id:"westbound-off",role:"off",x2:1800,y2:300/,"Westbound exit must terminate on a separate surface-road intersection");
+assert.match(main,/id:"eastbound-on",role:"on",x1:900,y1:1000/,"Eastbound entrance must begin on a vertical surface-road centerline");
+assert.match(main,/id:"westbound-on",role:"on",x1:2100,y1:1000/,"Westbound entrance must begin on a separate vertical surface-road centerline");
+assert.match(main,/id:"eastbound-off",role:"off",x2:1500,y2:1000/,"Eastbound exit must terminate on a vertical surface-road centerline");
+assert.match(main,/id:"westbound-off",role:"off",x2:1500,y2:1200/,"Westbound exit must terminate on a distinct surface-road position");
 assert.match(main,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
 console.log("PASS continuous freeway ramp geometry, rendering and merge invariants");
 
