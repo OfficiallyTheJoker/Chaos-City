@@ -2118,7 +2118,7 @@ function drawTreeOcclusion(){
   }
 
 function drawCityTrain(){
-    window.ChaosRendering.drawCityTrain({ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH});
+    window.ChaosRendering.drawCityTrain({ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock});
   }
 
 function drawFreewaySupportPlots(){
