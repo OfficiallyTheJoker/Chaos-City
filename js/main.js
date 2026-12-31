@@ -634,14 +634,23 @@
     ambient.forEach(v=>{
       const slot=cityParkingOrder.find(p=>parkingSlotClear(p,v,ambientSet,assigned));
       if(!slot){
-        // A generous fallback scan covers every street segment if props or traffic
-        // temporarily occupy the preferred curb bays.
+        // Last-resort full-grid scan checks both street orientations before retaining
+        // any old location. It still enforces park, building, prop and traffic clearance.
         for(let road=1;road<Math.ceil(WORLD.w/WORLD.block)&&!v.parkingSlot;road++){
           if(trafficLaneCrossesAttraction(true,road))continue;
           for(let segment=0;segment<Math.ceil(WORLD.h/WORLD.block)&&!v.parkingSlot;segment++){
             for(const side of [-1,1]){
               const candidate={x:road*WORLD.block+side*52,y:segment*WORLD.block+150,angle:Math.PI/2};
               if(parkingSlotClear(candidate,v,ambientSet,assigned)){Object.assign(v,candidate);v.parkingSlot="fallback-v-"+road+"-"+segment+"-"+side;assigned.push({x:v.x,y:v.y});break;}
+            }
+          }
+        }
+        for(let road=1;road<Math.ceil(WORLD.h/WORLD.block)&&!v.parkingSlot;road++){
+          if(trafficLaneCrossesAttraction(false,road))continue;
+          for(let segment=0;segment<Math.ceil(WORLD.w/WORLD.block)&&!v.parkingSlot;segment++){
+            for(const side of [-1,1]){
+              const candidate={x:segment*WORLD.block+150,y:road*WORLD.block+side*52,angle:0};
+              if(parkingSlotClear(candidate,v,ambientSet,assigned)){Object.assign(v,candidate);v.parkingSlot="fallback-h-"+road+"-"+segment+"-"+side;assigned.push({x:v.x,y:v.y});break;}
             }
           }
         }
