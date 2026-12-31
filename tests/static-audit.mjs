@@ -321,8 +321,8 @@ assert.match(main,/drawFreewaySupportPlots\(\);/,"Reserved pier plots must be vi
 assert.match(main,/return x\+halfW>b\.x-2&&x-halfW<b\.x\+b\.w\+extrudeX\+2&&\s*groundY\+halfH>b\.y-10&&groundY-halfH<b\.y\+b\.h\+extrudeY\+2/,"Freeway supports must clear full extruded building footprints");
 assert.match(main,/const inRoad=Math\.abs\(groundY-600\)<WORLD\.road\/2\+8\|\|Math\.abs\(groundY-900\)<WORLD\.road\/2\+8/,"Freeway supports must stay outside both adjacent road corridors");
 assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300/,"The city map must expand to make room for transport and attraction districts");
-assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1860,y:1860,w:440,h:440/,"The carnival must occupy a fenced superblock off the street grid");
-assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2520,y:1860,w:440,h:440/,"The circus must occupy a separate pedestrian superblock with a road buffer");
+assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1728,y:1728,w:600,h:600/,"The Midway must occupy a full two-by-two-block pedestrian campus");
+assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2472,y:1728,w:600,h:600/,"The circus must occupy a separate two-by-two-block pedestrian campus with a road buffer");
 assert.match(main,/function drawAttractionGrounds\(\)/,"Carnival and circus areas need distinct custom environments");
 assert.match(main,/const verticalStreetNames=\[/,"The north-south grid needs named streets");
 assert.match(main,/const horizontalStreetNames=\[/,"The east-west grid needs named avenues");
@@ -409,6 +409,12 @@ assert.match(main,/JOKER WAY/,"The street grid must use CHAOS CITY themed north-
 assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed east-west names");
 assert.match(main,/verticalStreetName\(ix\),"#245aa8"/,"North-south street signs must be blue");
 assert.match(main,/horizontalStreetName\(iy\),"#287447"/,"East-west street signs must be green");
+assert.match(main,/const parkRides=\[/,"The Midway and circus must expose boardable ride and performance stations");
+assert.match(main,/activeParkRide=r;parkRideEndsAt=now\+7000/,"Park rides must start a timed playable ride sequence");
+assert.match(main,/parkRides\.map\(r=>\(\{r,d:distance\(r\.x,r\.y\)\}\)\)/,"Mobile interaction prompts must recognize ride boarding points");
+assert.match(main,/LAUGHING SKULLS • BOARDING/,"The Midway must include a named coaster station");
+assert.match(main,/WHEEL OF DESTINY/,"The circus must include a visible Wheel of Destiny performance attraction");
+assert.match(main,/FLYING TRAPEZE/,"The circus must include a usable flying trapeze attraction");
 assert.match(main,/const carnivalGames=\[/,"The Midway must have distinct walk-up activity stations");
 assert.match(main,/name:"BASKETBALL"/,"The carnival must include a basketball hoop mini-game");
 assert.match(main,/name:"SHOOT THE DUCKS"/,"The carnival must include a shooting-gallery mini-game");
