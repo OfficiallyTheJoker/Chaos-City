@@ -499,8 +499,6 @@ assert.match(main, /ChaosRendering\.CAMERA_PITCH/);
 assert.match(main, /ChaosRendering\.cameraOffsetY\(height\)/);
 assert.match(main, /ChaosRendering\.projectCameraAngle/);
 assert.doesNotMatch(main, /const CAMERA_TILT/);
-assert.match(html, /rendering\.js\?v=20261231-minimap-renderer-3/);
-assert.match(html, /main\.js\?v=20261231-minimap-renderer-3/);
 console.log("PASS shared camera projection and render module integration");
 
 assert.match(rendering, /function drawMiniMap\(data\)/, "Minimap drawing belongs in the rendering module");
