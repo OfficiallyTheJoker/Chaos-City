@@ -77,6 +77,7 @@
     gangReputation[gangId]=clamp(before+amount,-100,100);
     // Rival factions never all become allies: helping one crew costs standing with its rivals.
     gangFactions.forEach(f=>{if(f.id!==gangId)gangReputation[f.id]=clamp(gangReputation[f.id]-Math.abs(amount)*.42,-100,100);});
+    if(gangReputation[gangId]>=25)gangFactions.forEach(f=>{if(f.id!==gangId)gangReputation[f.id]=Math.min(15,gangReputation[f.id]);});
     const faction=gangFactions.find(f=>f.id===gangId);
     const level=gangReputation[gangId];
     const standing=level>=60?"RESPECTED":level>=25?"KNOWN":level<=-60?"KOS":level<=-25?"HOSTILE":"NEUTRAL";
@@ -289,7 +290,20 @@
           if(rival.health<=0){
             rival.respawnAt=performance.now()+90000;rival.state="down";rival.gangTargetId=null;
             const zone=territories.find(t=>rival.x>=t.x&&rival.x<t.x+t.w&&rival.y>=t.y&&rival.y<t.y+t.h);
-            if(zone)zone.control=clamp(zone.control+(zone.gang===gangFactions.find(f=>f.id===e.gangId)?.name?2:-2),0,100);
+            const winningFaction=gangFactions.find(f=>f.id===e.gangId);
+            if(zone&&winningFaction){
+              if(zone.gang===winningFaction.name)zone.control=clamp(zone.control+4,0,100);
+              else{
+                zone.control=clamp(zone.control-9,0,100);
+                if(zone.control<=0){
+                  zone.gang=winningFaction.name;
+                  zone.color=e.gangId==="velvet"?"#b45aff":e.gangId==="serpents"?"#e6b94b":"#39d353";
+                  zone.control=35;
+                  worldEventMessage=winningFaction.name+" CAPTURED "+zone.id.toUpperCase()+" TERRITORY";
+                  showToast("TERRITORY INVADED — "+winningFaction.name+" TAKE CONTROL");
+                }else worldEventMessage=winningFaction.name+" PUSHING INTO "+zone.id.toUpperCase()+" · "+Math.round(zone.control)+"% CONTROL";
+              }
+            }
             e.state="patrol";e.gangTargetId=null;e.navPath=[];e.navIndex=0;
           }
         }
