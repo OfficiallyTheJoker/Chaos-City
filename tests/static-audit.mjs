@@ -559,6 +559,9 @@ assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20261231-physical-interchange-traffic-1/);
 assert.match(html, /main\.js\?v=20261231-road-elevation-1/);
+assert.match(main, /vehicles\.forEach\(v=>\{if\(!v\.onFreeway&&!v\.onRamp\)queue\.push\(\{depth:v\.y\+14,draw:\(\)=>drawVehicle\(v\)\}\);\}\)/, "Ramp vehicles must not be drawn in the street-level actor queue");
+assert.match(main, /vehicles\.forEach\(v=>\{if\(v\.onFreeway\|\|v\.onRamp\)drawVehicle\(v\);\}\)/, "All ramp and freeway vehicles must render above the bridge occlusion pass");
+console.log("PASS elevated ramp vehicles render above bridge occlusion");
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
 assert.ok(rendering.includes("function drawWetRoadReflections(data)"), "Wet-road reflections belong in rendering.js");
