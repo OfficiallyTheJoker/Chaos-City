@@ -2834,6 +2834,7 @@
       plate(x-52,y-40,104,verticalStreetName(ix),"#245aa8");plate(x-52,y-26,104,horizontalStreetName(iy),"#287447");
     }
   }
+  // RENDER PIPELINE — base surfaces → district campuses → architecture → actors → occlusion → screen grade.
   function drawWorld() {
     if(interiorHome){drawHomeInterior();return;}
     if(interiorGarage){drawGarageInterior();return;}
@@ -2841,7 +2842,8 @@
     ctx.save(); ctx.translate(-camera.x, -camera.y);
     // Lower three-quarter camera: compress the ground plane while actors counter-scale upright.
     ctx.translate(0,cameraOffsetY());ctx.scale(1,CAMERA_PITCH);
-    // PASS 1 · Ground plane, road grid, intersections and street markings.\n    // Asphalt, sidewalks, curb seams and detailed lane markings.
+    // PASS 1 · Ground plane, road grid, intersections and street markings.
+    // Asphalt, sidewalks, curb seams and detailed lane markings.
     ctx.fillStyle="#11161b";ctx.fillRect(0,0,WORLD.w,WORLD.h);
     for(let x=0;x<=WORLD.w;x+=WORLD.block){
       const left=x-WORLD.road/2;
@@ -3043,7 +3045,9 @@
       // Sparse worn asphalt patches, fixed to the world grid (not frame-random).
       if(n>.48){ctx.fillStyle="#080c12";ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(gx+WORLD.road*.72,gy+WORLD.road*.72,8+n*8,3+n*3,n*2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     }
-    // Subtle wet-road sheen catches nearby neon without obscuring lane markings.\n    drawWetRoadReflections();\n    // Directional arrows on the approach lanes, kept clear of crosswalk bars.
+    // Subtle wet-road sheen catches nearby neon without obscuring lane markings.
+    drawWetRoadReflections();
+    // Directional arrows on the approach lanes, kept clear of crosswalk bars.
     for(let gx=0;gx<=WORLD.w;gx+=WORLD.block)for(let gy=0;gy<=WORLD.h;gy+=WORLD.block){
       ctx.save();ctx.translate(gx+WORLD.road*.25,gy+WORLD.road*.72);ctx.globalAlpha=.22;ctx.strokeStyle="#c7ccd5";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(-5,-9);ctx.lineTo(0,-15);ctx.lineTo(5,-9);ctx.moveTo(0,-15);ctx.lineTo(0,4);ctx.stroke();ctx.restore();
@@ -3128,9 +3132,11 @@
         ctx.fillStyle="#0e3025aa";ctx.beginPath();ctx.ellipse(p.x+5,p.y-5,7,3,0,0,Math.PI*2);ctx.fill();
       }
     });
+    // PASS 2 · Destination campuses and landmark structures sit above the street plane.
     drawAttractionGrounds();
     drawStreetNameSigns();
     drawFreewaySupportPlots();
+    // PASS 3 · Building masses, facades, entrances and district architecture.
     buildings.forEach(b=>{
       if(b.x+b.w<camera.x-90||b.y+b.h<camera.y-90||b.x>camera.x+width+90||b.y>camera.y+height+90)return;
       // 2.5D massing: long cast shadow, elevated side planes and diagonal corner seams.
@@ -3898,7 +3904,8 @@
     drawTerritories();
     drawHomeGarageMarker();
     drawWorldEventMarkers();
-    // PASS 4 · World markers, police cruisers and the unified ground-anchor actor depth queue.\n    // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
+    // PASS 4 · World markers, police cruisers and the unified ground-anchor actor depth queue.
+    // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
     drawPolice();
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
@@ -3964,7 +3971,8 @@
       ctx.beginPath();ctx.arc(b.x,b.y,radius,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle="#ffd36a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,radius*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
     });
-    // PASS 5 · Foreground street, foliage, building and elevated-structure occlusion.\n    // All ground-anchored actors were depth-sorted before this foreground occlusion pass.
+    // PASS 5 · Foreground street, foliage, building and elevated-structure occlusion.
+    // All ground-anchored actors were depth-sorted before this foreground occlusion pass.
     // Street fixtures, foliage and building faces now share a foreground depth pass.
     drawStreetPropOcclusion();
     drawTreeOcclusion();
@@ -3983,6 +3991,7 @@
     freewayTraffic.forEach(v=>drawTrafficCar(v));
     if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
     ctx.restore();
+    // PASS 6 · Screen-space lighting, grade and vignette.
     drawCinematicScreenGrade();
     // Screen-space vignette and restrained neon atmosphere frame the play area.
     const vignette=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.22,width*.5,height*.48,Math.max(width,height)*.72);
