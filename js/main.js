@@ -1356,13 +1356,19 @@
     ctx.restore();
   }
   function dispatchPoliceToIncident(x,y,reason="CIVILIAN DISTURBANCE"){
-    const officer=policeUnits.filter(c=>c.health>0&&!c.incidentTarget&&!c.responding)
-      .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
-    if(!officer)return null;
-    officer.incidentTarget={x,y,reason,arriveAt:0};
-    officer.responding=true;officer.navPath=[];officer.navIndex=0;officer.navTimer=0;
-    worldEventMessage="POLICE DISPATCHED · "+reason;
-    return officer;
+    const candidates=[
+      ...policeUnits.filter(unit=>unit.health>0&&!unit.incidentTarget&&!unit.responding).map(unit=>({unit,kind:"foot",distance:Math.hypot(unit.x-x,unit.y-y)})),
+      ...policeVehicles.filter(unit=>unit.health>0&&!unit.incidentTarget&&!unit.responding).map(unit=>({unit,kind:"cruiser",distance:Math.hypot(unit.x-x,unit.y-y)*1.12}))
+    ].sort((a,b)=>a.distance-b.distance);
+    const selected=candidates[0];
+    if(!selected)return null;
+    const unit=selected.unit;
+    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind};
+    unit.responding=true;
+    if(selected.kind==="foot"){unit.navPath=[];unit.navIndex=0;unit.navTimer=0;}
+    else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=0;unit.roadStuckTime=0;}
+    worldEventMessage=(selected.kind==="cruiser"?"CRUISER":"OFFICER")+" DISPATCHED · "+reason;
+    return unit;
   }
   function startRoadRageEvent(){
     const candidates=cityTraffic.filter(v=>!v.roadRageUntil&&Math.abs(v.currentSpeed??v.speed??60)>12);
@@ -1463,7 +1469,19 @@
     policeVehicles.forEach(car=>{
       if(typeof car.health!=="number"){car.health=180;car.maxHealth=180;}
       if(car.health<=0)return;
-      if(wantedLevel>0&&car.responding){
+      if(car.incidentTarget){
+        const call=car.incidentTarget,d=Math.hypot(call.x-car.x,call.y-car.y);
+        if(d>128){
+          movePoliceCruiser(car,call,118,dt);
+        }else{
+          car.angle=Math.atan2(call.y-car.y,call.x-car.x);
+          call.arriveAt=call.arriveAt||cityClock+5;
+          if(cityClock>=call.arriveAt){
+            car.incidentTarget=null;car.responding=false;
+            delete car.roadRoute;car.roadRouteIndex=0;car.roadRouteTimer=0;car.roadStuckTime=0;
+          }
+        }
+      }else if(wantedLevel>0&&car.responding){
         if(wantedState==="pursuit"){
           const target=activeVehicle?{x:activeVehicle.x,y:activeVehicle.y}:{x:player.x,y:player.y};
           const d=Math.hypot(target.x-car.x,target.y-car.y);
