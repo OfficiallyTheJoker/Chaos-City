@@ -32,7 +32,7 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261230-mobile-interaction-prompts-1">
+  <link rel="stylesheet" href="style.css?v=20261231-tipjar-visual-2">
 </head>
 <body>
   <main id="game-shell">
@@ -82,7 +82,24 @@
           <h1>GAME PAUSED</h1>
           <p>Your progress is saved locally on this device.</p>
           <button id="resume-btn" class="primary-btn">RETURN TO THE CITY</button>
-          <a class="tip-jar-pause" href="https://cash.app/$OfficiallyTheJoker" target="_blank" rel="noopener noreferrer"><span class="tip-jar-title">OPTIONAL TIP JAR</span><span>Support better graphics, future development, and the developer’s cost of living.</span><span class="tip-jar-action">LEAVE A TIP ↗</span></a>
+          <a class="tip-jar-pause" href="https://cash.app/$OfficiallyTheJoker" target="_blank" rel="noopener noreferrer" aria-label="Open optional Cash App tip jar">
+            <span class="tip-jar-illustration" aria-hidden="true">
+              <svg viewBox="0 0 96 104" role="presentation" focusable="false">
+                <path d="M28 9h40v9H28z" fill="#d6b35d" stroke="#ffe39a" stroke-width="2"/>
+                <path d="M23 19h50l-4 9 5 9v47c0 8-6 13-14 13H36c-8 0-14-5-14-13V37l5-9z" fill="#a9e8c0" fill-opacity=".22" stroke="#8af0a2" stroke-width="3"/>
+                <path d="M29 39h38v43c0 5-4 8-9 8H38c-5 0-9-3-9-8z" fill="#39d353" fill-opacity=".2"/>
+                <path d="M33 55c7-8 21-8 30 0M33 68c9-7 21-7 30 0" fill="none" stroke="#39d353" stroke-width="2" opacity=".8"/>
+                <circle cx="42" cy="48" r="5" fill="#f5d46d" stroke="#fff0ad"/>
+                <circle cx="55" cy="44" r="5" fill="#f5d46d" stroke="#fff0ad"/>
+                <path d="M48 28v12" stroke="#d9ffe1" stroke-width="2" stroke-linecap="round"/>
+                <path d="M43 33l5 6 5-6" fill="none" stroke="#d9ffe1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="tip-jar-title">OPTIONAL TIP JAR</span>
+            <span class="tip-jar-copy">Drop a little support in the jar to help fund better graphics, future development, and the developer’s cost of living.</span>
+            <span class="tip-jar-action"> <span aria-hidden="true">🫙</span> LEAVE A TIP ON CASH APP ↗</span>
+            <span class="tip-jar-note">Completely optional. Thank you for supporting CHAOS CITY.</span>
+          </a>
           <button id="reset-save-btn" class="reset-save-btn" type="button">WIPE SAVE &amp; START OVER</button>
           <p class="reset-warning">This permanently erases this device’s local game progress.</p>
         </div>
