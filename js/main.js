@@ -465,6 +465,26 @@
     {id:"carnival-grounds",name:"THE MIDWAY",x:1728,y:1728,w:600,h:600,type:"carnival",entry:{x:2028,y:1748}},
     {id:"circus-grounds",name:"THE GRAND CIRCUS",x:2472,y:1728,w:600,h:600,type:"circus",entry:{x:2772,y:1748}}
   ];
+  // The city grid is generated before destination parcels are declared. Remove
+  // any ordinary block buildings, park trees and sidewalk fixtures that intrude
+  // into the two reserved attraction campuses so the venues own their full footprint.
+  const overlapsAttractionParcel=(x,y,w=0,h=0,pad=0)=>attractionZones.some(z=>
+    x+w+pad>z.x&&x-pad<z.x+z.w&&y+h+pad>z.y&&y-pad<z.y+z.h
+  );
+  const cityBuildingsBeforeParkClear=buildings.length;
+  for(let i=buildings.length-1;i>=0;i--){
+    const b=buildings[i];
+    if(overlapsAttractionParcel(b.x,b.y,b.w,b.h,8))buildings.splice(i,1);
+  }
+  const cityPropsBeforeParkClear=props.length;
+  for(let i=props.length-1;i>=0;i--){
+    const p=props[i],pad=p.type==="tree"?30:p.type==="lamp"?24:p.type==="streetSign"?20:16;
+    if(overlapsAttractionParcel(p.x,p.y,p.w||0,p.h||0,pad))props.splice(i,1);
+  }
+  const attractionParcelCleanup={
+    buildingsRemoved:cityBuildingsBeforeParkClear-buildings.length,
+    propsRemoved:cityPropsBeforeParkClear-props.length
+  };
   const attractionCooldowns={carnival:0,circus:0};
   const carnivalGames=[
     {id:"hoops",name:"BASKETBALL",prompt:"HOOPS",x:1809,y:2203,type:"hoops"},
