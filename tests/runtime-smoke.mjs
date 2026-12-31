@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
+const server = http.createServer((request, response) => {
+  const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  const file = path.resolve(root, "." + pathname);
+  if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) {
+    response.writeHead(403).end("Forbidden"); return;
+  }
+  fs.readFile(file, (error, data) => {
+    if (error) { response.writeHead(404).end("Not found"); return; }
+    response.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+    response.end(data);
+  });
+});
+
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const address = server.address();
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("http://127.0.0.1:" + address.port + "/?debug=1", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.ChaosRuntimeChecks?.getState().worldChecked === true, { timeout: 15000 });
+  await page.waitForTimeout(3500);
+
+  const result = await page.evaluate(() => {
+    const canvas = document.getElementById("game");
+    const checks = window.ChaosRuntimeChecks?.getState();
+    const context = canvas?.getContext("2d");
+    const sample = context?.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
+    return {
+      canvasWidth: canvas?.width || 0,
+      canvasHeight: canvas?.height || 0,
+      frameSamples: checks?.frames || 0,
+      worldChecked: checks?.worldChecked || false,
+      issues: checks?.issues || [],
+      sampledPixel: sample ? Array.from(sample) : null,
+      diagnosticsVisible: !!document.getElementById("chaos-runtime-diagnostics")
+    };
+  });
+
+  assert.equal(result.worldChecked, true, "World integrity checks did not execute");
+  assert.ok(result.canvasWidth > 0 && result.canvasHeight > 0, "Game canvas has no drawable size");
+  assert.ok(result.frameSamples >= 30, "Game loop did not continue rendering for the smoke-test window");
+  assert.equal(result.diagnosticsVisible, true, "Debug diagnostics panel did not render");
+  assert.ok(result.sampledPixel && result.sampledPixel[3] > 0, "Canvas did not paint a frame");
+  assert.deepEqual(result.issues.filter(issue => issue.severity === "error" || issue.severity === "fatal"), [],
+    "World integrity or runtime diagnostics reported an error");
+  assert.deepEqual(pageErrors, [], "Browser raised uncaught JavaScript exceptions");
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(700);
+  const mobileCanvas = await page.locator("#game").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
+  assert.ok(mobileCanvas.width > 0 && mobileCanvas.height > 0, "Canvas failed after a mobile-landscape resize");
+  assert.deepEqual(pageErrors, [], "Mobile-landscape resize raised an uncaught JavaScript exception");
+  console.log("PASS browser runtime smoke test:", JSON.stringify({
+    frames: result.frameSamples,
+    canvas: [result.canvasWidth, result.canvasHeight],
+    mobileCanvas: [mobileCanvas.width, mobileCanvas.height],
+    runtimeIssues: result.issues.length
+  }));
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
