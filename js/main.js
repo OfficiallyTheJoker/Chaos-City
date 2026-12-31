@@ -1202,6 +1202,7 @@
       a.state="gangCombat";b.state="gangCombat";a.gangTargetId=b.id;b.gangTargetId=a.id;
       a.alert=b.alert=18;a.attackCooldown=b.attackCooldown=rand(.1,.8);
       worldEventMessage="GANG CLASH · "+gangFactions.find(f=>f.id===a.gangId)?.name+" VS "+gangFactions.find(f=>f.id===b.gangId)?.name;
+      dispatchPoliceToIncident((a.x+b.x)/2,(a.y+b.y)/2,"GANG VIOLENCE");
       return true;
     }
     return false;
