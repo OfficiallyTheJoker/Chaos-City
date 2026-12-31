@@ -402,6 +402,10 @@ assert.match(main,/car\.rampProgress=Math\.min\(1,car\.rampProgress\+car\.speed\
 assert.match(main,/ramp\.role==="on"/,"Ambient traffic must merge from entrance ramps onto the freeway deck");
 assert.match(main,/if\(ramp\.role==="on"\)/,"Ambient traffic must distinguish entrance ramps from exit ramps");
 assert.match(main,/car\.hidden=true;car\.respawnTimer=2\.2/,"Traffic must leave the visible world at street level before new entrance traffic appears");
+assert.match(main,/exitEnabled:true/,"Ramp-fed traffic must remain eligible for the matching freeway exit");
+assert.match(main,/car\.exitEnabled&&/,"Only traffic in the ramp-connected inner lane may take the exit");
+assert.match(main,/if\(v\.hidden\)return/,"Hidden freeway traffic must not render while it respawns");
+assert.match(rendering,/if\(!v\.hidden\)actors\.push/,"Hidden freeway traffic must not affect foreground occlusion");
 assert.match(main,/patrolBlockAnchors=\[\[1,1\],\[4,2\],\[8,1\],\[2,5\],\[6,6\],\[10,4\],\[12,11\],\[13,11\]\]/,"Foot patrol routes must be regenerated across the expanded city");
 for(const facility of ["CHAOS CITY MEDICAL CENTER","CHAOS CITY POLICE HEADQUARTERS","EAST DISTRICT FIRE & RESCUE","CENTRAL FIRE STATION","SOUTH PRECINCT","CITY ELECTRIC GRID OPERATIONS","CITY TELECOMMUNICATIONS EXCHANGE","MUNICIPAL SERVICES DEPOT"]){
   assert.ok(main.includes(facility),"Missing civic facility: "+facility);
