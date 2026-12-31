@@ -295,6 +295,7 @@
   }
   // Initialized before enemy movement can reference it; populated with ride parcels below.
   let carnivalRideFootprints=[];
+  const inCarnivalRide=(x,y,r=0)=>carnivalRideFootprints.some(b=>circleRect(x,y,r,b));
   function moveEnemy(e,dx,dy){
     const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b))||inCarnivalRide(x,y,e.r);
     const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/6));
@@ -478,7 +479,6 @@
     {id:"carousel",x:1910,y:2100,w:88,h:88},
     ...carnivalGames.map(g=>({id:"booth-"+g.id,x:g.x-43,y:g.y-25,w:86,h:50}))
   ];
-  const inCarnivalRide=(x,y,r=0)=>carnivalRideFootprints.some(b=>circleRect(x,y,r,b));
   const inCarnivalGrounds=(x,y,r=0)=>attractionZones.some(z=>z.type==="carnival"&&x+r>z.x&&x-r<z.x+z.w&&y+r>z.y&&y-r<z.y+z.h);
   const verticalStreetNames=["JOKER WAY","CHAOS AVE","LAST LAUGH BLVD","MAYHEM ST","MISCHIEF ST","RINGLEADER RD","CARNIVAL WAY","NEON ALLEY","AFTERHOURS AVE","WILDCARD ST","DEAD MANS CURVE","BACKSTAGE BLVD","MAD HATTER WAY","THE BIG TOP RD","OUTLAW AVE"];
   const horizontalStreetNames=["LAUGH TRACK AVE","FIRECRACKER BLVD","PANDEMONIUM ST","RIOT ROW","BEDLAM AVE","CONFETTI WAY","SPOTLIGHT ST","NOISEMAKER AVE","JESTER ROW","MIDWAY BLVD","HOUSE OF CARDS ST","MAYHEM MILE","FINAL ACT AVE"];
