@@ -666,15 +666,17 @@ assert.match(main,/if\(e\.missionGuard\)renderContractHUD\(\)/,"Guard defeat mus
 console.log("PASS live fixer mission phase transitions after carrier and guard defeats");
 
 // Mission and event points are reserved outside market, garage, property and fuel interaction radii.
-assert.match(main,/function findExclusiveEventPoint\(x,y,clearance=105,minSpacing=190,minPlayerDistance=0,reserve=true\)/,"Mission and event endpoints must use a shared safe-point reservation routine");
-assert.match(main,/publicGarages\\.some\\(g=>Math\\.hypot\\(p\\.x-garageEntrance\\(g\\)\\.x,p\\.y-garageEntrance\\(g\\)\\.y\\)<clearance\\+42\\)/,"Event endpoints must avoid dealership interaction zones");
-assert.match(main,/properties\\.some\\(prop=>Math\\.hypot\\(p\\.x-houseEntrance\\(prop\\)\\.x,p\\.y-houseEntrance\\(prop\\)\\.y\\)<clearance\\+48\\)/,"Event endpoints must avoid property entrances");
-assert.match(main,/gasStations\\.some\\(g=>\\{const pump=gasStationPump\\(g\\);return Math\\.hypot\\(p\\.x-pump\\.x,p\\.y-pump\\.y\\)<clearance\\+76;\\}\\)/,"Event endpoints must avoid fuel pumps");
-assert.match(main,/buildings\\.some\\(b=>b\\.type==="shop"[\\s\\S]*?clearance\\+64\\)/,"Event endpoints must avoid market interaction zones");
-assert.match(main,/findExclusiveEventPoint\\(900,600,112,205\\)/,"Fixer mission locations must be reserved away from other interactions");
-assert.match(main,/findExclusiveEventPoint\\(2050,1450,112,205\\)/,"Race start must use an exclusive interaction location");
-assert.match(main,/findExclusiveEventPoint\\(clamp\\(player\\.x\\+Math\\.cos\\(a\\)\\*d[\\s\\S]*?220,true\\)/,"Random street events must spawn at exclusive locations away from the player");
-assert.match(main,/if\\(interiorGarage\\)[\\s\\S]*?Mission and event interactions always win[\\s\\S]*?if\\(activeContract&&contractCarrierDrop[\\s\\S]*?if\\(!activeContract&&Math\\.hypot\\(player\\.x-contractContact/,"Mission and event interaction handling must precede market, property, fuel and garage checks");
-assert.match(main,/releaseEventPoint\\(encounter\\);encounter=null/,"Expired and completed street events must release their reserved interaction location");
-assert.match(main,/findExclusiveEventPoint\\(e\\.x,e\\.y,82,145,0,false\\)/,"Recovered mission packages must be placed outside conflicting interactions");
+assert.ok(main.includes("function findExclusiveEventPoint(x,y,clearance=105,minSpacing=190,minPlayerDistance=0,reserve=true)"),"Mission and event endpoints must use a shared safe-point reservation routine");
+assert.ok(main.includes("publicGarages.some(g=>Math.hypot(p.x-garageEntrance(g).x,p.y-garageEntrance(g).y)<clearance+42)"),"Event endpoints must avoid dealership interaction zones");
+assert.ok(main.includes("properties.some(prop=>Math.hypot(p.x-houseEntrance(prop).x,p.y-houseEntrance(prop).y)<clearance+48)"),"Event endpoints must avoid property entrances");
+assert.ok(main.includes("gasStations.some(g=>{const pump=gasStationPump(g);return Math.hypot(p.x-pump.x,p.y-pump.y)<clearance+76;})"),"Event endpoints must avoid fuel pumps");
+assert.ok(main.includes('buildings.some(b=>b.type==="shop"&&Math.hypot('),"Event endpoints must avoid market interaction zones");
+assert.ok(main.includes("findExclusiveEventPoint(900,600,112,205)"),"Fixer mission locations must be reserved away from other interactions");
+assert.ok(main.includes("findExclusiveEventPoint(2050,1450,112,205)"),"Race start must use an exclusive interaction location");
+assert.ok(main.includes("findExclusiveEventPoint(clamp(player.x+Math.cos(a)*d,30,WORLD.w-30),clamp(player.y+Math.sin(a)*d,30,WORLD.h-30),108,170,220,true)"),"Random street events must spawn at exclusive locations away from the player");
+const interactAt=main.indexOf("function interact()"),priorityAt=main.indexOf("Mission and event interactions always win",interactAt),marketAt=main.indexOf('buildings.filter(b=>b.type==="shop")',interactAt),garageAt=main.indexOf("const nearbyGarage=",interactAt);
+assert.ok(interactAt>=0&&priorityAt>interactAt&&marketAt>priorityAt&&garageAt>priorityAt,"Mission and event interaction handling must precede market and garage checks");
+assert.ok(main.includes("releaseEventPoint(encounter);credits+=reward;playerXP+=75;encounter=null;"),"Completed street events must release their reserved interaction location");
+assert.ok(main.includes('releaseEventPoint(encounter);encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";'),"Expired street events must release their reserved interaction location");
+assert.ok(main.includes("findExclusiveEventPoint(e.x,e.y,82,145,0,false)"),"Recovered mission packages must be placed outside conflicting interactions");
 console.log("PASS exclusive mission and event endpoints, interaction priority, and reservation cleanup");
