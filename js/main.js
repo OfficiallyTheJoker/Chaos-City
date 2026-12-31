@@ -2625,6 +2625,7 @@
     const minY=Math.max(0,Math.floor((camera.y-130)/WORLD.block)),maxY=Math.min(horizontalStreetNames.length-1,Math.ceil((camera.y+height/CAMERA_PITCH+130)/WORLD.block));
     for(let ix=minX;ix<=maxX;ix++)for(let iy=minY;iy<=maxY;iy++){
       const x=ix*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8,y=iy*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8;
+      if(inCarnivalGrounds(x,y,0))continue;
       ctx.fillStyle="#050a12";ctx.beginPath();ctx.ellipse(x+4,y+5,15,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#263544";ctx.fillRect(x-2,y-43,4,47);ctx.fillStyle="#9aa9b8";ctx.fillRect(x-1,y-42,1,44);
       const plate=(px,py,w,label,fill)=>{ctx.fillStyle="#07111a";ctx.fillRect(px,py,w,12);ctx.fillStyle=fill;ctx.fillRect(px+1,py+1,w-2,10);ctx.strokeStyle="#aab9c8";ctx.lineWidth=.7;ctx.strokeRect(px+.5,py+.5,w-1,11);ctx.fillStyle="#f1f5f7";ctx.font="900 6.5px Inter";ctx.textAlign="center";ctx.fillText(label,px+w/2,py+8,w-5);};
       plate(x-52,y-40,104,verticalStreetName(ix),"#245aa8");plate(x-52,y-26,104,horizontalStreetName(iy),"#287447");
