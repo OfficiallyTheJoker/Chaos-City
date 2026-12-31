@@ -1400,7 +1400,7 @@
     // Lane indices and spawn positions are derived from the new perimeter so no
     // vehicle remains trapped in the former 3,000 x 2,400 map footprint.
     const verticalRoads=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
-    const horizontalRoads=[1,2,5,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n)); // Remove any street whose pavement overlaps a pedestrian attraction.
+    const horizontalRoads=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n)); // Remove any street whose pavement overlaps a pedestrian attraction.
     const verticalPositions=[WORLD.h*.12,WORLD.h*.62];
     const horizontalPositions=[WORLD.w*.12,WORLD.w*.62];
     verticalRoads.forEach(road=>{
