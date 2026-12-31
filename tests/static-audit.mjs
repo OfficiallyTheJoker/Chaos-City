@@ -187,18 +187,18 @@ assert.match(main,/Math\.max\(0,distance-54\)/,"The stop line must leave the int
 
 console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
 
-assert.match(main,/Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets/);
-assert.match(main,/type:"bench"/);
-assert.match(main,/type:"bin"/);
-assert.match(main,/type:"utility"/);
+assert.match(worldGeneration,/Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets/);
+assert.match(worldGeneration,/type:"bench"/);
+assert.match(worldGeneration,/type:"bin"/);
+assert.match(worldGeneration,/type:"utility"/);
 assert.match(main,/Compact curbside props sit within the sidewalk strip and cast grounded shadows/);
 
 assert.match(main,/Projected storefront awning and hanging blade sign add a readable street-facing layer/,"Nightlife and retail facades need projecting street-level signs and awnings");
 assert.match(main,/const awnY=doorY-doorH\*\.88/,"Awnings must be grounded relative to the entrance");
 assert.match(main,/const signX=doorX\+doorW\+13\+proj/,"Blade signs must project beside the doorway");
 
-assert.match(main,/Street-name and wayfinding posts occupy the sidewalk corners/);
-assert.match(main,/type:"streetSign"/);
+assert.match(worldGeneration,/Street-name and wayfinding posts occupy the sidewalk corners/);
+assert.match(worldGeneration,/type:"streetSign"/);
 assert.match(main,/Slim reflective street-name blade on a raised post/);
 assert.match(main,/const behind=actors.some\(a=>Math\.abs\(a\.x-p\.x-2\)/);
 
@@ -381,7 +381,7 @@ assert.match(main,/ctx\.fillRect\(0,bottom-3,WORLD\.w,5\)/,"The final freeway oc
 assert.match(main,/attractionZones\.some\(z=>x\+25>z\.x/,"Vehicles must be physically excluded from pedestrian-only attraction grounds");
 assert.match(main,/attractionCooldowns\[type\]=now\+120000/,"Carnival and circus activities must be interactable with a cooldown");
 assert.match(main,/const downtown=centerX<WORLD\.w\*\.5&&centerY<WORLD\.h\*\.5/,"Downtown blocks must use structured commercial frontage parcels");
-assert.match(main,/Residential and mixed-use blocks use side-by-side frontage lots/,"Residential lots must face the public street");
+assert.match(worldGeneration,/Residential and mixed-use blocks use side-by-side frontage lots/,"Residential lots must face the public street");
 assert.match(main,/function buildingStreetEntrance\(b\)/,"Available building interactions must align with the visible doorway");
 assert.match(main,/function updateMobileInteractionPrompt\(\)/,"Touch controls must show contextual actions near available entrances");
 assert.match(main,/setInterval\(updateMobileInteractionPrompt,120\)/,"Mobile interaction prompts must refresh while the player moves");
