@@ -410,6 +410,14 @@ assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed 
 assert.match(main,/verticalStreetName\(ix\),"#245aa8"/,"North-south street signs must be blue");
 assert.match(main,/horizontalStreetName\(iy\),"#287447"/,"East-west street signs must be green");
 assert.match(main,/const parkRides=\[/,"The Midway and circus must expose boardable ride and performance stations");
+assert.match(main,/if\(trafficLaneCrossesAttraction\(true,road\)\)continue/,"Ambient parking must skip vertical streets that intersect attraction campuses");
+assert.match(main,/if\(trafficLaneCrossesAttraction\(false,road\)\)continue/,"Ambient parking must skip horizontal streets that intersect attraction campuses");
+assert.match(main,/function parkingSlotClear\(p,v,ambientSet=new Set\(\),assigned=\[\]\)/,"Parking placement must evaluate only already-assigned ambient cars");
+assert.match(main,/attractionZones\.some\(z=>p\.x\+30>z\.x/,"Parked cars must never be placed inside attraction campuses");
+assert.match(main,/freewayRampPaths\.some\(r=>rampDistance\(p\.x,p\.y,r\)\.distance<52\)/,"Parked cars must stay clear of freeway ramps");
+assert.match(main,/fallback-h-/,"Parking fallback must also scan horizontal streets when vertical spaces are blocked");
+assert.match(main,/v\.parkingSlot\)\{v\.speed=0;v\.occupied=false;v\.onFreeway=false;v\.onRamp=false/,"Redistributed cars must be reset to a drivable parked state");
+
 assert.match(main,/const parkLamp=/,"Both attraction campuses must use raised 2.5D lighting props");
 assert.match(main,/const parkBench=/,"Both attraction campuses must include dimensional street furniture");
 assert.match(main,/paving\(cx-20,z\.y\+20,40,z\.h-40,20\)/,"Park promenades must have detailed tiled paving");
