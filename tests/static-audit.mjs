@@ -13,8 +13,9 @@ const runtimeChecks = read("js/runtime-checks.js");
 const worldGeneration = read("js/world-generation.js");
 const rendering = read("js/rendering.js");
 const geometry = read("js/geometry.js");
+const roadNetwork = read("js/road-network.js");
 
-for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering], ["geometry.js", geometry]]) {
+for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering], ["geometry.js", geometry], ["road-network.js", roadNetwork]]) {
   new Function(source);
   console.log("PASS JavaScript syntax:", name);
 }
@@ -559,6 +560,16 @@ assert.match(main,/ChaosRendering\.drawRailCrossingSignals\(\{ctx,WORLD,cityCloc
 assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be modular");
 assert.match(rendering,/CAMERA_PITCH, cityClock = 0/,"Train renderer must receive its animation clock explicitly");
 assert.match(main,/drawCityTrain\(\{ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock\}\)/,"Train animation clock must be passed into the renderer");
+assert.match(html,/road-network\.js\?v=20261231-road-network-1/,"Shared road-network module must load before the game loop");
+assert.match(roadNetwork,/function createSegment\(spec\)/,"Road network must expose continuous road segments");
+assert.match(roadNetwork,/function tangentContinuity\(a,b,tolerance=/,"Road network must validate tangent continuity");
+assert.match(roadNetwork,/function connectedPosition\(a,b,tolerance=/,"Road network must validate endpoint continuity");
+assert.match(roadNetwork,/sampleDistance:atDistance,project,/,"Road segments must expose arc-length sampling and projection");
+assert.match(roadNetwork,/contains:\(x,y,margin=0\)/,"Road segments must expose drivable-surface containment");
+assert.match(roadNetwork,/laneCenter:\(progress,laneIndex,direction=1\)/,"Road segments must expose lane-center calculations");
+assert.match(roadNetwork,/elevation:z0\+\(z1-z0\)\*smooth/,"Road segments must expose continuous elevation profiles");
+console.log("PASS shared continuous road-network geometry module");
+
 assert.match(rendering,/Couplers and hoses visibly connect the three rolling-stock sections/,"Train cars retain connected couplers");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
 assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
