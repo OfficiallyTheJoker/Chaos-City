@@ -404,7 +404,7 @@
     const massHeight=clamp(baseHeight+heightVariation+districtLift,20,62);
     return { x,y,w,h,id,...selected,district,architecture,massHeight,wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
   }
-  buildCity();
+  window.ChaosWorldGeneration.generateBaseCityGeometry({WORLD,buildings,props,makeBuilding,clamp,seeded});
 
   // Dedicated attraction parcels occupy the expanded southern edge of the map.
   // Two complete 2x2-block destination campuses aligned to arterial curb lines.
