@@ -569,6 +569,12 @@ assert.match(roadNetwork,/contains:\(x,y,margin=0\)/,"Road segments must expose 
 assert.match(roadNetwork,/laneCenter:\(progress,laneIndex,direction=1\)/,"Road segments must expose lane-center calculations");
 assert.match(roadNetwork,/elevation:z0\+\(z1-z0\)\*smooth/,"Road segments must expose continuous elevation profiles");
 console.log("PASS shared continuous road-network geometry module");
+assert.match(main,/const freewayRoadSegments=new Map\(freewayRampPaths\.map/,"Freeway ramps must share road-network segment geometry");
+assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.project\(px,py\)/,"Ramp collision and progress must use shared road projection");
+assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.sample\(t\)/,"Ramp rendering must use shared road samples");
+assert.doesNotMatch(main,/v\.x=ramp\.x2;v\.y=ramp\.laneY/,"Freeway merges must not teleport vehicles");
+assert.match(main,/x2:1500,y2:1200,laneY:630,dir:-1/,"Opposing exit ramps must join distinct surface-road positions");
+console.log("PASS continuous freeway ramp geometry, rendering and merge invariants");
 
 assert.match(rendering,/Couplers and hoses visibly connect the three rolling-stock sections/,"Train cars retain connected couplers");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
