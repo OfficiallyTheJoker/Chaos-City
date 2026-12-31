@@ -60,6 +60,30 @@
     {id:"outskirts",gang:"DUST DEVILS",color:"#39d353",x:0,y:1800,w:2100,h:1800,control:66},
     {id:"southeast",gang:"DUST DEVILS",color:"#39d353",x:2100,y:1800,w:2100,h:1800,control:66}
   ];
+  const gangFactions=[
+    {id:"velvet",name:"THE VELVET JACKALS"},
+    {id:"serpents",name:"IRON SERPENTS"},
+    {id:"dust",name:"DUST DEVILS"}
+  ];
+  const gangReputation={velvet:-5,serpents:-5,dust:-5};
+  let nextGangConflictAt=38;
+  const gangIdAt=(x,y)=>{
+    const zone=territories.find(t=>x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.h);
+    return zone?.gang==="THE VELVET JACKALS"?"velvet":zone?.gang==="IRON SERPENTS"?"serpents":"dust";
+  };
+  function changeGangReputation(gangId,amount,reason=""){
+    if(!gangId||!Object.prototype.hasOwnProperty.call(gangReputation,gangId)||!amount)return;
+    const before=gangReputation[gangId];
+    gangReputation[gangId]=clamp(before+amount,-100,100);
+    // Rival factions never all become allies: helping one crew costs standing with its rivals.
+    gangFactions.forEach(f=>{if(f.id!==gangId)gangReputation[f.id]=clamp(gangReputation[f.id]-Math.abs(amount)*.42,-100,100);});
+    const faction=gangFactions.find(f=>f.id===gangId);
+    const level=gangReputation[gangId];
+    const standing=level>=60?"RESPECTED":level>=25?"KNOWN":level<=-60?"KOS":level<=-25?"HOSTILE":"NEUTRAL";
+    showToast(faction.name+" · "+standing+" ("+(level>0?"+":"")+Math.round(level)+")");
+    if(reason)worldEventMessage=faction.name+" REPUTATION · "+reason;
+    saveGame();
+  }
   let wantedLevel=0,policeHeat=0,lastCrimeReportAt=0,policeUnits=[],policeVehicles=[],encounter=null,nextEncounterAt=0;
   let wantedState="pursuit",lostSightTimer=0,lastKnownPlayer={x:260,y:260};
   let tournament={active:false,checkpoint:0,startedAt:0,route:[],best:0};
@@ -186,8 +210,12 @@
     if(window.ChaosAudio)window.ChaosAudio.sfx("hit");
     if(!e||e.health<=0)return;
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
+    if(!e.playerProvoked){
+      e.playerProvoked=true;e.provokedUntil=cityClock+24;
+      changeGangReputation(e.gangId,-12,"PLAYER ATTACK");
+    }else e.provokedUntil=cityClock+24;
     reportCrimeAt(e.x,e.y,"ASSAULT");
-    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}showToast("HOSTILE NEUTRALIZED");}
+    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked)changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");showToast("HOSTILE NEUTRALIZED");}
   }
   function attack(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
@@ -247,12 +275,34 @@
       if(e.burnUntil && performance.now()<e.burnUntil && performance.now()>=e.burnNextAt){
         e.burnNextAt=performance.now()+500;damageEnemy(e,5);
       }
+      if(e.state==="gangCombat"){
+        const rival=enemies.find(other=>other.id===e.gangTargetId&&other.health>0&&other.gangId!==e.gangId);
+        if(!rival){e.state="patrol";e.gangTargetId=null;e.navPath=[];e.navIndex=0;return;}
+        const rivalDistance=Math.hypot(rival.x-e.x,rival.y-e.y);
+        e.facing=Math.atan2(rival.y-e.y,rival.x-e.x);
+        if(rivalDistance>26){
+          e.navTimer=(e.navTimer||0)-dt;
+          if(e.navTimer<=0||!e.navPath||e.navIndex>=e.navPath.length)setEnemyNavigation(e,rival.x,rival.y);
+          followEnemyNavigation(e,dt,e.chaseSpeed||96);
+        }else if(e.attackCooldown<=0){
+          e.attackCooldown=1.15;rival.health=Math.max(0,rival.health-(e.damage||10)*.72);rival.hitFlash=.16;
+          if(rival.health<=0){
+            rival.respawnAt=performance.now()+90000;rival.state="down";rival.gangTargetId=null;
+            const zone=territories.find(t=>rival.x>=t.x&&rival.x<t.x+t.w&&rival.y>=t.y&&rival.y<t.y+t.h);
+            if(zone)zone.control=clamp(zone.control+(zone.gang===gangFactions.find(f=>f.id===e.gangId)?.name?2:-2),0,100);
+            e.state="patrol";e.gangTargetId=null;e.navPath=[];e.navIndex=0;
+          }
+        }
+        return;
+      }
       const dist=Math.hypot(player.x-e.x,player.y-e.y);
-      const angleToPlayer=Math.atan2(player.y-e.y,player.x-e.x);
+      const angleToPlayer=Math.atan2(player.y-e.y,e.x===player.x?1:player.x-e.x);
       const angleDiff=Math.atan2(Math.sin(angleToPlayer-e.facing),Math.cos(angleToPlayer-e.facing));
       const runningVisible=(keys.has("shift")||runTouch);
       const detectionRange=(e.detect||165)*(runningVisible?1.35:1);
-      const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y);
+      const gangStanding=gangReputation[e.gangId]??-5;
+      const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y)&&
+        (gangStanding<=-35||cityClock<(e.provokedUntil||0));
       if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
       else if(e.state==="chase"||e.state==="attack"){
         e.alert-=dt;
@@ -356,7 +406,7 @@
     const center=nearestOpenGround(anchor.x,anchor.y,radius);
     const route=buildPatrolLoop(center,radius);
     enemies.push({
-      ...role,x:center.x,y:center.y,r:radius,
+      ...role,x:center.x,y:center.y,r:radius,gangId:gangIdAt(center.x,center.y),
       maxHealth:role.health,route,index:0,state:"patrol",facing:0,alert:0,
       attackCooldown:0,hitFlash:0,id:5+i,homeX:center.x,homeY:center.y,respawnAt:0,
       navPath:[],navIndex:0,navTimer:0,stuckTime:0,lastNavX:center.x,lastNavY:center.y
@@ -788,7 +838,7 @@
   }
   function saveGame() {
     try {
-      const snapshot = {version:11,nextVehicleId,homePropertyId,ownedPropertyIds:properties.filter(p=>p.owned).map(p=>p.id),ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0}))};
+      const snapshot = {version:12,gangReputation:{...gangReputation},nextVehicleId,homePropertyId,ownedPropertyIds:properties.filter(p=>p.owned).map(p=>p.id),ownedVehicles:vehicles.filter(v=>v.owned).map(v=>({id:v.id,name:v.name,style:v.style,color:v.color,x:v.x,y:v.y,angle:v.angle,health:v.health,maxHealth:v.maxHealth,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0})),x:player.x,y:player.y,specialUnlocked,specialReadyAt,flagGunFound,flagGunAmmo,credits,playerXP,contractsCompleted,activeContractId:activeContract?.id||null,equipment,wantedLevel,territories:territories.map(t=>({id:t.id,control:t.control})),tournamentBest:tournament.best,vehicles:vehicles.filter(v=>!v.owned).map(v=>({id:v.id,x:v.x,y:v.y,angle:v.angle,health:v.health,fuel:v.fuel??100,wreckedAt:v.wreckedAt||0}))};
       localStorage.setItem("chaosCityAlpha01", JSON.stringify(snapshot));
       saveState.innerHTML = "<i></i> PROGRESS SAVED";
     } catch (_) { saveState.textContent = "LOCAL SAVE UNAVAILABLE"; }
@@ -811,6 +861,7 @@
       combat.maxHealth=100+equipment.health*20;combat.health=combat.maxHealth;
       player.speed=190*(1+equipment.speed*.12);combatDamage=35+equipment.damage*8;
       activeContract=contracts.find(c=>c.id===data.activeContractId)||null;
+      if(data.gangReputation&&typeof data.gangReputation==="object")gangFactions.forEach(f=>{if(Number.isFinite(data.gangReputation[f.id]))gangReputation[f.id]=clamp(data.gangReputation[f.id],-100,100);});
       wantedLevel=clamp(data.wantedLevel||0,0,5);
       if(Array.isArray(data.territories))data.territories.forEach(saved=>{const t=territories.find(v=>v.id===saved.id);if(t&&Number.isFinite(saved.control))t.control=clamp(saved.control,0,100);});
       tournament.best=Number.isFinite(data.tournamentBest)?data.tournamentBest:0;
@@ -1120,7 +1171,25 @@
     releasePoliceToPatrol();
     showToast("POLICE CALLED OFF THE SEARCH — WANTED LEVEL CLEARED");
   }
+  function startGangSkirmish(){
+    const candidates=enemies.filter(e=>e.health>0&&e.state==="patrol"&&Math.hypot(e.x-player.x,e.y-player.y)>440);
+    if(candidates.length<2)return false;
+    for(let i=0;i<candidates.length;i++){
+      const a=candidates[i];
+      const b=candidates.find(other=>other!==a&&other.gangId!==a.gangId&&Math.hypot(other.x-a.x,other.y-a.y)<560);
+      if(!b)continue;
+      a.state="gangCombat";b.state="gangCombat";a.gangTargetId=b.id;b.gangTargetId=a.id;
+      a.alert=b.alert=18;a.attackCooldown=b.attackCooldown=rand(.1,.8);
+      worldEventMessage="GANG CLASH · "+gangFactions.find(f=>f.id===a.gangId)?.name+" VS "+gangFactions.find(f=>f.id===b.gangId)?.name;
+      return true;
+    }
+    return false;
+  }
   function updateWorldSystems(dt){
+    if(cityClock>=nextGangConflictAt){
+      if(startGangSkirmish())nextGangConflictAt=cityClock+rand(42,72);
+      else nextGangConflictAt=cityClock+12;
+    }
     // Patrol officers are present in the city, but remain neutral until they witness a crime.
     if(!policeUnits.length){
       [[300,145],[900,445],[1500,745],[2100,1045],[600,1450]].forEach(([x,y])=>{
