@@ -102,11 +102,83 @@
     ctx.restore();
   
   }
+  function drawBuildingOcclusion(data) {
+    const { ctx, player, activeVehicle, enemies, policeUnits, policeVehicles, vehicles, pedestrians, cityTraffic, freewayTraffic, buildings, seeded } = data;
+
+    const actors=[];
+    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:18});
+    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:28});
+    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||14});});
+    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:25}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:25});});
+    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
+    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
+    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
+    buildings.forEach(b=>{
+      const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
+      const dx=Math.round(height*.62),dy=Math.round(height*.42);
+      const frontY=b.y+b.h+dy;
+      const occluded=actors.some(a=>
+        a.y+a.r<frontY+1 && a.y+a.r>b.y-10 &&
+        a.x+a.r>b.x-2 && a.x-a.r<b.x+b.w+dx+2
+      );
+      if(!occluded)return;
+      // Rebuild only the two visible mass faces; the roof and signage remain
+      // in the original pass, while these planes now correctly sit in front.
+      ctx.fillStyle="#080b13";
+      ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);
+      ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+dx,b.y+b.h+dy);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#0c111c";
+      ctx.beginPath();ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+dx,b.y+dy);
+      ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.closePath();ctx.fill();
+      // Stronger 2.5D corner read: a dark return seam, narrow lit arris and
+      // grounded plinth separate the front and side planes at street level.
+      const cornerAccent=b.district==="downtown"?"#9aabbd":b.district==="industrial"?"#d39b37":b.district==="carnival"?"#e45bb8":"#65b98a";
+      ctx.save();ctx.lineJoin="round";
+      ctx.strokeStyle="#02050bd9";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx,b.y+dy+2);ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy-1);ctx.stroke();
+      ctx.strokeStyle="#c5d3e044";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-2,b.y+dy+4);ctx.lineTo(b.x+b.w+dx-2,b.y+b.h+dy-3);ctx.stroke();
+      // The chamfer catches a small district-colored edge highlight without
+      // changing the building footprint or its collision/navigation shape.
+      ctx.strokeStyle=cornerAccent+"88";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-1,b.y+b.h*.62+dy*.62);ctx.lineTo(b.x+b.w+dx-1,b.y+b.h+dy-5);ctx.stroke();
+      // Street-facing foundation seam ties the extruded wall into the sidewalk.
+      ctx.strokeStyle="#020308cc";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(b.x+dx+2,b.y+b.h+dy-2);ctx.lineTo(b.x+b.w+dx-2,b.y+b.h+dy-2);ctx.stroke();
+      ctx.strokeStyle=cornerAccent+"55";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+dx+5,b.y+b.h+dy-4);ctx.lineTo(b.x+b.w+dx-5,b.y+b.h+dy-4);ctx.stroke();
+      ctx.restore();
+      // Beveled silhouette catches cool ambient light on exposed roof and side edges.
+      ctx.save();ctx.lineJoin="round";
+      ctx.strokeStyle="#b8c7dc38";ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+dx,b.y+dy);ctx.stroke();
+      ctx.strokeStyle="#02050b99";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(b.x+1,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w+dx,b.y+b.h+dy);ctx.stroke();
+      ctx.strokeStyle=b.neon+"55";ctx.lineWidth=.8;
+      ctx.beginPath();ctx.moveTo(b.x+b.w+dx-1,b.y+dy+5);ctx.lineTo(b.x+b.w+dx-1,b.y+b.h+dy-3);ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle=b.neon+"66";ctx.lineWidth=1;
+      for(let f=1;f<=3;f++){
+        const fy=b.y+b.h+dy*f/4;
+        ctx.beginPath();ctx.moveTo(b.x+dx*f/4,fy);ctx.lineTo(b.x+b.w+dx*f/4,fy);ctx.stroke();
+      }
+      const rows=Math.max(2,Math.floor(height/8));
+      for(let f=0;f<rows;f++){
+        const fy=b.y+dy+(b.h/rows)*f+4;
+        ctx.fillStyle=seeded(b.id*47+f)>.35?b.neon+"aa":"#344052";
+        ctx.fillRect(b.x+b.w+dx*.28,fy,Math.max(3,dx*.48),3);
+      }
+    });
+  
+  }
   window.ChaosRendering = Object.freeze({
     CAMERA_PITCH,
     cameraOffsetY,
     projectCameraAngle,
     drawMiniMap,
+    drawBuildingOcclusion,
     drawAtmosphericLighting,
     drawCinematicScreenGrade,
     drawDepthQueue
