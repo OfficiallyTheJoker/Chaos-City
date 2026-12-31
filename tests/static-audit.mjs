@@ -403,7 +403,7 @@ assert.match(main,/const coaster=\[\{x:2100,y:2028,h:48\}/,"The roller coaster m
 assert.match(main,/trafficLaneCrossesAttraction\(vertical,roadIndex\)/,"Traffic route graph must reject lanes overlapping pedestrian attractions");
 assert.match(main,/!trafficLaneCrossesAttraction\(turnVertical,turnRoadIndex\)/,"Dynamically rerouted traffic must never turn onto a lane through an attraction");
 assert.match(main,/const attraction=attractionZones\.some/,"Vehicles must remain excluded from attraction parcels");
-assert.match(main,/if\(inCarnivalGrounds\(x,y,0\)\)continue/,"Street signs must not be drawn inside the carnival");
+assert.match(main,/attractionZones\.some\(z=>x>=z\.x&&x<=z\.x\+z\.w&&y>=z\.y&&y<=z\.y\+z\.h\)/,"Street signs must not be drawn inside either pedestrian park campus");
 
 assert.match(main,/JOKER WAY/,"The street grid must use CHAOS CITY themed north-south names");
 assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed east-west names");
