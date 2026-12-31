@@ -154,6 +154,21 @@ try {
   assert.equal(rampEntryProbe.wrongWay,null,"Wrong-way traffic must not acquire a freeway entrance");
   assert.equal(rampEntryProbe.slow,null,"Slow vehicles must not acquire a freeway entrance");
   assert.equal(rampEntryProbe.alreadyOnRamp,null,"Vehicles already on a ramp must not reacquire an entrance");
+  const rampElevationProbe = await page.evaluate(() => {
+    const api=window.ChaosFreewayDiagnostics;
+    const on=api?.rampSample("eastbound-on",.75),off=api?.rampSample("eastbound-off",.25);
+    if(!api||!on||!off)return {available:false};
+    return {available:true,ground:api.vehicleRoadElevation(1217,1500,{onRamp:false,onFreeway:false}),
+      deck:api.vehicleRoadElevation(1090,610,{onRamp:false,onFreeway:true}),
+      onRamp:api.vehicleRoadElevation(on.x,on.y,{onRamp:true,onFreeway:false}),
+      offRamp:api.vehicleRoadElevation(off.x,off.y,{onRamp:true,onFreeway:false})};
+  });
+  assert.equal(rampElevationProbe.available,true,"Freeway elevation diagnostic did not initialize");
+  assert.equal(rampElevationProbe.ground,0,"Street-level vehicles must remain at ground elevation");
+  assert.equal(rampElevationProbe.deck,24,"Freeway deck vehicles must use elevated collision height");
+  assert.ok(rampElevationProbe.onRamp>12&&rampElevationProbe.onRamp<24,"Ascending ramp collision height must rise above street traffic");
+  assert.ok(rampElevationProbe.offRamp>12&&rampElevationProbe.offRamp<24,"Descending ramp collision height must fall toward street traffic");
+
 
   const geometryProbe = await page.evaluate(() => ({
     circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),

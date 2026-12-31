@@ -4018,12 +4018,24 @@ function drawFreewaySupportPlots(){
     }).filter(q=>q.p.distance<46&&q.p.progress<.19&&q.alignment>.42)
       .sort((a,b)=>a.p.distance-b.p.distance)[0]||null;
   }
+  function vehicleRoadElevation(v,x=v?.x,y=v?.y,knownRamp=null){
+    if(v?.onFreeway)return 24;
+    if(!v?.onRamp)return 0;
+    const nearest=knownRamp||freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
+      .sort((a,b)=>a.p.distance-b.p.distance)[0];
+    return nearest&&nearest.p.distance<80?nearest.p.elevation:0;
+  }
   // Read-only freeway probes are exposed only in the automated/debug build.
   if(new URLSearchParams(location.search).get("debug")==="1"){
     window.ChaosFreewayDiagnostics=Object.freeze({
       rampEntryCandidate:(x,y,v)=>{
         const q=rampEntryCandidate(x,y,v);
         return q?Object.freeze({id:q.r.id,progress:q.p.progress,distance:q.p.distance,alignment:q.alignment}):null;
+      },
+      vehicleRoadElevation:(x,y,v)=>vehicleRoadElevation(v,x,y),
+      rampSample:(id,progress)=>{
+        const p=freewayRoadSegments.get(id)?.sample(progress);
+        return p?Object.freeze({x:p.x,y:p.y,elevation:p.elevation}):null;
       }
     });
   }
@@ -4034,6 +4046,9 @@ function drawFreewaySupportPlots(){
     const rampHit=nearestRamp?.p.distance<43?nearestRamp:null;
     const ramp=rampHit?.p.progress<.10;
     const rampApproach=!!rampEntryCandidate(x,y,v);
+    const roadElevation=vehicleRoadElevation(v,x,y,nearestRamp);
+    const sameGroundLevel=roadElevation<12;
+    const sameDeckLevel=!sameGroundLevel;
     const rampSurfaceViolation=!!v?.onRamp&&(!nearestRamp||
       (nearestRamp.p.progress<.97&&(!freewayRoadSegments.get(nearestRamp.r.id).contains(x,y,8)||nearestRamp.p.distance>44)));
     const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
@@ -4048,10 +4063,10 @@ function drawFreewaySupportPlots(){
       rampSurfaceViolation||
       (raisedDeck&&!v?.onFreeway&&!ramp&&!v?.onRamp)||
       (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!rampHit)||
-      vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
-      policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
-      cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27)||
-      (v?.onFreeway&&freewayTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<43));
+      (sameGroundLevel&&vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50))||
+      (sameGroundLevel&&policeVehicles.some(o=>o.health>0&&Math.hypot(o.x-x,o.y-y)<50))||
+      (sameGroundLevel&&cityTraffic.some(o=>Math.hypot(o.x-x,o.y-y)<27))||
+      (sameDeckLevel&&freewayTraffic.some(o=>!o.hidden&&Math.hypot(o.x-x,o.y-y)<43));
   }
   // Abandoned wrecks are cleared by city recovery crews after 75 seconds.
   // Player-owned wrecks are towed back to the home garage instead of being lost.
@@ -4153,20 +4168,23 @@ function drawFreewaySupportPlots(){
       const q=freewayRampPaths.filter(r=>r.role==="off").map(r=>rampDistance(v.x,v.y,r)).sort((a,b)=>a.distance-b.distance)[0];
       if(q&&q.progress>.965&&q.distance<52){v.onRamp=false;showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");}
     }
-    // Police cruisers have their own hull and can be disabled by a high-speed ram.
-    policeVehicles.forEach(car=>{
-      if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
-      if(Math.abs(v.speed)>32)damagePoliceVehicle(car,Math.min(65,Math.abs(v.speed)*.24));
-      v.speed*=-.2;
-      if(Math.abs(v.speed)>85)damageVehicle(v,7);
-    });
-    // Ram damage is substantial but does not instantly erase a full-health hostile.
-    enemies.forEach(e=>{
-      if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
-      if(Math.abs(v.speed)>32){damageEnemy(e,Math.min(60,Math.abs(v.speed)*.22));e.state="chase";e.alert=4;}
-      v.speed*=-.18;
-      if(Math.abs(v.speed)>85)damageVehicle(v,5);
-    });
+    // Ground-level police and pedestrians only collide with the car while it
+    // shares their elevation; elevated ramp travel passes safely above them.
+    if(vehicleRoadElevation(v)<12){
+      policeVehicles.forEach(car=>{
+        if(car.health<=0||Math.hypot(car.x-v.x,car.y-v.y)>30)return;
+        if(Math.abs(v.speed)>32)damagePoliceVehicle(car,Math.min(65,Math.abs(v.speed)*.24));
+        v.speed*=-.2;
+        if(Math.abs(v.speed)>85)damageVehicle(v,7);
+      });
+      // Ram damage is substantial but does not instantly erase a full-health hostile.
+      enemies.forEach(e=>{
+        if(e.health<=0||Math.hypot(e.x-v.x,e.y-v.y)>25)return;
+        if(Math.abs(v.speed)>32){damageEnemy(e,Math.min(60,Math.abs(v.speed)*.22));e.state="chase";e.alert=4;}
+        v.speed*=-.18;
+        if(Math.abs(v.speed)>85)damageVehicle(v,5);
+      });
+    }
     player.x=v.x;player.y=v.y;player.direction=v.angle;player.moving=Math.abs(v.speed)>8;
     vehicleFireCooldown=Math.max(0,vehicleFireCooldown-dt);
     if((keys.has(" ")||keys.has("q"))&&vehicleFireCooldown<=0)fireVehicleWeapon();
