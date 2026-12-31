@@ -27,9 +27,7 @@ const lookups = [...main.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map((m
 const dynamicIds = new Set(["chaos-runtime-failure"]);
 const missingIds = [...new Set(lookups.filter((id) => !idSet.has(id) && !dynamicIds.has(id)))];
 assert.deepEqual(missingIds, [], "main.js references missing static DOM IDs");
-for (const id of dynamicIds) {
-  assert.match(main, new RegExp('panel\\.id=["\\']' + id + '["\\']'), "Dynamically created diagnostic UI must assign its audited ID");
-}
+assert.match(main, /panel\\.id=["']chaos-runtime-failure["']/, "Dynamically created diagnostic UI must assign its audited ID");
 console.log("PASS HTML IDs:", ids.length, "unique; checked", lookups.length, "lookups");
 
 const localAssets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)]
