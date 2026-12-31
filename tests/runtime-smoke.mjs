@@ -77,6 +77,10 @@ try {
       issues: checks?.issues || [],
       sampledPixel: sample ? Array.from(sample) : null,
       diagnosticsVisible: !!document.getElementById("chaos-runtime-diagnostics"),
+      rendererExports: {
+        trafficSignals: typeof window.ChaosRendering?.drawTrafficSignals,
+        utilityCables: typeof window.ChaosRendering?.drawOverheadUtilityCables
+      },
       guardProbe: window.ChaosRuntimeChecks.validateWorld({
         world: { w: 100, h: 100, block: 30, road: 40, sidewalk: 40 },
         buildings: [{ id: "bad-building", x: 90, y: 90, w: 20, h: 20 }],
@@ -95,8 +99,8 @@ try {
   assert.ok(result.guardProbe.some(issue => issue.includes("extends beyond world bounds")), "Runtime guard missed out-of-bounds building geometry");
   assert.ok(result.guardProbe.some(issue => issue.includes("invalid dimensions")), "Runtime guard missed invalid prop dimensions");
   assert.ok(result.sampledPixel && result.sampledPixel[3] > 0, "Canvas did not paint a frame");
-  assert.equal(typeof window.ChaosRendering.drawTrafficSignals, "function", "Traffic-signal renderer did not initialize");
-  assert.equal(typeof window.ChaosRendering.drawOverheadUtilityCables, "function", "Utility renderer did not initialize");
+  assert.equal(result.rendererExports.trafficSignals, "function", "Traffic-signal renderer did not initialize");
+  assert.equal(result.rendererExports.utilityCables, "function", "Utility renderer did not initialize");
   assert.deepEqual(result.issues.filter(issue => issue.severity === "error" || issue.severity === "fatal"), [],
     "World integrity or runtime diagnostics reported an error");
   assert.deepEqual(pageErrors, [], "Browser raised uncaught JavaScript exceptions");
