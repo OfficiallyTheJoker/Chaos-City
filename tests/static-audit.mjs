@@ -334,7 +334,7 @@ assert.match(main,/const raisedBox=/,"Attraction booths and portals need raised 
 assert.match(main,/drawBigTop\(2740,2070,96,48,accent\)/,"Circus must have a compact striped big-top rather than a block-sized roof");
 assert.match(main,/Deep under-deck shadows and concrete support bents/,"Freeway ramps must have elevated support structure");
 assert.match(main,/const wheelX=1960,wheelBase=2028/,"The carnival Ferris wheel must be a compact upright structure");
-assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have supported raised track sections");
+assert.match(main,/const coaster=\[\{x:2100,y:2028,h:48\}/,"The roller coaster must have compact supported raised track sections");
 assert.match(main,/drawBigTop\(2740,2070,96,48,accent\)/,"The circus must use a compact raised big-top with walkable supporting attractions");
 
 assert.match(main,/#dce5edaa/,"Freeway ramp markings must follow the curved roadway");
