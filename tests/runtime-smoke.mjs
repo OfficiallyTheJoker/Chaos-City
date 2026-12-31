@@ -64,6 +64,37 @@ try {
   assert.equal(projectionProbe.buildingOcclusionReady, true, "Shared building occlusion renderer did not initialize");
   assert.equal(projectionProbe.wetRoadReflectionsReady, true, "Shared wet-road reflection renderer did not initialize");
 
+  const depthProbe = await page.evaluate(() => {
+    const render = window.ChaosRendering;
+    const drawProbe = (actorX, actorY, draw) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 120; canvas.height = 100;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ff0000";
+      ctx.fillRect(actorX - 6, actorY - 6, 12, 12);
+      const before = Array.from(ctx.getImageData(actorX, actorY, 1, 1).data);
+      draw(ctx);
+      const after = Array.from(ctx.getImageData(actorX, actorY, 1, 1).data);
+      return { before, after };
+    };
+    const treeBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
+      ctx, activeVehicle: null, player: { x: 50, y: 30 }, enemies: [], policeUnits: [],
+      policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
+      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+    }));
+    const treeInFront = drawProbe(50, 60, ctx => render.drawTreeOcclusion({
+      ctx, activeVehicle: null, player: { x: 50, y: 60 }, enemies: [], policeUnits: [],
+      policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
+      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+    }));
+    return { treeBehind, treeInFront };
+  });
+  assert.notDeepEqual(depthProbe.treeBehind.after, depthProbe.treeBehind.before,
+    "Foreground tree must visually cover an actor behind its ground anchor");
+  assert.deepEqual(depthProbe.treeInFront.after, depthProbe.treeInFront.before,
+    "Foreground tree must not cover an actor standing in front of its ground anchor");
+  console.log("PASS foreground tree occlusion respects actor depth");
+
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
     const checks = window.ChaosRuntimeChecks?.getState();
