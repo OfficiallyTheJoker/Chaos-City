@@ -629,3 +629,9 @@ assert.match(rendering,/if\(missionCarrier&&missionCarrier\.health>0\)/,"The min
 assert.match(rendering,/if\(contractCarrierDrop\)/,"The minimap must mark the recovered package");
 assert.match(main,/cause==="lightning"&&cityClock>=\(call\.spreadAt\|\|Infinity\)/,"Storm lightning fires must be able to spread before fire crews contain them");
 assert.match(main,/!disaster\.aftershockDone&&cityClock>=disaster\.startedAt\+6/,"Earthquakes must trigger a secondary aftershock response");
+
+// Mission security is an independent hostile force and must not respawn or alter gang standing.
+assert.match(main,/gangId:null,maxHealth:role\.health/,"Contract security must be independent from gang allegiance");
+assert.match(main,/e\.missionGuard\|\|e\.missionCarrier\|\|gangStanding<=-35/,"Mission carriers and guards must engage regardless of favored gang status");
+assert.match(main,/e\.respawnAt=\(e\.missionGuard\|\|e\.missionCarrier\)\?0:performance\.now\(\)\+90000/,"Mission actors must stay defeated after being cleared");
+assert.match(main,/if\(!e\.missionGuard\)changeGangReputation\(e\.gangId,-12,"PLAYER ATTACK"\)/,"Security attacks must not corrupt gang reputation");

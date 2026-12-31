@@ -221,10 +221,10 @@
     e.health=Math.max(0,e.health-amount);e.hitFlash=.18;
     if(!e.playerProvoked){
       e.playerProvoked=true;e.provokedUntil=cityClock+24;
-      changeGangReputation(e.gangId,-12,"PLAYER ATTACK");
+      if(!e.missionGuard)changeGangReputation(e.gangId,-12,"PLAYER ATTACK");
     }else e.provokedUntil=cityClock+24;
     reportCrimeAt(e.x,e.y,"ASSAULT");
-    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={x:e.x,y:e.y,contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");}combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}showToast("HOSTILE NEUTRALIZED");}
+    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={x:e.x,y:e.y,contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");}combat.defeated++;e.respawnAt=(e.missionGuard||e.missionCarrier)?0:performance.now()+90000;if(!e.missionGuard){const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}}showToast("HOSTILE NEUTRALIZED");}
   }
   function attack(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
@@ -345,7 +345,7 @@
       const detectionRange=(e.detect||165)*(runningVisible?1.35:1);
       const gangStanding=gangReputation[e.gangId]??-5;
       const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y)&&
-        (gangStanding<=-35||cityClock<(e.provokedUntil||0)||(activeContract?.missionHostileGangs||[]).includes(e.gangId));
+        (e.missionGuard||e.missionCarrier||gangStanding<=-35||cityClock<(e.provokedUntil||0)||(activeContract?.missionHostileGangs||[]).includes(e.gangId));
       if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
       else if(e.state==="chase"||e.state==="attack"){
         e.alert-=dt;
@@ -969,7 +969,7 @@
   let missionCarrier=null,contractCarrierDrop=null,missionGuards=[];
   function spawnMissionSecurity(x,y,gangId,roleIndex=0){
     const role=hostileTypes[(roleIndex+1)%hostileTypes.length],safe=nearestOpenGround(x,y,role.type==="bruiser"?15:12);
-    const guard={...role,x:safe.x,y:safe.y,r:role.type==="bruiser"||role.type==="enforcer"?15:12,gangId,maxHealth:role.health,
+    const guard={...role,x:safe.x,y:safe.y,r:role.type==="bruiser"||role.type==="enforcer"?15:12,gangId:null,maxHealth:role.health,
       route:buildPatrolLoop(safe,role.type==="bruiser"?15:12),index:0,state:"patrol",facing:0,alert:0,attackCooldown:rand(.2,.8),hitFlash:0,
       id:Math.max(0,...enemies.map(e=>e.id||0))+1,homeX:safe.x,homeY:safe.y,respawnAt:0,missionGuard:true,missionContractId:activeContract.id};
     enemies.push(guard);missionGuards.push(guard);return guard;
