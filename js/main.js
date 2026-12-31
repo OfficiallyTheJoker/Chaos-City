@@ -4021,8 +4021,9 @@ function drawFreewaySupportPlots(){
   function vehicleRoadElevation(v,x=v?.x,y=v?.y,knownRamp=null){
     if(v?.onFreeway)return 24;
     if(!v?.onRamp)return 0;
-    const nearest=knownRamp||freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
-      .sort((a,b)=>a.p.distance-b.p.distance)[0];
+    const assigned=v?.rampId?freewayRampPaths.find(r=>r.id===v.rampId):null;
+    const nearest=knownRamp||(assigned?{r:assigned,p:rampDistance(x,y,assigned)}:
+      freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)})).sort((a,b)=>a.p.distance-b.p.distance)[0]);
     return nearest&&nearest.p.distance<80?nearest.p.elevation:0;
   }
   // Read-only freeway probes are exposed only in the automated/debug build.
@@ -4042,7 +4043,8 @@ function drawFreewaySupportPlots(){
   function vehicleBlocked(x,y,v){
     const rampCandidates=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
       .sort((a,b)=>a.p.distance-b.p.distance);
-    const nearestRamp=rampCandidates[0];
+    const assignedRamp=v?.rampId?freewayRampPaths.find(r=>r.id===v.rampId):null;
+    const nearestRamp=assignedRamp?{r:assignedRamp,p:rampDistance(x,y,assignedRamp)}:rampCandidates[0];
     const rampHit=nearestRamp?.p.distance<43?nearestRamp:null;
     const ramp=rampHit?.p.progress<.10;
     const rampApproach=!!rampEntryCandidate(x,y,v);
@@ -4129,9 +4131,10 @@ function drawFreewaySupportPlots(){
     // Acquire the lower ramp throat from street level; elevated spans are
     // solid to ordinary traffic and traversable only while this vehicle is on them.
     const rampAtVehicle=rampEntryCandidate(v.x,v.y,v);
-    if(rampAtVehicle){v.onRamp=true;v.freewayApproach=true;}
+    if(rampAtVehicle){v.onRamp=true;v.freewayApproach=true;v.rampId=rampAtVehicle.r.id;}
     // Assist steering along the curved ramp so mobile controls can follow its bend.
-    const nearbyRamp=freewayRampPaths.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
+    const guidanceRamps=v.rampId?freewayRampPaths.filter(r=>r.id===v.rampId):freewayRampPaths;
+    const nearbyRamp=guidanceRamps.map(r=>({r,p:rampDistance(v.x,v.y,r)}))
       .filter(q=>q.p.distance<52&&q.p.progress>.025&&q.p.progress<.985)
       .filter(q=>q.r.role==="on"?!v.onFreeway:(v.onFreeway||v.onRamp))
       .sort((a,b)=>a.p.distance-b.p.distance)[0];
@@ -4153,7 +4156,7 @@ function drawFreewaySupportPlots(){
         const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
         return p.distance<38&&p.progress>.94&&alignment>.72;
       });
-      if(ramp){const end=freewayRoadSegments.get(ramp.id).end;v.angle=Math.atan2(end.dy,end.dx);v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
+      if(ramp){const end=freewayRoadSegments.get(ramp.id).end;v.angle=Math.atan2(end.dy,end.dx);v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;v.rampId=null;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
     }
     // Leave only by reversing onto a real ramp; guardrails block arbitrary deck exits.
     if(v.onFreeway&&Math.abs(v.speed)>18){
@@ -4162,11 +4165,11 @@ function drawFreewaySupportPlots(){
         const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
         return p.distance<48&&p.progress<.12&&alignment>.62;
       });
-      if(exitRamp){v.onFreeway=false;v.onRamp=true;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
+      if(exitRamp){v.onFreeway=false;v.onRamp=true;v.rampId=exitRamp.id;showToast("FREEWAY EXIT — DESCENDING OFF-RAMP");}
     }
     if(v.onRamp){
       const q=freewayRampPaths.filter(r=>r.role==="off").map(r=>rampDistance(v.x,v.y,r)).sort((a,b)=>a.distance-b.distance)[0];
-      if(q&&q.progress>.965&&q.distance<52){v.onRamp=false;showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");}
+      if(q&&q.progress>.965&&q.distance<52){v.onRamp=false;v.rampId=null;v.freewayApproach=false;showToast("OFF-RAMP COMPLETE — SURFACE STREET REJOINED");}
     }
     // Ground-level police and pedestrians only collide with the car while it
     // shares their elevation; elevated ramp travel passes safely above them.

@@ -160,8 +160,8 @@ try {
     if(!api||!on||!off)return {available:false};
     return {available:true,ground:api.vehicleRoadElevation(1217,1500,{onRamp:false,onFreeway:false}),
       deck:api.vehicleRoadElevation(1090,610,{onRamp:false,onFreeway:true}),
-      onRamp:api.vehicleRoadElevation(on.x,on.y,{onRamp:true,onFreeway:false}),
-      offRamp:api.vehicleRoadElevation(off.x,off.y,{onRamp:true,onFreeway:false})};
+      onRamp:api.vehicleRoadElevation(on.x,on.y,{onRamp:true,onFreeway:false,rampId:"eastbound-on"}),
+      offRamp:api.vehicleRoadElevation(off.x,off.y,{onRamp:true,onFreeway:false,rampId:"eastbound-off"})};
   });
   assert.equal(rampElevationProbe.available,true,"Freeway elevation diagnostic did not initialize");
   assert.equal(rampElevationProbe.ground,0,"Street-level vehicles must remain at ground elevation");
