@@ -583,7 +583,8 @@ assert.match(roadNetwork,/elevation:z0\+\(z1-z0\)\*smooth/,"Road segments must e
 console.log("PASS shared continuous road-network geometry module");
 assert.match(main,/const freewayRoadSegments=new Map\(freewayRampPaths\.map/,"Freeway ramps must share road-network segment geometry");
 assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.project\(px,py\)/,"Ramp collision and progress must use shared road projection");
-assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.sample\(t\)/,"Ramp rendering must use shared road samples");\nassert.match(main,/const lateralSteer=clamp\(p\.lateral\*\.012/,"Player vehicles must receive lateral lane-centering assistance on ramps");
+assert.match(main,/freewayRoadSegments\.get\(r\.id\)\.sample\(t\)/,"Ramp rendering must use shared road samples");
+assert.match(main,/const lateralSteer=clamp\(p\.lateral\*\.012/,"Player vehicles must receive lateral lane-centering assistance on ramps");
 assert.doesNotMatch(main,/v\.x=ramp\.x2;v\.y=ramp\.laneY/,"Freeway merges must not teleport vehicles");
 assert.match(main,/x2:1500,y2:1200,laneY:630,dir:-1/,"Opposing exit ramps must join distinct surface-road positions");
 console.log("PASS continuous freeway ramp geometry, rendering and merge invariants");
