@@ -1770,125 +1770,13 @@
   // 2.5D street-prop depth pass: lamp posts and park furniture overlap actors
   // on the far side of their ground plane without changing collision geometry.
   function drawStreetPropOcclusion(){
-    const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
-    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
-    // Utility masts are redrawn only when an actor passes behind their ground anchor.
-    // This completes pole/actor depth ordering without adding collision or navigation.
-    const utilityPoles=new Map(),poleStep=WORLD.block,poleHalf=WORLD.road/2;
-    const registerPole=(x,y)=>utilityPoles.set(Math.round(x)+":"+Math.round(y),{x,y});
-    for(let gx=0;gx<=WORLD.w;gx+=poleStep*2)for(let gy=0;gy<WORLD.h;gy+=poleStep){
-      const py=gy+poleHalf+19;
-      registerPole(gx+poleHalf+19,py);
-      registerPole(gx+poleStep-poleHalf-19,py);
-    }
-    for(let gy=0;gy<=WORLD.h;gy+=poleStep*2)for(let gx=0;gx<WORLD.w;gx+=poleStep){
-      const px=gx+poleHalf+19;
-      registerPole(px,gy+poleHalf+19);
-      registerPole(px,gy+poleStep-poleHalf-19);
-    }
-    utilityPoles.forEach(({x,y})=>{
-      if(x<camera.x-24||x>camera.x+width+24||y<camera.y-100||y>camera.y+height/CAMERA_PITCH+24)return;
-      const behind=actors.some(a=>Math.abs(a.x-x)<(a.r||8)+10&&a.y<y+5&&a.y+(a.r||8)>y-78);
-      if(!behind)return;
-      const top=y-78;
-      ctx.save();
-      ctx.strokeStyle="#080d14";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y+1);ctx.lineTo(x+1.5,top);ctx.stroke();
-      ctx.strokeStyle="#667586";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-1.5,y-2);ctx.lineTo(x,top+2);ctx.stroke();
-      ctx.strokeStyle="#263444";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-12,top+5);ctx.lineTo(x+13,top+5);ctx.stroke();
-      ctx.strokeStyle="#9aa8b6";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-11,top+3);ctx.lineTo(x+12,top+3);ctx.stroke();
-      for(const ox of [-9,0,9]){
-        ctx.fillStyle="#182a37";ctx.fillRect(x+ox-2,top-1,4,7);
-        ctx.fillStyle="#9ab4c3";ctx.fillRect(x+ox-1,top,2,4);
-      }
-      ctx.fillStyle="#263746";ctx.fillRect(x+4,top+13,8,15);
-      ctx.fillStyle="#b2c0ca";ctx.fillRect(x+5,top+14,2,12);
-      ctx.strokeStyle="#111b27";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+1,top+8);ctx.lineTo(x+9,top+14);ctx.stroke();
-      ctx.restore();
-    });
-    props.forEach(p=>{
-      if(p.type==="lamp"){
-        const behind=actors.some(a=>Math.abs(a.x-p.x-5)<(a.r||8)+8&&a.y<p.y+5&&a.y+(a.r||8)>p.y-22);
-        if(!behind)return;
-        ctx.save();
-        ctx.strokeStyle="#667182";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y+3);ctx.lineTo(p.x,p.y-15);ctx.lineTo(p.x+5,p.y-18);ctx.stroke();
-        ctx.fillStyle="#171e2a";ctx.fillRect(p.x+2,p.y-21,9,5);
-        ctx.fillStyle="#f2d995";ctx.shadowColor="#f2d995";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+7,p.y-18,2.5,0,Math.PI*2);ctx.fill();
-        ctx.restore();
-      }else if(p.type==="streetSign"){
-        const behind=actors.some(a=>Math.abs(a.x-p.x-2)<(a.r||8)+8&&a.y<p.y+3&&a.y+(a.r||8)>p.y-25);
-        if(!behind)return;
-        ctx.save();ctx.strokeStyle="#202b38";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y+2);ctx.lineTo(p.x,p.y-24);ctx.stroke();
-        ctx.strokeStyle="#9ba9b8";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-1,p.y+1);ctx.lineTo(p.x-1,p.y-23);ctx.stroke();
-        const signColor=["#164b42","#254a68","#55416d","#6a5128"][p.variant%4];
-        ctx.fillStyle="#09121c";ctx.fillRect(p.x-10,p.y-25,25,9);ctx.fillStyle=signColor;ctx.fillRect(p.x-9,p.y-24,23,7);
-        ctx.fillStyle="#dce9ef";ctx.fillRect(p.x-6,p.y-22,15,1);ctx.fillStyle="#b8d6dd";ctx.fillRect(p.x-6,p.y-19,10,1);ctx.restore();
-      }else if(p.type==="bench"||p.type==="bin"||p.type==="utility"){
-        const center=p.x+(p.type==="bench"?8.5:7);
-        const behind=actors.some(a=>Math.abs(a.x-center)<(a.r||8)+8&&a.y<p.y+3&&a.y+(a.r||8)>p.y-14);
-        if(!behind)return;
-        ctx.save();
-        if(p.type==="bench"){ctx.fillStyle="#111923";ctx.fillRect(p.x-1,p.y-7,19,5);ctx.fillStyle="#986b45";ctx.fillRect(p.x,p.y-6,17,2);ctx.fillStyle="#596675";ctx.fillRect(p.x+2,p.y-2,2,6);ctx.fillRect(p.x+14,p.y-2,2,6);}
-        else if(p.type==="bin"){ctx.fillStyle="#172b32";ctx.fillRect(p.x+1,p.y-10,11,12);ctx.fillStyle="#354e57";ctx.fillRect(p.x,p.y-11,13,3);}
-        else{ctx.fillStyle="#111923";ctx.fillRect(p.x,p.y-13,15,15);ctx.fillStyle="#263746";ctx.fillRect(p.x+2,p.y-11,11,11);}
-        ctx.restore();
-      }else if(p.type==="park"){
-        const benches=[[p.x+p.w*.25,p.y+p.h*.43-7],[p.x+p.w*.75,p.y+p.h*.43+25],[p.x+p.w*.43-7,p.y+p.h*.25],[p.x+p.w*.43+25,p.y+p.h*.75]];
-        benches.forEach(([bx,by])=>{
-          const behind=actors.some(a=>Math.abs(a.x-(bx+8.5))<(a.r||8)+11&&a.y<by+8&&a.y+(a.r||8)>by-4);
-          if(!behind)return;
-          ctx.save();ctx.fillStyle="#111820";ctx.fillRect(bx,by,17,5);
-          ctx.fillStyle="#8b6040";ctx.fillRect(bx+1,by+1,15,2);
-          ctx.fillStyle="#58616b";ctx.fillRect(bx+2,by+4,2,3);ctx.fillRect(bx+13,by+4,2,3);ctx.restore();
-        });
-      }
-    });
+    window.ChaosRendering.drawStreetPropOcclusion({ctx,activeVehicle,player,ACTOR_RADIUS,enemies,policeUnits,policeVehicles,vehicles,pedestrians,CIVILIAN_RADIUS,cityTraffic,freewayTraffic,WORLD,camera,width,height,props});
   }
 
-  // 2.5D foliage depth pass: trees redraw over actors standing behind them,
-  // while actors in front remain unobstructed. Visual-only; no collision changes.
-  function drawTreeOcclusion(){
-    const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:12});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
-    props.forEach(p=>{
-      if(p.type!=="tree")return;
-      const overlapsBehind=actors.some(a=>Math.abs(a.x-p.x)<(a.r||8)+15&&a.y<p.y+2&&a.y+(a.r||8)>p.y-25);
-      if(!overlapsBehind)return;
-      ctx.save();
-      ctx.fillStyle="#65442d";ctx.fillRect(p.x-2,p.y-5,5,13);
-      ctx.fillStyle="#9b7048";ctx.fillRect(p.x-1,p.y-4,1.5,10);
-      ctx.strokeStyle="#4c382b";ctx.lineWidth=2.2;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(p.x,p.y-2);ctx.lineTo(p.x-7,p.y-10);ctx.moveTo(p.x+1,p.y-1);ctx.lineTo(p.x+8,p.y-9);ctx.stroke();
-      const canopy=ctx.createRadialGradient(p.x-5,p.y-15,2,p.x,p.y-8,20);
-      canopy.addColorStop(0,"#67966a");canopy.addColorStop(.42,"#2f694b");canopy.addColorStop(.78,"#1c4937");canopy.addColorStop(1,"#10291f");
-      ctx.fillStyle=canopy;ctx.beginPath();ctx.ellipse(p.x,p.y-11,15,13,0,0,Math.PI*2);ctx.fill();
-      [[-8,-13,8,9],[7,-15,9,10],[0,-21,8,9]].forEach(([ox,oy,rx,ry],i)=>{
-        ctx.fillStyle=i===2?"#477b55":i===1?"#285f43":"#356f4b";
-        ctx.beginPath();ctx.ellipse(p.x+ox,p.y+oy,rx,ry,-.18,0,Math.PI*2);ctx.fill();
-      });
-      ctx.strokeStyle="#91c48b88";ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(p.x-2,p.y-16,8,3.45,5.25);ctx.stroke();
-      ctx.fillStyle="#b4d69a55";ctx.beginPath();ctx.ellipse(p.x-5,p.y-17,4,2.2,-.55,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#0e3025aa";ctx.beginPath();ctx.ellipse(p.x+5,p.y-5,7,3,0,0,Math.PI*2);ctx.fill();
-      ctx.restore();
-    });
+function drawTreeOcclusion(){
+    window.ChaosRendering.drawTreeOcclusion({ctx,activeVehicle,player,enemies,policeUnits,policeVehicles,vehicles,pedestrians,CIVILIAN_RADIUS,cityTraffic,props});
   }
 
-  // 2.5D depth pass: foreground building faces are redrawn over actors
-  // that occupy the far side of a building's ground plane.
   function drawBuildingOcclusion(){
     window.ChaosRendering.drawBuildingOcclusion({
       ctx,player,activeVehicle,enemies,policeUnits,policeVehicles,vehicles,
