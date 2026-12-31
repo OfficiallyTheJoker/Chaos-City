@@ -557,6 +557,8 @@ assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing
 assert.match(rendering,/Twin red warning lamps, crossbuck and a small green clear indication/,"Rail crossings retain warning lamps and crossbucks");
 assert.match(main,/ChaosRendering\.drawRailCrossingSignals\(\{ctx,WORLD,cityClock,railCrossingActive\}\)/);
 assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be modular");
+assert.match(rendering,/CAMERA_PITCH, cityClock = 0/,"Train renderer must receive its animation clock explicitly");
+assert.match(main,/drawCityTrain\(\{ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock\}\)/,"Train animation clock must be passed into the renderer");
 assert.match(rendering,/Couplers and hoses visibly connect the three rolling-stock sections/,"Train cars retain connected couplers");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
 assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
