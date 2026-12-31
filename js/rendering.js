@@ -12,7 +12,7 @@
     for (const item of items) item.draw();
   }
   function drawMiniMap(data) {
-    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player } = data;
+    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards } = data;
 
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
     // Keep the 4:3 world map at a true, undistorted scale.
@@ -28,6 +28,9 @@
     mctx.fillStyle="#b45aff";mctx.fillRect(homeGarage.x*sx-3,homeGarage.y*sy-3,6,6);
     properties.forEach(p=>{const d=houseEntrance(p);mctx.fillStyle=p.owned?"#39d353":"#e6b94b";mctx.fillRect(d.x*sx-2,d.y*sy-2,4,4);});
     gasStations.forEach(g=>{const p=gasStationPump(g);mctx.fillStyle="#e6b94b";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});
+    if(missionGuards?.length){missionGuards.forEach(guard=>{if(guard.health<=0)return;mctx.fillStyle="#ff9a3d";mctx.fillRect(guard.x*sx-2,guard.y*sy-2,4,4);});}
+    if(missionCarrier&&missionCarrier.health>0){mctx.fillStyle="#ff3d56";mctx.beginPath();mctx.arc(missionCarrier.x*sx,missionCarrier.y*sy,5,0,Math.PI*2);mctx.fill();mctx.strokeStyle="#fff";mctx.lineWidth=1;mctx.stroke();}
+    if(contractCarrierDrop){mctx.fillStyle="#55e8ff";mctx.beginPath();mctx.arc(contractCarrierDrop.x*sx,contractCarrierDrop.y*sy,5,0,Math.PI*2);mctx.fill();}
     if(activeContract){mctx.fillStyle="#39d353";mctx.beginPath();mctx.arc(activeContract.x*sx,activeContract.y*sy,4,0,Math.PI*2);mctx.fill();}
     else if(!activeContract){mctx.fillStyle="#d56cff";mctx.beginPath();mctx.arc(contractContact.x*sx,contractContact.y*sy,3,0,Math.PI*2);mctx.fill();}
     healthDrops.forEach(p=>{mctx.fillStyle="#55e8ff";mctx.fillRect(p.x*sx-2,p.y*sy-2,4,4);});

@@ -224,7 +224,7 @@
       changeGangReputation(e.gangId,-12,"PLAYER ATTACK");
     }else e.provokedUntil=cityClock+24;
     reportCrimeAt(e.x,e.y,"ASSAULT");
-    if(e.health<=0){combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}showToast("HOSTILE NEUTRALIZED");}
+    if(e.health<=0){if(e.missionCarrier&&activeContract&&e.missionContractId===activeContract.id){contractCarrierDrop={x:e.x,y:e.y,contractId:activeContract.id};activeContract.carrierDown=true;worldEventMessage="CARRIER DOWN · PACKAGE READY FOR RECOVERY";showToast("TARGET DOWN · RECOVER THE MARKED PACKAGE");}combat.defeated++;e.respawnAt=performance.now()+90000;const zone=territories.find(t=>e.x>=t.x&&e.x<t.x+t.w&&e.y>=t.y&&e.y<t.y+t.h);if(zone){zone.control=Math.max(0,zone.control-4);showToast(zone.gang+" CONTROL DOWN "+Math.round(zone.control)+"%");}if(e.playerProvoked){changeGangReputation(e.gangId,-6,"CREW MEMBER ELIMINATED");const defendingGang=gangIdAt(player.x,player.y);if(defendingGang!==e.gangId&&!e.playerSupportRewarded){e.playerSupportRewarded=true;changeGangReputation(defendingGang,8,"RIVAL CREW ELIMINATED");}}showToast("HOSTILE NEUTRALIZED");}
   }
   function attack(){
     if(window.ChaosAudio)window.ChaosAudio.sfx("attack");
@@ -345,7 +345,7 @@
       const detectionRange=(e.detect||165)*(runningVisible?1.35:1);
       const gangStanding=gangReputation[e.gangId]??-5;
       const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y)&&
-        (gangStanding<=-35||cityClock<(e.provokedUntil||0));
+        (gangStanding<=-35||cityClock<(e.provokedUntil||0)||(activeContract?.missionHostileGangs||[]).includes(e.gangId));
       if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
       else if(e.state==="chase"||e.state==="attack"){
         e.alert-=dt;
@@ -966,11 +966,45 @@
     }
   }
   function reputationRank(){return playerXP>=450?"UNDERWORLD LEGEND":playerXP>=300?"ENFORCER":playerXP>=150?"KNOWN NAME":"UNKNOWN";}
+  let missionCarrier=null,contractCarrierDrop=null,missionGuards=[];
+  function spawnMissionSecurity(x,y,gangId,roleIndex=0){
+    const role=hostileTypes[(roleIndex+1)%hostileTypes.length],safe=nearestOpenGround(x,y,role.type==="bruiser"?15:12);
+    const guard={...role,x:safe.x,y:safe.y,r:role.type==="bruiser"||role.type==="enforcer"?15:12,gangId,maxHealth:role.health,
+      route:buildPatrolLoop(safe,role.type==="bruiser"?15:12),index:0,state:"patrol",facing:0,alert:0,attackCooldown:rand(.2,.8),hitFlash:0,
+      id:Math.max(0,...enemies.map(e=>e.id||0))+1,homeX:safe.x,homeY:safe.y,respawnAt:0,missionGuard:true,missionContractId:activeContract.id};
+    enemies.push(guard);missionGuards.push(guard);return guard;
+  }
+  function clearContractSecurity(){
+    const remove=new Set(missionGuards);if(missionCarrier)remove.add(missionCarrier);
+    for(let i=enemies.length-1;i>=0;i--)if(remove.has(enemies[i]))enemies.splice(i,1);
+    missionGuards=[];missionCarrier=null;contractCarrierDrop=null;
+  }
+  function activateContractSecurity(contract){
+    clearContractSecurity();
+    contract.missionHostileGangs=gangFactions.filter(f=>(gangReputation[f.id]??-5)<25).map(f=>f.id);
+    const localGang=gangIdAt(contract.x,contract.y)||"velvet";
+    const carrierMission=["ghost-data","dead-drop"].includes(contract.id);
+    if(carrierMission){
+      const p=nearestOpenGround(contract.x+rand(-72,72),contract.y+rand(-72,72),14);
+      const role=hostileTypes[1],carrier={...role,x:p.x,y:p.y,r:12,gangId:localGang,maxHealth:role.health,
+        route:buildPatrolLoop(p,12),index:0,state:"patrol",facing:rand(0,Math.PI*2),alert:0,attackCooldown:.5,hitFlash:0,
+        id:Math.max(0,...enemies.map(e=>e.id||0))+1,homeX:p.x,homeY:p.y,respawnAt:0,missionCarrier:true,missionContractId:contract.id};
+      enemies.push(carrier);missionCarrier=carrier;contract.x=p.x;contract.y=p.y;contract.carrierDown=false;
+    }
+    const guardCount=carrierMission?3:4;
+    for(let i=0;i<guardCount;i++){
+      const angle=i*Math.PI*2/guardCount,offset=carrierMission?95:82;
+      spawnMissionSecurity(contract.x+Math.cos(angle)*offset,contract.y+Math.sin(angle)*offset,localGang,i);
+    }
+    contract.securityActive=true;
+    worldEventMessage="FIXER CONTRACT LIVE · SECURITY ALERT";
+    showToast("CONTRACT LIVE · NON-FAVORED GANGS HOSTILE · SECURITY DEPLOYED");
+  }
   function acceptNextContract(){
     if(activeContract){showToast("FINISH YOUR ACTIVE CONTRACT FIRST");return;}
     const next=contracts[contractsCompleted % contracts.length];
     if(!next){showToast("NO CONTRACTS AVAILABLE");return;}
-    activeContract=next;renderContractHUD();saveGame();
+    activeContract={...next};activateContractSecurity(activeContract);renderContractHUD();saveGame();
     showToast("CONTRACT ACCEPTED — "+next.name);
   }
   let contractPromptAt=0;
@@ -983,8 +1017,12 @@
     if(window.ChaosAudio)window.ChaosAudio.sfx("complete");
     if(!activeContract)return;
     const done=activeContract;
+    const guardsRemaining=missionGuards.some(guard=>guard.health>0);
+    if(guardsRemaining){showToast("SECURITY STILL ACTIVE · CLEAR THE OBJECTIVE");return;}
+    if(["ghost-data","dead-drop"].includes(done.id)&&!contractCarrierDrop){showToast("CARRIER STILL ACTIVE · LOCATE THE MARKED ENEMY");return;}
+    if(contractCarrierDrop&&Math.hypot(player.x-contractCarrierDrop.x,player.y-contractCarrierDrop.y)>62){showToast("MOVE CLOSER TO THE RECOVERED PACKAGE");return;}
     credits+=done.reward;playerXP+=done.xp;contractsCompleted++;
-    activeContract=null;renderContractHUD();saveGame();
+    clearContractSecurity();activeContract=null;renderContractHUD();saveGame();
     showToast("CONTRACT COMPLETE — +$"+done.reward+" · +"+done.xp+" XP");
   }
   function lineOfSight(ax,ay,bx,by){
@@ -1361,10 +1399,25 @@
       if(target){
         const x=target.x+target.w*.5,y=target.y+target.h*.5;
         disaster.lightningX=x;disaster.lightningY=y;disaster.flashUntil=cityClock+.22;
-        startCityIncident("fire",x,y,{building:target});
-        worldEventMessage="LIGHTNING STRIKE · FIRE & RESCUE DISPATCHED";
+        const fireCall=startCityIncident("fire",x,y,{building:target});
+        if(fireCall){fireCall.cause="lightning";fireCall.spreadAt=cityClock+7;worldEventMessage="LIGHTNING STRIKE · FIRE & RESCUE DISPATCHED";}
       }
       nextLightningAt=cityClock+rand(8,14);
+    }
+    if(disaster.type==="storm"){
+      cityIncidents.filter(call=>call.type==="fire"&&call.status!=="resolved"&&call.cause==="lightning"&&cityClock>=(call.spreadAt||Infinity)).forEach(call=>{
+        const source=call.building;if(!source)return;
+        const candidates=buildings.filter(b=>!b.onFire&&Math.hypot((b.x+b.w/2)-(source.x+source.w/2),(b.y+b.h/2)-(source.y+source.h/2))<150&&!b.publicHome&&!b.publicDealership&&!b.gasStation);
+        const target=candidates.sort((a,b)=>Math.hypot(a.x-source.x,a.y-source.y)-Math.hypot(b.x-source.x,b.y-source.y))[0];
+        if(target){const spread=startCityIncident("fire",target.x+target.w/2,target.y+target.h/2,{building:target});if(spread){spread.cause="storm-spread";spread.spreadAt=cityClock+10;worldEventMessage="FIRE SPREADING THROUGH THE BLOCK · FIRE CREWS NEEDED";}}
+        call.spreadAt=cityClock+11;
+      });
+    }
+    if(disaster.type==="earthquake"&&!disaster.aftershockDone&&cityClock>=disaster.startedAt+6){
+      disaster.aftershockDone=true;
+      vehicles.filter(v=>v.health>0&&Math.hypot(v.x-disaster.x,v.y-disaster.y)<135).forEach(v=>damageVehicle(v,rand(6,13)));
+      pedestrians.filter(p=>!p.dead&&!p.injured&&!p.evacuatingUntil&&Math.hypot(p.x-disaster.x,p.y-disaster.y)<115).slice(0,1).forEach(p=>startCityIncident("medical",p.x,p.y,{patient:p}));
+      worldEventMessage="AFTERSHOCK · EMS & TRAFFIC DISRUPTION";
     }
     if(cityClock>=disaster.endsAt){
       worldEventMessage=disaster.type==="storm"?"THUNDERSTORM PASSED · ROADS CLEARING":"EARTHQUAKE RESPONSE COMPLETE";
@@ -1762,6 +1815,8 @@
   }
   function drawWorldEventMarkers(){
     roadRageEvents.forEach(event=>{ctx.save();ctx.translate(event.x,event.y);ctx.strokeStyle=event.phase==="fight"?"#f04444":"#e6b94b";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=15;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,22+Math.sin(cityClock*6)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillText(event.phase==="fight"?"FIGHT":"ROAD RAGE",0,-31);ctx.restore();});
+    if(missionCarrier&&missionCarrier.health>0){ctx.save();ctx.translate(missionCarrier.x,missionCarrier.y);ctx.strokeStyle="#ff3d56";ctx.shadowColor="#ff3d56";ctx.shadowBlur=22;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,24+Math.sin(cityClock*6)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("CARRIER",0,-34);ctx.restore();}
+    if(contractCarrierDrop){ctx.save();ctx.translate(contractCarrierDrop.x,contractCarrierDrop.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=20;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,17+Math.sin(cityClock*6)*2,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillText("PACKAGE",0,-26);ctx.restore();}
     if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
     if(!tournament.active){ctx.save();ctx.translate(raceStart.x,raceStart.y);ctx.strokeStyle="#e6b94b";ctx.shadowColor="#e6b94b";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(14,0);ctx.lineTo(0,18);ctx.lineTo(-14,0);ctx.closePath();ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("NIGHT RUN",0,-27);ctx.restore();}
     if(tournament.active){const p=tournament.route[tournament.checkpoint];ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#e6b94b";ctx.lineWidth=5;ctx.shadowColor="#e6b94b";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -2207,7 +2262,7 @@
     updateCameraFollow(dt);
     if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<30)unlockPackage();
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<42)showFlagGunPrompt();
-    if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();
+    if(activeContract){if(missionCarrier&&missionCarrier.health>0){activeContract.x=missionCarrier.x;activeContract.y=missionCarrier.y;}if(Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<85)showContractPrompt();}
     districtEl.textContent = player.x >= WORLD.w/2 ? (player.y >= WORLD.h/2 ? "SOUTHEAST DISTRICT" : "INDUSTRIAL ZONE") : (player.y >= WORLD.h/2 ? "THE OUTSKIRTS" : "DOWNTOWN");
     updateVehicleButton();
   }
@@ -3975,7 +4030,7 @@ function drawFreewaySupportPlots(){
   }
   function drawMiniMap() {
     window.ChaosRendering.drawMiniMap({
-      mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player
+      mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards
     });
   }
 
@@ -4143,6 +4198,7 @@ function drawFreewaySupportPlots(){
     }
     if(Math.hypot(player.x-safehouse.x,player.y-safehouse.y)<76){openProgressionPanel("safehouse");return;}
     if(Math.hypot(player.x-homeGarage.x,player.y-homeGarage.y)<82){openProgressionPanel("homegarage");return;}
+    if(activeContract&&contractCarrierDrop&&Math.hypot(player.x-contractCarrierDrop.x,player.y-contractCarrierDrop.y)<62){completeContract();return;}
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
     if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72){acceptNextContract();return;}
     if(encounter&&Math.hypot(player.x-encounter.x,player.y-encounter.y)<62){resolveEncounter();return;}

@@ -617,3 +617,15 @@ assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ 
 assert.match(html,/rendering\.js\?v=20261231-city-train-clock-fix-2/);
 assert.match(html,/main\.js\?v=20261231-police-join-gang-fights-1/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
+
+// Fixer contracts: temporary faction hostility, moving carriers, security and storm response.
+assert.match(main,/function activateContractSecurity\(contract\)/,"Fixer missions must activate a security response");
+assert.match(main,/missionHostileGangs=gangFactions\.filter\(f=>\(gangReputation\[f\.id\]\?\?-5\)<25\)/,"Non-favored gangs must become hostile only during active contracts");
+assert.match(main,/\(activeContract\?\.missionHostileGangs\|\|\[\]\)\.includes\(e\.gangId\)/,"Temporary contract hostility must feed enemy detection");
+assert.match(main,/missionCarrier:true/,"Data and package recovery contracts must assign a moving carrier");
+assert.match(main,/contractCarrierDrop=\{x:e\.x,y:e\.y,contractId:activeContract\.id\}/,"Defeating the carrier must create a recoverable package drop");
+assert.match(main,/missionGuards\.some\(guard=>guard\.health>0\)/,"Security must prevent objective completion until cleared");
+assert.match(rendering,/if\(missionCarrier&&missionCarrier\.health>0\)/,"The minimap must mark the moving carrier");
+assert.match(rendering,/if\(contractCarrierDrop\)/,"The minimap must mark the recovered package");
+assert.match(main,/cause==="lightning"&&cityClock>=\(call\.spreadAt\|\|Infinity\)/,"Storm lightning fires must be able to spread before fire crews contain them");
+assert.match(main,/aftershockDone&&cityClock>=disaster\.startedAt\+6/,"Earthquakes must trigger a secondary aftershock response");
