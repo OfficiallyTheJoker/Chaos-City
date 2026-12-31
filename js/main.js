@@ -755,12 +755,21 @@
   }
   resetCityTraffic();
   freewayTraffic.splice(0,freewayTraffic.length);
-  // Four-lane elevated freeway: two lanes in each direction, with a central median.
-  // Two cars occupy each lane and remain separated by their fixed lane center.
+  // Four-lane elevated freeway. Ambient traffic enters on the actual ramps,
+  // follows the deck in its connected lane, and leaves on the matching exit.
   for(let n=0;n<8;n++){
-    const dir=n%2===0?1:-1;
-    const laneOffset=dir>0?(n%4===0?-34:-10):(n%4===1?10:34);
-    freewayTraffic.push({id:n,x:160+n*((WORLD.w-320)/8),y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
+    const dir=n%2===0?1:-1,color=["#647b91","#9d5364","#477f91","#9a8148"][n%4],speed=86+(n%3)*8;
+    if(n<4){
+      const entry=freewayRampPaths.find(r=>r.role==="on"&&r.dir===dir);
+      const rampProgress=n<2?.12:.55,p=freewayRoadSegments.get(entry.id).sample(rampProgress);
+      freewayTraffic.push({id:n,x:p.x,y:p.y,dir,speed,color,style:"sedan",vertical:false,
+        rampId:entry.id,rampProgress,laneOffset:entry.laneY-620,angle:Math.atan2(p.dy,p.dx),hidden:false});
+    }else{
+      const laneOffset=dir>0?-10:10;
+      const x=dir>0?(n===4?2200:3000):(n===5?3500:2800);
+      freewayTraffic.push({id:n,x,y:620+laneOffset,laneOffset,dir,speed,color,style:"sedan",vertical:false,
+        angle:dir>0?0:Math.PI,hidden:false});
+    }
   }
   safehouse=nearestOpenGround(260,260,player.r);
   // Public dealerships are real buildings, deliberately distributed across all four districts.
@@ -1555,7 +1564,43 @@
     });
   }
   function updateFreewayTraffic(dt){
-    freewayTraffic.forEach(car=>{car.x+=car.dir*car.speed*dt;if(car.x>WORLD.w+110)car.x=-110;if(car.x< -110)car.x=WORLD.w+110;});
+    freewayTraffic.forEach(car=>{
+      if(car.hidden){
+        car.respawnTimer=Math.max(0,(car.respawnTimer||0)-dt);
+        if(car.respawnTimer>0)return;
+        const entry=freewayRampPaths.find(r=>r.role==="on"&&r.dir===car.dir);
+        car.rampId=entry.id;car.rampProgress=0;car.laneOffset=entry.laneY-620;car.hidden=false;
+      }
+      if(car.rampId){
+        const ramp=freewayRampPaths.find(r=>r.id===car.rampId),segment=freewayRoadSegments.get(car.rampId);
+        car.rampProgress=Math.min(1,car.rampProgress+car.speed*dt/segment.length);
+        const p=segment.sample(car.rampProgress);
+        car.x=p.x;car.y=p.y;car.angle=Math.atan2(p.dy,p.dx);
+        if(car.rampProgress>=1){
+          if(ramp.role==="on"){
+            car.rampId=null;car.x=ramp.x2;car.y=ramp.y2;car.laneOffset=ramp.laneY-620;
+            car.angle=ramp.dir>0?0:Math.PI;
+          }else{
+            // The vehicle leaves the visible world at street level. A fresh
+            // vehicle later appears at the matching entrance ramp.
+            car.rampId=null;car.hidden=true;car.respawnTimer=2.2;
+          }
+        }
+        return;
+      }
+      const exit=freewayRampPaths.find(r=>r.role==="off"&&r.dir===car.dir);
+      const nextX=car.x+car.dir*car.speed*dt;
+      const reachesExit=car.dir>0?(car.x<exit.x1&&nextX>=exit.x1):(car.x>exit.x1&&nextX<=exit.x1);
+      if(reachesExit){
+        car.rampId=exit.id;car.rampProgress=0;
+        const p=freewayRoadSegments.get(exit.id).start;
+        car.x=p.x;car.y=p.y;car.angle=Math.atan2(p.dy,p.dx);
+      }else{
+        car.x=nextX;car.y=620+car.laneOffset;car.angle=car.dir>0?0:Math.PI;
+        if(car.x>WORLD.w+110)car.x=-110;
+        if(car.x< -110)car.x=WORLD.w+110;
+      }
+    });
   }
   function updateCityTrain(dt){
     const t=cityTrain;
@@ -1700,6 +1745,7 @@
     // derive it from its lane orientation and travel direction instead of defaulting east.
     const trafficHeading=v=>v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
     const carLights=(v,bodyLength,bodyHalf,beamLength,beamSpread,headColor,tailColor="#ff4657")=>{
+      if(v.hidden)return;
       const x=v.x,y=v.y,a=Number.isFinite(v.angle)?v.angle:trafficHeading(v);
       if(x<camera.x-beamLength||y<camera.y-beamLength||x>camera.x+width+beamLength||y>camera.y+height+beamLength)return;
       ctx.save();ctx.translate(x,y);ctx.rotate(a);
@@ -3565,8 +3611,9 @@ function drawFreewaySupportPlots(){
   }
 
   function drawTrafficCar(v){
+    if(v.hidden)return;
     if(v.x<camera.x-70||v.y<camera.y-70||v.x>camera.x+width+70||v.y>camera.y+height/CAMERA_PITCH+70)return;
-    const angle=v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI);
+    const angle=Number.isFinite(v.angle)?v.angle:(v.vertical?(v.dir>0?Math.PI/2:-Math.PI/2):(v.dir>0?0:Math.PI));
     ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(angle));
     const shadow=ctx.createRadialGradient(1,5,3,1,5,33);
     shadow.addColorStop(0,"#020308d8");shadow.addColorStop(.62,"#02030899");shadow.addColorStop(1,"#02030800");
