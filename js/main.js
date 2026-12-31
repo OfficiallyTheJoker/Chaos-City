@@ -2746,7 +2746,7 @@
     const minY=Math.max(0,Math.floor((camera.y-130)/WORLD.block)),maxY=Math.min(horizontalStreetNames.length-1,Math.ceil((camera.y+height/CAMERA_PITCH+130)/WORLD.block));
     for(let ix=minX;ix<=maxX;ix++)for(let iy=minY;iy<=maxY;iy++){
       const x=ix*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8,y=iy*WORLD.block+WORLD.road/2+WORLD.sidewalk/2+8;
-      if(inCarnivalGrounds(x,y,0))continue;
+      if(attractionZones.some(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h))continue;
       ctx.fillStyle="#050a12";ctx.beginPath();ctx.ellipse(x+4,y+5,15,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#263544";ctx.fillRect(x-2,y-43,4,47);ctx.fillStyle="#9aa9b8";ctx.fillRect(x-1,y-42,1,44);
       const plate=(px,py,w,label,fill)=>{ctx.fillStyle="#07111a";ctx.fillRect(px,py,w,12);ctx.fillStyle=fill;ctx.fillRect(px+1,py+1,w-2,10);ctx.strokeStyle="#aab9c8";ctx.lineWidth=.7;ctx.strokeRect(px+.5,py+.5,w-1,11);ctx.fillStyle="#f1f5f7";ctx.font="900 6.5px Inter";ctx.textAlign="center";ctx.fillText(label,px+w/2,py+8,w-5);};
       plate(x-52,y-40,104,verticalStreetName(ix),"#245aa8");plate(x-52,y-26,104,horizontalStreetName(iy),"#287447");
@@ -4663,8 +4663,10 @@
       const garage=publicGarages.map(b=>({b,d:distance(garageEntrance(b).x,garageEntrance(b).y)})).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
       const attraction=attractionZones.map(z=>({z,d:distance(z.entry.x,z.entry.y)})).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
       const midwayGame=carnivalGames.map(g=>({g,d:distance(g.x,g.y)})).filter(v=>v.d<54).sort((a,b)=>a.d-b.d)[0];
+      const parkRide=parkRides.map(r=>({r,d:distance(r.x,r.y)})).filter(v=>v.d<68).sort((a,b)=>a.d-b.d)[0];
       const vehicle=vehicles.filter(v=>v.health>0&&distance(v.x,v.y)<76).sort((a,b)=>distance(a.x,a.y)-distance(b.x,b.y))[0];
       if(midwayGame)action=midwayGame.g.prompt;
+      else if(parkRide)action=parkRide.r.type==="circus"?"SHOW":"RIDE";
       else if(property)action=property.p.owned?"ENTER":"BUY";
       else if(garage)action="ENTER";
       else if(attraction)action=attraction.z.type==="carnival"?"RIDE":"SHOW";
