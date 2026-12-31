@@ -1963,6 +1963,7 @@
   }
   function updateCityLife(dt){
     cityClock+=dt;
+    const activeResponders=[...emergencyVehicles.filter(unit=>unit.responding),...policeVehicles.filter(unit=>unit.health>0&&unit.responding)];
     pedestrians.forEach(p=>{
       if(p.dead||p.injured)return;
       if(p.evacuatingUntil){
@@ -1971,6 +1972,28 @@
           if(d>3){const step=Math.min(d,p.speed*2.7*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
         }
         p.evacuatingUntil=0;p.evacuationTarget=null;
+      }
+      // Pedestrians clear the immediate path of approaching siren-equipped units,
+      // then return to their existing sidewalk route after the vehicle passes.
+      if(p.emergencyYieldUntil){
+        if(cityClock<p.emergencyYieldUntil&&p.emergencyYieldTarget){
+          const dx=p.emergencyYieldTarget.x-p.x,dy=p.emergencyYieldTarget.y-p.y,d=Math.hypot(dx,dy);
+          if(d>4){const step=Math.min(d,p.speed*2.2*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
+        }
+        p.emergencyYieldUntil=0;p.emergencyYieldTarget=null;
+      }
+      let approaching=null,approachDistance=96;
+      activeResponders.forEach(unit=>{
+        const dx=p.x-unit.x,dy=p.y-unit.y,d=Math.hypot(dx,dy);
+        const forward=dx*Math.cos(unit.angle||0)+dy*Math.sin(unit.angle||0);
+        if(d<approachDistance&&forward>-12){approaching=unit;approachDistance=d;}
+      });
+      if(approaching){
+        const away=Math.atan2(p.y-approaching.y,p.x-approaching.x),distance=rand(58,88);
+        p.emergencyYieldTarget=nearestOpenGround(clamp(p.x+Math.cos(away)*distance,30,WORLD.w-30),clamp(p.y+Math.sin(away)*distance,30,WORLD.h-30),12);
+        p.emergencyYieldUntil=cityClock+3.5;
+        const dx=p.emergencyYieldTarget.x-p.x,dy=p.emergencyYieldTarget.y-p.y,d=Math.hypot(dx,dy);
+        if(d>4){const step=Math.min(d,p.speed*2.2*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.facing=Math.atan2(dy,dx);p.walking=true;return;}
       }
       if(!p.route||!p.route.length)return;
       let target=p.route[p.targetIndex],dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
