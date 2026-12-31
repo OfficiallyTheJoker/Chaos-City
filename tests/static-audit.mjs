@@ -520,3 +520,12 @@ assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric l
 assert.match(html, /rendering\.js\?v=20261231-atmospheric-lighting-5/);
 assert.match(html, /main\.js\?v=20261231-atmospheric-lighting-5/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
+
+assert.match(rendering, /function drawBuildingOcclusion\(data\)/, "Foreground building occlusion belongs in rendering.js");
+assert.match(rendering, /const cornerAccent=b\.district===\"downtown\"/, "District-specific building depth accents must be preserved");
+assert.match(rendering, /const rows=Math\.max\(2,Math\.floor\(height\/8\)\)/, "Building side-face detail must be preserved");
+assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
+assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
+assert.match(html, /rendering\.js\?v=20261231-building-occlusion-6/);
+assert.match(html, /main\.js\?v=20261231-building-occlusion-6/);
+console.log("PASS extracted foreground building occlusion and explicit state contract");
