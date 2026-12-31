@@ -2744,6 +2744,31 @@
         });
         raisedBox(2194,2180,72,22,10,"#273b4a","#101820","#536b7b","#f04444");
         ctx.fillStyle="#fff1d6";ctx.font="900 6px Inter";ctx.fillText("DROP TOWER",2230,2195);
+        // Midway atmosphere: festoon bulbs, pennants, queue switchbacks and prize displays.
+        verticalRide(2050,1878,()=>{
+          ctx.strokeStyle="#d8c69a";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-112,-4);ctx.quadraticCurveTo(0,28,112,-4);ctx.stroke();
+          for(let n=0;n<13;n++){const x=-108+n*18.0,y=-4+26*(1-Math.pow(x/112,2));ctx.fillStyle=n%2?"#fff0b5":"#ff5caa";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=6;ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();}
+          ctx.shadowBlur=0;
+          for(let n=0;n<7;n++){const x=-90+n*30;ctx.fillStyle=n%2?"#e6b94b":"#f04444";ctx.beginPath();ctx.moveTo(x,-4);ctx.lineTo(x+8,13);ctx.lineTo(x+16,-4);ctx.closePath();ctx.fill();}
+        });
+        const queueRail=(x,y,w,h,accent)=>{
+          ctx.strokeStyle="#d8c9a7";ctx.lineWidth=2;
+          for(let row=0;row<2;row++){
+            const yy=y+row*h;ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke();
+            for(let n=0;n<=4;n++){const px=x+n*w/4;ctx.fillStyle="#273544";ctx.fillRect(px-2,yy-3,4,7);ctx.fillStyle=accent;ctx.fillRect(px-2,yy-3,4,2);}
+          }
+          ctx.strokeStyle="#d8c9a7";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.moveTo(x+w,y);ctx.lineTo(x+w,y+h);ctx.stroke();
+        };
+        queueRail(2042,1984,80,26,"#f04444");
+        queueRail(1855,2050,76,24,"#65d9e8");
+        queueRail(2182,2120,52,22,"#e6b94b");
+        // Decorative entrance marquee and illuminated directional signs.
+        raisedBox(1992,1768,72,16,9,"#202d3b","#111923","#53677a","#ff5caa");
+        ctx.fillStyle="#fff0d8";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.shadowColor="#ff5caa";ctx.shadowBlur=7;ctx.fillText("MIDWAY • RIDES • GAMES",2028,1779);ctx.shadowBlur=0;
+        [[1840,1990],[2280,2010],[2300,2200]].forEach(([x,y],i)=>{
+          raisedBox(x,y,22,14,7,"#263441","#101923","#53677a",i%2?"#65d9e8":"#e6b94b");
+          ctx.fillStyle="#fff0d8";ctx.font="900 5px Inter";ctx.textAlign="center";ctx.fillText(i===0?"FOOD":i===1?"EXIT":"GAMES",x+11,y+10);
+        });
         carnivalGames.forEach((game,i)=>{
           const bx=game.x-43,by=game.y-25,glow=["#e6b94b","#65d9e8","#39d353"][i];
           raisedBox(bx,by,86,50,14,"#34283b","#171421","#57465d",glow);
@@ -2790,6 +2815,26 @@
         });
         raisedBox(2588,2180,124,25,12,"#27394b","#101923","#596b7d","#e6b94b");
         ctx.fillStyle="#fff1d6";ctx.font="900 7px Inter";ctx.fillText("ACROBATICS ARENA",2650,2197);
+        // Big-top guy ropes, illuminated entrance canopy, act banners and circus midway details.
+        verticalRide(2740,2070,()=>{
+          for(let n=0;n<12;n++){const a=n*Math.PI/6,ex=112*Math.cos(a),ey=-8+55*Math.sin(a);
+            ctx.strokeStyle="#b9b4a7";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-105);ctx.lineTo(ex,ey);ctx.stroke();
+            ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(ex,ey,2,0,Math.PI*2);ctx.fill();
+          }
+          ctx.fillStyle="#f04444";ctx.beginPath();ctx.moveTo(0,-126);ctx.lineTo(24,-119);ctx.lineTo(0,-112);ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-54,-9);ctx.lineTo(-54,-30);ctx.lineTo(54,-30);ctx.lineTo(54,-9);ctx.stroke();
+          for(let n=0;n<9;n++){ctx.fillStyle=n%2?"#fff0b5":"#f04444";ctx.beginPath();ctx.arc(-48+n*12,-31,2,0,Math.PI*2);ctx.fill();}
+        });
+        verticalRide(2600,2020,()=>{
+          ctx.strokeStyle="#e6b94b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-42,0);ctx.lineTo(-42,-44);ctx.lineTo(42,-44);ctx.lineTo(42,0);ctx.stroke();
+          ctx.fillStyle="#a92e48";ctx.fillRect(-38,-40,76,30);
+          ctx.fillStyle="#fff0d8";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("LIVE ACTS",0,-22);
+          for(let n=0;n<7;n++){ctx.fillStyle=n%2?"#fff0b5":"#e6b94b";ctx.beginPath();ctx.arc(-32+n*11,-43,2,0,Math.PI*2);ctx.fill();}
+        });
+        verticalRide(2900,2180,()=>{
+          ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-46,0);ctx.lineTo(-46,-30);ctx.lineTo(46,-30);ctx.lineTo(46,0);ctx.stroke();
+          for(let n=0;n<6;n++){ctx.fillStyle=n%2?"#f04444":"#f5e8d0";ctx.beginPath();ctx.moveTo(-40+n*16,-30);ctx.lineTo(-32+n*16,-17);ctx.lineTo(-24+n*16,-30);ctx.closePath();ctx.fill();}
+        });
         const sideTent=(x,y,mainColor)=>{
           verticalRide(x,y,()=>{
             ctx.fillStyle="#080d16a8";ctx.beginPath();ctx.ellipse(0,0,32,13,0,0,Math.PI*2);ctx.fill();
