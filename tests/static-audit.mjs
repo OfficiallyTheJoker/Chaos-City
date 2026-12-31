@@ -201,7 +201,7 @@ assert.match(main,/const signX=doorX\+doorW\+13\+proj/,"Blade signs must project
 assert.match(worldGeneration,/Street-name and wayfinding posts occupy the sidewalk corners/);
 assert.match(worldGeneration,/type:"streetSign"/);
 assert.match(main,/Slim reflective street-name blade on a raised post/);
-assert.match(main,/const behind=actors.some\(a=>Math\.abs\(a\.x-p\.x-2\)/);
+assert.match(rendering,/const behind=actors.some\(a=>Math\.abs\(a\.x-p\.x-2\)/,"Street-sign actor occlusion belongs in the shared rendering module");
 
 assert.match(rendering,/function drawOverheadUtilityCables\(data\)/,"The city needs an elevated overhead utility layer");
 assert.match(rendering,/const sag=Math\.min\(13,len\*\.025\)/,"Overhead cable spans must have controlled natural sag");
