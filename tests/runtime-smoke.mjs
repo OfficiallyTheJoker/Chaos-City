@@ -206,6 +206,31 @@ try {
   assert.ok(rampElevationProbe.offRamp>12&&rampElevationProbe.offRamp<24,"Descending ramp collision height must fall toward street traffic");
 
 
+  const playerRoadProbe = await page.evaluate(() => {
+    const api=window.ChaosFreewayDiagnostics;
+    const sample=(id,t)=>api.rampSample(id,t);
+    const mergePoint=sample("eastbound-on",.96);
+    const merge=api.resolvePlayerFreewayState({x:mergePoint.x,y:mergePoint.y,angle:Math.atan2(mergePoint.dy,mergePoint.dx),speed:80,onFreeway:false,onRamp:true,rampId:"eastbound-on"});
+    const exitPoint=sample("eastbound-off",.05);
+    const exit=api.resolvePlayerFreewayState({x:exitPoint.x,y:exitPoint.y,angle:Math.atan2(exitPoint.dy,exitPoint.dx),speed:80,onFreeway:true,onRamp:false});
+    const surfacePoint=sample("eastbound-off",.98);
+    const surface=api.resolvePlayerFreewayState({x:surfacePoint.x,y:surfacePoint.y,angle:Math.atan2(surfacePoint.dy,surfacePoint.dx),speed:80,onFreeway:false,onRamp:true,rampId:"eastbound-off"});
+    const wrong=api.resolvePlayerFreewayState({x:mergePoint.x,y:mergePoint.y,angle:Math.atan2(mergePoint.dy,mergePoint.dx),speed:80,onFreeway:false,onRamp:true,rampId:"westbound-on"});
+    return {merge,exit,surface,wrong,mergePoint,exitPoint,surfacePoint};
+  });
+  assert.equal(playerRoadProbe.merge.event,"merged","Player vehicle did not merge at the end of its assigned entrance");
+  assert.equal(playerRoadProbe.merge.onFreeway,true,"Player vehicle did not enter freeway road state");
+  assert.equal(playerRoadProbe.merge.rampId,null,"Merged player vehicle retained an obsolete ramp attachment");
+  assert.ok(Math.hypot(playerRoadProbe.merge.x-playerRoadProbe.mergePoint.x,playerRoadProbe.merge.y-playerRoadProbe.mergePoint.y)<.001,"Freeway merge must not teleport the player vehicle");
+  assert.equal(playerRoadProbe.exit.event,"exiting","Player vehicle did not attach to the matching exit ramp");
+  assert.equal(playerRoadProbe.exit.rampId,"eastbound-off","Player exit state must retain the exact off-ramp ID");
+  assert.ok(Math.hypot(playerRoadProbe.exit.x-playerRoadProbe.exitPoint.x,playerRoadProbe.exit.y-playerRoadProbe.exitPoint.y)<.001,"Off-ramp entry must not teleport the player vehicle");
+  assert.equal(playerRoadProbe.surface.event,"surface","Player vehicle did not complete its assigned off-ramp");
+  assert.equal(playerRoadProbe.surface.onRamp,false,"Player vehicle did not return to surface-road state");
+  assert.equal(playerRoadProbe.surface.rampId,null,"Surface-road rejoin did not clear the ramp attachment");
+  assert.ok(Math.hypot(playerRoadProbe.surface.x-playerRoadProbe.surfacePoint.x,playerRoadProbe.surface.y-playerRoadProbe.surfacePoint.y)<.001,"Off-ramp completion must not teleport the player vehicle");
+  assert.equal(playerRoadProbe.wrong.event,null,"Player vehicle must not merge using a different ramp than its assigned segment");
+
   const geometryProbe = await page.evaluate(() => ({
     circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),
     circleMiss: window.ChaosGeometry.circleRect(0, 0, 2, { x: 6, y: 6, w: 2, h: 2 }),

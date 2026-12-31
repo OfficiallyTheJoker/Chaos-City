@@ -363,8 +363,10 @@ assert.match(main,/const assignedRamp=v\?\.rampId\?freewayRampPaths\.find\(r=>r\
 assert.match(main,/const guidanceRamps=v\.rampId\?freewayRampPaths\.filter\(r=>r\.id===v\.rampId\):freewayRampPaths/,"Ramp steering must stay on the assigned road segment");
 assert.match(main,/v\.rampId=exitRamp\.id/,"Player vehicles must attach to the selected off-ramp segment");
 assert.match(main,/v\.rampId=null;v\.freewayApproach=false/,"Player vehicles must clear ramp attachment after rejoining surface roads");
-assert.match(main,/const assignedExit=v\.rampId\?freewayRampPaths\.find\(r=>r\.id===v\.rampId&&r\.role==="off"\):null/,"An attached vehicle must complete only its own assigned exit ramp");
+assert.match(main,/const assignedExit=freewayRampPaths\.find\(r=>r\.id===v\.rampId&&r\.role==="off"\)/,"An attached vehicle must complete only its own assigned exit ramp");
 assert.match(main,/window\.ChaosFreewayDiagnostics=Object\.freeze/,"Ramp approach diagnostics must remain read-only and debug-only");
+assert.match(main,/function resolvePlayerFreewayState\(v\)/,"Player freeway transitions must be handled by one authoritative road-state function");
+assert.match(main,/const roadTransition=resolvePlayerFreewayState\(v\)/,"Player movement must apply the authoritative road-state transition after movement");
 assert.match(main,/function vehicleRoadElevation\(v,x=v\?\.x,y=v\?\.y,knownRamp=null\)/,"Vehicle collision height must come from the shared ramp elevation profile");
 assert.match(main,/const sameGroundLevel=roadElevation<12/,"Ground traffic collisions must be limited to the lower ramp elevation band");
 assert.match(main,/const sameDeckLevel=!sameGroundLevel/,"Elevated vehicles must use the freeway collision band");
