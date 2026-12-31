@@ -4135,7 +4135,10 @@ function drawFreewaySupportPlots(){
     if(nearbyRamp&&Math.abs(v.speed)>18){
       const {p}=nearbyRamp,forward=Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy;
       if(forward>0){
-        const target=Math.atan2(p.dy,p.dx);
+        // Blend heading alignment with a gentle lateral correction so
+        // the car follows the lane center instead of merely tracing the curve.
+        const lateralSteer=clamp(p.lateral*.012,-.42,.42);
+        const target=Math.atan2(p.dy,p.dx)-lateralSteer;
         let delta=Math.atan2(Math.sin(target-v.angle),Math.cos(target-v.angle));
         v.angle+=clamp(delta,-1.65*dt,1.65*dt);
       }
