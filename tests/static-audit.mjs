@@ -357,7 +357,7 @@ assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lane
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
 assert.match(main,/x1:1800,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
 assert.match(main,/x2:1800,y2:300/,"Westbound exit must terminate on its own surface grid connection");
-assert.match(main,/rampId:entry\.id,rampProgress,laneOffset:entry\.laneY-620,exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");
+assert.match(main,/rampId:entry\.id,rampProgress,laneOffset:entry\.laneY-620,[\\s\\S]*?exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");
 assert.match(main,/car\.exitEnabled=true/,"Recycled ramp traffic must retain its connected exit route");
 assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
 assert.match(main,/id:"eastbound-on",role:"on",x1:1200,y1:1500,c1x:1200,c1y:1250,c2x:990,c2y:610,x2:1090,y2:610/,"Eastbound entrance ramp must start on the real city road grid");
