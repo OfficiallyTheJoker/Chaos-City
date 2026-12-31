@@ -482,7 +482,7 @@
     {id:"acrobatics",name:"ACROBATICS ARENA",type:"circus",x:2760,y:2200,reward:30}
   ];
   const parkRideCooldowns={};
-  let activeParkRide=null,parkRideEndsAt=0;
+  let activeParkRide=null,parkRideEndsAt=0,parkRideStartedAt=0;
   carnivalRideFootprints=[
     {id:"ferris-wheel",x:1820,y:1905,w:116,h:140},
     {id:"coaster-track",x:2025,y:1845,w:260,h:245},
@@ -1644,9 +1644,28 @@
     flagGunCooldown=Math.max(0,flagGunCooldown-dt);
     updateFlagGunButton();
     if(activeParkRide){
-      player.moving=false;
+      const ride=activeParkRide,progress=clamp((Date.now()-parkRideStartedAt)/7000,0,1),angle=progress*Math.PI*2;
+      player.moving=true;player.steps+=dt*18;
+      // Carry the player through a short ride sequence instead of freezing them at the gate.
+      if(ride.id==="coaster"){
+        player.x=2155+106*Math.cos(angle);player.y=2047+54*Math.sin(angle)-15*Math.sin(angle*2);
+      }else if(ride.id==="sky-wheel"){
+        player.x=1960+48*Math.cos(angle);player.y=1980+48*Math.sin(angle);
+      }else if(ride.id==="carousel"){
+        player.x=1956+27*Math.cos(angle);player.y=2140+13*Math.sin(angle);
+      }else if(ride.id==="drop-tower"){
+        const lift=progress<.32?progress/.32:progress<.52?1-(progress-.32)/.20:0;
+        player.x=2230;player.y=2180-112*lift;
+      }else if(ride.id==="trapeze"){
+        player.x=2772+78*Math.sin(angle*2);player.y=1860-38*Math.abs(Math.sin(angle*2));
+      }else if(ride.id==="wheel-of-destiny"){
+        player.x=2900+46*Math.cos(angle);player.y=1992+46*Math.sin(angle);
+      }else if(ride.id==="acrobatics"){
+        player.x=2650+42*Math.cos(angle*2);player.y=2180+18*Math.sin(angle*2);
+      }
       if(Date.now()>=parkRideEndsAt){
-        const ride=activeParkRide;activeParkRide=null;
+        activeParkRide=null;
+        const exit=nearestOpenGround(ride.x+72,ride.y+72,player.r);player.x=exit.x;player.y=exit.y;player.moving=false;
         playerXP+=ride.reward||25;credits+=Math.round((ride.reward||25)*.6);
         if(ride.type==="family")combat.health=Math.min(combat.maxHealth,combat.health+8);
         updateHealthUI();saveGame();renderContractHUD();
@@ -4199,7 +4218,7 @@
     if(nearbyParkRide){
       const {r}=nearbyParkRide,now=Date.now();
       if(now<(parkRideCooldowns[r.id]||0)){showToast(r.name+" IS RESETTING — PLEASE WAIT");return;}
-      parkRideCooldowns[r.id]=now+18000;activeParkRide=r;parkRideEndsAt=now+7000;player.moving=false;
+      parkRideCooldowns[r.id]=now+18000;activeParkRide=r;parkRideStartedAt=now;parkRideEndsAt=now+7000;player.moving=false;
       showToast("BOARDING "+r.name+" — ENJOY THE RIDE!");return;
     }
     const carnivalGame=carnivalGames.map(g=>({g,d:Math.hypot(player.x-g.x,player.y-g.y)})).filter(v=>v.d<54).sort((a,b)=>a.d-b.d)[0];
