@@ -114,7 +114,7 @@
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:25});});
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
-    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
+    freewayTraffic.forEach(v=>{if(!v.hidden)actors.push({x:v.x,y:v.y,r:18});});
     buildings.forEach(b=>{
       const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const dx=Math.round(height*.62),dy=Math.round(height*.42);
@@ -426,7 +426,7 @@ function drawStreetPropOcclusion(data) {
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
     pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
     cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
-    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    freewayTraffic.forEach(v=>{if(!v.hidden)actors.push({x:v.x,y:v.y,r:17});});
     // Utility masts are redrawn only when an actor passes behind their ground anchor.
     // This completes pole/actor depth ordering without adding collision or navigation.
     const utilityPoles=new Map(),poleStep=WORLD.block,poleHalf=WORLD.road/2;
