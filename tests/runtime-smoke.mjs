@@ -77,6 +77,22 @@ try {
       const after = Array.from(ctx.getImageData(actorX, actorY, 1, 1).data);
       return { before, after };
     };
+    const buildingData = (ctx, actorY) => render.drawBuildingOcclusion({
+      ctx, player: { x: 50, y: actorY }, activeVehicle: null, enemies: [],
+      policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
+      cityTraffic: [], freewayTraffic: [],
+      buildings: [{ id: 1, x: 40, y: 10, w: 20, h: 20, type: "house",
+        massHeight: 25, district: "residential", neon: "#39d353" }],
+      seeded: () => .5
+    });
+    const buildingBehind = drawProbe(50, 10, ctx => {
+      ctx.fillStyle = "#ff0000"; ctx.fillRect(46, 31, 8, 8);
+      buildingData(ctx, 10);
+    });
+    const buildingInFront = drawProbe(50, 60, ctx => {
+      ctx.fillStyle = "#ff0000"; ctx.fillRect(46, 31, 8, 8);
+      buildingData(ctx, 60);
+    });
     const treeBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 50, y: 30 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
@@ -87,13 +103,17 @@ try {
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
       cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
     }));
-    return { treeBehind, treeInFront };
+    return { treeBehind, treeInFront, buildingBehind, buildingInFront };
   });
+  assert.notDeepEqual(depthProbe.buildingBehind.after, depthProbe.buildingBehind.before,
+    "Building front face must visually cover an actor behind its ground plane");
+  assert.deepEqual(depthProbe.buildingInFront.after, depthProbe.buildingInFront.before,
+    "Building front face must not cover an actor standing in front of its ground plane");
   assert.notDeepEqual(depthProbe.treeBehind.after, depthProbe.treeBehind.before,
     "Foreground tree must visually cover an actor behind its ground anchor");
   assert.deepEqual(depthProbe.treeInFront.after, depthProbe.treeInFront.before,
     "Foreground tree must not cover an actor standing in front of its ground anchor");
-  console.log("PASS foreground tree occlusion respects actor depth");
+  console.log("PASS foreground tree and building occlusion respect actor depth");
 
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
