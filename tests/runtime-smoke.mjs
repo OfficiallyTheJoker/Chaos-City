@@ -32,6 +32,19 @@ try {
   await page.waitForFunction(() => window.ChaosRuntimeChecks?.getState().worldChecked === true, { timeout: 15000 });
   await page.waitForTimeout(3500);
 
+  const geometryProbe = await page.evaluate(() => ({
+    circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),
+    circleMiss: window.ChaosGeometry.circleRect(0, 0, 2, { x: 6, y: 6, w: 2, h: 2 }),
+    overlap: window.ChaosGeometry.rectanglesOverlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 9, y: 9, w: 5, h: 5 }),
+    pointInside: window.ChaosGeometry.pointInRectangle(5, 5, { x: 0, y: 0, w: 10, h: 10 }),
+    distanceSquared: window.ChaosGeometry.distanceSquared(0, 0, 3, 4)
+  }));
+  assert.equal(geometryProbe.circleHit, true, "Shared circle-rectangle collision missed a hit");
+  assert.equal(geometryProbe.circleMiss, false, "Shared circle-rectangle collision produced a false hit");
+  assert.equal(geometryProbe.overlap, true, "Shared rectangle overlap test failed");
+  assert.equal(geometryProbe.pointInside, true, "Shared point-in-rectangle test failed");
+  assert.equal(geometryProbe.distanceSquared, 25, "Shared squared-distance test failed");
+
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
     const checks = window.ChaosRuntimeChecks?.getState();
