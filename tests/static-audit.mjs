@@ -287,7 +287,7 @@ console.log("PASS steering-responsive front and rear turn indicators");
 assert.match(main,/function buildCityParkingSlots\(\)/,"The city needs deterministic curbside parking bays");
 assert.match(main,/side\*52,y:segment\*WORLD\.block\+along,angle:Math\.PI\/2/,"Vertical-road parking must sit parallel to the curb");
 assert.match(main,/x:segment\*WORLD\.block\+along,y:road\*WORLD\.block\+side\*52,angle:0/,"Horizontal-road parking must sit parallel to the curb");
-assert.match(main,/for\(const along of \[118,190\]\)/,"Parking bays must stay clear of intersection approaches");
+assert.match(main,/const alongPositions=\[118,190\]/,"Parking bays must stay clear of intersection approaches");
 assert.match(main,/function assignCityParking\(\)/,"City cars must be assigned to marked curbside spawn positions");
 assert.match(main,/cityTraffic\.some\(t=>Math\.hypot\(t\.x-p\.x,t\.y-p\.y\)<54\)/,"Parked cars must not spawn on top of moving traffic");
 assert.match(main,/if\(buildings\.some\(b=>circleRect\(p\.x,p\.y,27,b\)\)\)return false/,"Parked cars must clear building footprints through the centralized parking validator");
