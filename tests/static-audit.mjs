@@ -126,14 +126,14 @@ assert.match(main,/cop\.routeIndex=\(cop\.routeIndex\+1\)%cop\.route\.length/,"F
 assert.match(main,/cop\.stuckTime>\.8/,"Foot officers must rebuild their route after a stall");
 assert.match(main,/releasePoliceToPatrol\(\);saveGame\(\)/,"Bounty clearance must also restore patrol routes");
 console.log("PASS persistent hostile and police patrol loops, pursuit return, and stall recovery");
-assert.match(main,/function drawTrafficSignals\(\)/,"Raised 2.5D traffic signals must render");
-assert.match(main,/trafficSignalGreen\(true,ix,iy\)/,"Vertical signal lamps must match traffic AI phases");
-assert.match(main,/trafficSignalGreen\(false,ix,iy\)/,"Horizontal signal lamps must match traffic AI phases");
-assert.match(main,/const verticalAmber=phase>=8\.8&&phase<10\.2/,"Vertical signal must show amber clearance");
-assert.match(main,/horizontalAmber=phase>=19/,"Horizontal signal must show amber clearance");
+assert.match(rendering,/function drawTrafficSignals\(data\)/,"Raised 2.5D traffic signals must render");
+assert.match(rendering,/trafficSignalGreen\(true,ix,iy\)/,"Vertical signal lamps must match traffic AI phases");
+assert.match(rendering,/trafficSignalGreen\(false,ix,iy\)/,"Horizontal signal lamps must match traffic AI phases");
+assert.match(rendering,/const verticalAmber=phase>=8\.8&&phase<10\.2/,"Vertical signal must show amber clearance");
+assert.match(rendering,/horizontalAmber=phase>=19/,"Horizontal signal must show amber clearance");
 assert.match(main,/drawTrafficSignals\(\);/,"Traffic signal assemblies must be included in world rendering");
 
-assert.match(main,/ctx\.translate\(0,-34\); \/\/ Keep every signal housing and lamp stack vertically upright\./,"All traffic signal heads must remain upright");
+assert.match(rendering,/ctx\.translate\(0,-34\); \/\/ Keep every signal housing and lamp stack vertically upright\./,"All traffic signal heads must remain upright");
 assert.doesNotMatch(main,/ctx\.rotate\(h\.angle\)/,"Traffic signal heads must not rotate sideways by approach");
 
 assert.match(main,/Raised-looking intersection paint: stop bars and lane arrows/,"Intersections need dimensional road markings");
@@ -203,16 +203,16 @@ assert.match(worldGeneration,/type:"streetSign"/);
 assert.match(main,/Slim reflective street-name blade on a raised post/);
 assert.match(main,/const behind=actors.some\(a=>Math\.abs\(a\.x-p\.x-2\)/);
 
-assert.match(main,/function drawOverheadUtilityCables\(\)/,"The city needs an elevated overhead utility layer");
-assert.match(main,/const sag=Math\.min\(13,len\*\.025\)/,"Overhead cable spans must have controlled natural sag");
-assert.match(main,/ctx\.quadraticCurveTo\(\(x1\+x2\)\/2,\(y1\+y2\)\/2-lift\+sag/,"Utility cables must use curved projected spans");
+assert.match(rendering,/function drawOverheadUtilityCables\(data\)/,"The city needs an elevated overhead utility layer");
+assert.match(rendering,/const sag=Math\.min\(13,len\*\.025\)/,"Overhead cable spans must have controlled natural sag");
+assert.match(rendering,/ctx\.quadraticCurveTo\(\(x1\+x2\)\/2,\(y1\+y2\)\/2-lift\+sag/,"Utility cables must use curved projected spans");
 assert.match(main,/drawOverheadUtilityCables\(\);/,"Overhead cables must render in the world pass");
 console.log("PASS elevated overhead utility cables, sag geometry, and camera culling");
 
-assert.match(main,/const drawSupport=\(x,y\)=>\{/,"Overhead cable spans need physical support poles");
-assert.match(main,/Crossarm, ceramic insulators and a small transformer canister/,"Utility poles need readable support hardware");
-assert.match(main,/drawSupport\(x1,y1\);drawSupport\(x2,y2\)/,"Every cable span must terminate on supported poles");
-assert.match(main,/const top=y-78/,"Support poles must rise above street-level actors");
+assert.match(rendering,/const drawSupport=\(x,y\)=>\{/,"Overhead cable spans need physical support poles");
+assert.match(rendering,/Crossarm, ceramic insulators and a small transformer canister/,"Utility poles need readable support hardware");
+assert.match(rendering,/drawSupport\(x1,y1\);drawSupport\(x2,y2\)/,"Every cable span must terminate on supported poles");
+assert.match(rendering,/const top=y-78/,"Support poles must rise above street-level actors");
 assert.match(main,/const utilityPoles=new Map\(\),poleStep=WORLD\.block,poleHalf=WORLD\.road\/2/,"Foreground pole depth pass must reuse the utility grid");
 assert.match(main,/const behind=actors\.some\(a=>Math\.abs\(a\.x-x\)<\(a\.r\|\|8\)\+10&&a\.y<y\+5&&a\.y\+\(a\.r\|\|8\)>y-78\)/,"Utility poles must redraw only over actors behind their ground anchor");
 assert.match(main,/utilityPoles\.forEach\(\(\{x,y\}\)=>\{/,"Utility pole hardware must participate in foreground depth ordering");
@@ -550,3 +550,14 @@ assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable
 assert.match(html, /rendering\.js\?v=20261230-utility-signals-8/);
 assert.match(html, /main\.js\?v=20261230-utility-signals-8/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
+
+assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing signal rendering must be modular");
+assert.match(rendering,/Twin red warning lamps, crossbuck and a small green clear indication/,"Rail crossings retain warning lamps and crossbucks");
+assert.match(main,/ChaosRendering\.drawRailCrossingSignals\(\{ctx,WORLD,cityClock,railCrossingActive\}\)/);
+assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be modular");
+assert.match(rendering,/Couplers and hoses visibly connect the three rolling-stock sections/,"Train cars retain connected couplers");
+assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
+assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
+assert.match(main,/ChaosRendering\.drawFreewaySupportPlots\(\{ctx,freewayPierPlots,camera,width,height,CAMERA_PITCH\}\)/);
+assert.match(html,/rendering\.js\?v=20261231-rail-freeway-renderers-9/);
+console.log("PASS extracted rail crossing, train and freeway support renderers");
