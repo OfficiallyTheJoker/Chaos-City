@@ -841,8 +841,8 @@
       if(properties.some(prop=>Math.hypot(p.x-houseEntrance(prop).x,p.y-houseEntrance(prop).y)<clearance+48))return false;
       if(gasStations.some(g=>{const pump=gasStationPump(g);return Math.hypot(p.x-pump.x,p.y-pump.y)<clearance+76;}))return false;
       if(buildings.some(b=>b.type==="shop"&&Math.hypot(Math.max(b.x-p.x,0,p.x-(b.x+b.w)),Math.max(b.y-p.y,0,p.y-(b.y+b.h)))<clearance+64))return false;
-      if(Math.hypot(p.x-packageDrop.x,p.y-packageDrop.y)<clearance+105)return false;
-      if(Math.hypot(p.x-flagGunDrop.x,p.y-flagGunDrop.y)<clearance+82)return false;
+      if(packageDrop&&Math.hypot(p.x-packageDrop.x,p.y-packageDrop.y)<clearance+105)return false;
+      if(flagGunDrop&&Math.hypot(p.x-flagGunDrop.x,p.y-flagGunDrop.y)<clearance+82)return false;
       if(reservedEventPoints.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<minSpacing))return false;
       if(minPlayerDistance&&Math.hypot(p.x-player.x,p.y-player.y)<minPlayerDistance)return false;
       return true;

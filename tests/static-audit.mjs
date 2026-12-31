@@ -690,3 +690,4 @@ assert.ok(main.includes("if(Math.hypot(eventPoint.x-midX,eventPoint.y-midY)>96){
 assert.ok(main.includes("nearestOpenGround(eventPoint.x+side*27,eventPoint.y+(index?18:-18),CIVILIAN_RADIUS)"),"Road-rage participants must spawn around the reserved event location");
 assert.ok(main.includes("releaseEventPoint(event.reservedPoint);"),"Road-rage cleanup must release its reserved event location");
 console.log("PASS fixed collectibles and road-rage events use exclusive reserved locations");
+\nassert.ok(main.includes("if(packageDrop&&Math.hypot(p.x-packageDrop.x"),"Safe-point selection must tolerate package reservation before its first assignment");\nassert.ok(main.includes("if(flagGunDrop&&Math.hypot(p.x-flagGunDrop.x"),"Safe-point selection must tolerate Flag Gun reservation before its first assignment");\nconsole.log("PASS safe-point allocator handles unassigned collectible reservations");\n
