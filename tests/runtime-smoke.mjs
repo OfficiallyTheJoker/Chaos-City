@@ -32,6 +32,35 @@ try {
   await page.waitForFunction(() => window.ChaosRuntimeChecks?.getState().worldChecked === true, { timeout: 15000 });
   await page.waitForTimeout(3500);
 
+  const roadProbe = await page.evaluate(() => {
+    const api = window.ChaosRoadNetwork;
+    const approach = api.createSegment({ id: "approach", p0: {x:0,y:0}, p1:{x:30,y:0}, p2:{x:70,y:0}, p3:{x:100,y:0}, width:80, lanes:2, z0:0, z1:0 });
+    const ramp = api.createSegment({ id: "ramp", p0: {x:100,y:0}, p1:{x:130,y:0}, p2:{x:170,y:-40}, p3:{x:200,y:-40}, width:72, lanes:1, z0:0, z1:24 });
+    const middle = ramp.sample(.5), projected = ramp.project(middle.x+middle.nx*12,middle.y+middle.ny*12);
+    return {
+      exported: typeof api.createSegment === "function",
+      endpointConnected: api.connectedPosition(approach,ramp,0.01),
+      tangentCheck: api.tangentContinuity(approach,ramp,0.08),
+      width: ramp.width, lanes: ramp.lanes, length: ramp.length,
+      elevationStart: ramp.sample(0).elevation, elevationEnd: ramp.sample(1).elevation,
+      midpointElevation: middle.elevation, midpointGrade: middle.grade,
+      projectionLateral: projected.lateral,
+      containsCenter: ramp.contains(middle.x,middle.y),
+      containsOutside: ramp.contains(middle.x+middle.nx*50,middle.y+middle.ny*50),
+      laneCenter: ramp.laneCenter(.5,0)
+    };
+  });
+  assert.equal(roadProbe.exported,true,"Shared road-network module did not initialize");
+  assert.equal(roadProbe.endpointConnected,true,"Road endpoint continuity test failed");
+  assert.equal(roadProbe.tangentCheck,true,"Road tangent continuity test failed");
+  assert.ok(roadProbe.length>0,"Road arc-length table was not built");
+  assert.equal(roadProbe.elevationStart,0,"Ramp elevation must begin at surface grade");
+  assert.equal(roadProbe.elevationEnd,24,"Ramp elevation must reach deck grade");
+  assert.ok(roadProbe.midpointElevation>0&&roadProbe.midpointElevation<24,"Ramp elevation profile must transition smoothly");
+  assert.ok(Math.abs(roadProbe.projectionLateral-12)<1.5,"Road projection lost lateral offset");
+  assert.equal(roadProbe.containsCenter,true,"Road surface containment rejected its centerline");
+  assert.equal(roadProbe.containsOutside,false,"Road surface containment accepted a point outside the carriageway");
+
   const geometryProbe = await page.evaluate(() => ({
     circleHit: window.ChaosGeometry.circleRect(5, 5, 2, { x: 6, y: 4, w: 4, h: 4 }),
     circleMiss: window.ChaosGeometry.circleRect(0, 0, 2, { x: 6, y: 6, w: 2, h: 2 }),
