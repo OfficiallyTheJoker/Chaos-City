@@ -474,12 +474,12 @@
   const carnivalGameCooldowns={};
   const parkRides=[
     {id:"coaster",name:"LAUGHING SKULLS COASTER",type:"thrill",x:2115,y:2100,reward:45},
-    {id:"sky-wheel",name:"SKY WHEEL",type:"family",x:1878,y:2028,reward:25},
-    {id:"carousel",name:"MIDWAY CAROUSEL",type:"family",x:1873,y:2160,reward:20},
-    {id:"drop-tower",name:"JESTER DROP TOWER",type:"thrill",x:2200,y:2150,reward:40},
-    {id:"trapeze",name:"FLYING TRAPEZE",type:"circus",x:2772,y:1900,reward:45},
-    {id:"wheel-of-destiny",name:"WHEEL OF DESTINY",type:"circus",x:2900,y:2040,reward:45},
-    {id:"acrobatics",name:"ACROBATICS ARENA",type:"circus",x:2650,y:2150,reward:30}
+    {id:"sky-wheel",name:"SKY WHEEL",type:"family",x:1948,y:2028,reward:25},
+    {id:"carousel",name:"MIDWAY CAROUSEL",type:"family",x:1952,y:2160,reward:20},
+    {id:"drop-tower",name:"JESTER DROP TOWER",type:"thrill",x:2253,y:2150,reward:40},
+    {id:"trapeze",name:"FLYING TRAPEZE",type:"circus",x:2772,y:1890,reward:45},
+    {id:"wheel-of-destiny",name:"WHEEL OF DESTINY",type:"circus",x:2960,y:2040,reward:45},
+    {id:"acrobatics",name:"ACROBATICS ARENA",type:"circus",x:2760,y:2200,reward:30}
   ];
   const parkRideCooldowns={};
   let activeParkRide=null,parkRideEndsAt=0;
