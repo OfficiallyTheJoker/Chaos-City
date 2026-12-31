@@ -1209,9 +1209,13 @@
     return false;
   }
   function startCityIncident(type,x,y,source=null){
-    if(!["fire","medical"].includes(type)||cityIncidents.length>=5)return null;
-    const existing=cityIncidents.find(i=>i.type===type&&i.status!=="resolved"&&Math.hypot(i.x-x,i.y-y)<105);
+    if(!["fire","medical"].includes(type))return null;
+    // Suppress duplicate structure-fire calls, but never merge separate patients
+    // into one medical call: every injured civilian needs an assigned ambulance.
+    const existing=cityIncidents.find(i=>i.type===type&&i.status!=="resolved"&&
+      (type==="fire"?Math.hypot(i.x-x,i.y-y)<105:i.patient&&i.patient===source?.patient));
     if(existing)return existing;
+    if(cityIncidents.filter(i=>i.status!=="resolved").length>=5)return null;
     const building=type==="fire"?(source?.building||buildings.find(b=>window.ChaosGeometry.circleRect(x,y,52,b))||null):null;
     const patient=type==="medical"?(source?.patient||null):null;
     if(type==="fire"&&building?.onFire)return null;
@@ -4179,10 +4183,11 @@ function drawFreewaySupportPlots(){
     if(Math.abs(v.speed)>48){
       const struck=pedestrians.find(p=>!p.dead&&!p.injured&&Math.hypot(p.x-v.x,p.y-v.y)<22);
       if(struck){
-        struck.injured=true;struck.walking=false;struck.injuryUntil=cityClock+36;
-        startCityIncident("medical",struck.x,struck.y,{patient:struck});
+        // The dispatch function marks the patient injured only after it has
+        // accepted a dedicated medical incident; capacity limits cannot strand them.
+        const rescue=startCityIncident("medical",struck.x,struck.y,{patient:struck});
         v.speed*=-.16;reportCrimeAt(struck.x,struck.y,"PEDESTRIAN COLLISION");
-        worldEventMessage="TRAFFIC COLLISION · AMBULANCE REQUESTED";
+        worldEventMessage=rescue?"TRAFFIC COLLISION · AMBULANCE REQUESTED":"TRAFFIC COLLISION · EMS CAPACITY REACHED";
       }
     }
     // Ram damage is substantial but does not instantly erase a full-health hostile.

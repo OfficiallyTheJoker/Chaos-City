@@ -409,6 +409,8 @@ assert.match(main,/function updateEmergencyServices\(dt\)/,"Fire and medical uni
 assert.match(main,/homeX:spawn\.x,homeY:spawn\.y[\s\S]*?unit\.returning=true[\s\S]*?movePoliceCruiser\(unit,home,92,dt\)[\s\S]*?Math\.hypot\(unit\.x-home\.x,unit\.y-home\.y\)<28/,"Emergency vehicles must return to their dispatch point before clearing");
 assert.match(main,/startCityIncident\("fire"/,"Building fires must request fire and rescue");
 assert.match(main,/startCityIncident\("medical"/,"Pedestrian collisions must request EMS");
+assert.match(main,/type==="fire"\?Math\.hypot\(i\.x-x,i\.y-y\)<105:i\.patient&&i\.patient===source\?\.patient/,"Separate medical patients must never be merged into one ambulance call");
+assert.match(main,/const rescue=startCityIncident\("medical",struck\.x,struck\.y,\{patient:struck\}\);[\s\S]*?worldEventMessage=rescue\?"TRAFFIC COLLISION · AMBULANCE REQUESTED":"TRAFFIC COLLISION · EMS CAPACITY REACHED"/,"A collision victim must only be marked injured when EMS accepts the call");
 assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles must be visually distinct and depth sorted");
 assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
