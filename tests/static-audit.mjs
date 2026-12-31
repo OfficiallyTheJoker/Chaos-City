@@ -637,7 +637,7 @@ assert.match(main,/e\.respawnAt=\(e\.missionGuard\|\|e\.missionCarrier\)\?0:perf
 assert.match(main,/if\(!e\.missionGuard\)changeGangReputation\(e\.gangId,-12,"PLAYER ATTACK"\)/,"Security attacks must not corrupt gang reputation");
 
 assert.match(main,/Track the red carrier on your map/,"Retrieval HUD must explain the moving carrier phase");
-assert.match(main,/Reach the cyan package marker and interact to recover it/,"Retrieval HUD must explain package recovery");
+assert.match(main,/Security cleared\. Reach the cyan package marker and interact to recover the package/,"Retrieval HUD must explain package recovery after security is cleared");
 assert.match(main,/activeContract&&!\["ghost-data","dead-drop"\]\.includes\(activeContract\.id\)/,"Retrieval contracts must not show a duplicate green objective marker");
 assert.match(main,/renderContractHUD\(\);\}combat\.defeated\+\+/,"Carrier defeat must immediately refresh the mission instructions");
 console.log("PASS retrieval contract HUD, carrier and package phase markers");
