@@ -457,8 +457,14 @@
     {id:"eastbound-on",role:"on",x1:900,y1:1000,c1x:900,c1y:850,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
     {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1500,c2y:850,x2:1500,y2:1000,laneY:610,dir:1},
     {id:"westbound-on",role:"on",x1:2100,y1:1000,c1x:2100,c1y:850,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
-    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1500,c2y:850,x2:1500,y2:1000,laneY:630,dir:-1}
+    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1500,c2y:1050,x2:1500,y2:1200,laneY:630,dir:-1}
   ];
+  // Every ramp uses the same sampled road surface for projection, collision,
+  // elevation and vehicle guidance. Surface-to-deck ramps climb; exits descend.
+  const freewayRoadSegments=new Map(freewayRampPaths.map(r=>[r.id,window.ChaosRoadNetwork.createSegment({
+    id:r.id,p0:{x:r.x1,y:r.y1},p1:{x:r.c1x,y:r.c1y},p2:{x:r.c2x,y:r.c2y},p3:{x:r.x2,y:r.y2},
+    width:68,lanes:1,z0:r.role==="on"?0:24,z1:r.role==="on"?24:0,samples:192
+  })]));
   const overlaps=(a,b,pad=0)=>a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.h&&a.y+a.h+pad>b.y;
   attractionZones.forEach(zone=>{
     for(let i=buildings.length-1;i>=0;i--)if(overlaps(buildings[i],zone,12))buildings.splice(i,1);
@@ -2001,9 +2007,6 @@ function drawTreeOcclusion(){
         ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,p.y+12,2,47);
         ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,p.y+56,pierW*2+3,7);
       }
-      // Deep under-deck shadow and concrete support bents expose the elevated ramp structure.
-      ctx.strokeStyle="#02050bd9";ctx.lineWidth=72;ctx.lineCap="round";ctx.beginPath();samples.forEach((p,i)=>i?ctx.lineTo(p.x+10,p.y+18):ctx.moveTo(p.x+10,p.y+18));ctx.stroke();
-      for(const t of [.22,.46,.70,.88]){const p=samples[Math.round(t*32)],pierW=13+(1-t)*5;ctx.fillStyle="#070d15";ctx.fillRect(p.x-pierW/2+8,p.y+12,pierW+3,52);ctx.fillStyle="#263746";ctx.fillRect(p.x-pierW/2+9,p.y+12,pierW,48);ctx.fillStyle="#71808e";ctx.fillRect(p.x-pierW/2+10,p.y+12,2,47);ctx.fillStyle="#111a25";ctx.fillRect(p.x-pierW,p.y+56,pierW*2+3,7);}
       // Raised retaining edges, metal guardrails, reflective posts and merge gore.
       [left,right].forEach((edge,side)=>{
         // Thick concrete retaining wall under the rail, with a lit coping edge.
@@ -3982,27 +3985,12 @@ function drawFreewaySupportPlots(){
     showToast("EXITED VEHICLE");saveGame();updateVehicleButton();
   }
   function rampPoint(r,t){
-    const u=1-t;
-    const x=u*u*u*r.x1+3*u*u*t*r.c1x+3*u*t*t*r.c2x+t*t*t*r.x2;
-    const y=u*u*u*r.y1+3*u*u*t*r.c1y+3*u*t*t*r.c2y+t*t*t*r.y2;
-    const dx=3*u*u*(r.c1x-r.x1)+6*u*t*(r.c2x-r.c1x)+3*t*t*(r.x2-r.c2x);
-    const dy=3*u*u*(r.c1y-r.y1)+6*u*t*(r.c2y-r.c1y)+3*t*t*(r.y2-r.c2y);
-    return {x,y,dx,dy};
+    const p=freewayRoadSegments.get(r.id).sample(t);
+    return {x:p.x,y:p.y,dx:p.dx,dy:p.dy,elevation:p.elevation};
   }
   function rampDistance(px,py,r){
-    let best={distance:Infinity,progress:0,dx:r.x2-r.x1,dy:r.y2-r.y1};
-    let prev=rampPoint(r,0);
-    for(let i=1;i<=40;i++){
-      const t=i/40,next=rampPoint(r,t),sx=next.x-prev.x,sy=next.y-prev.y;
-      const u=clamp(((px-prev.x)*sx+(py-prev.y)*sy)/(sx*sx+sy*sy||1),0,1);
-      const x=prev.x+sx*u,y=prev.y+sy*u,distance=Math.hypot(px-x,py-y);
-      if(distance<best.distance){
-        const tangent=rampPoint(r,(i-1+u)/40);
-        best={distance,progress:(i-1+u)/40,dx:tangent.dx,dy:tangent.dy};
-      }
-      prev=next;
-    }
-    return best;
+    const p=freewayRoadSegments.get(r.id).project(px,py);
+    return {distance:p.distanceToCenter,progress:p.progress,dx:p.dx,dy:p.dy,elevation:p.elevation,lateral:p.lateral};
   }
   function vehicleBlocked(x,y,v){
     const rampHit=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
@@ -4110,7 +4098,7 @@ function drawFreewaySupportPlots(){
         const p=rampDistance(v.x,v.y,r),alignment=(Math.cos(v.angle)*p.dx+Math.sin(v.angle)*p.dy)/Math.max(1,Math.hypot(p.dx,p.dy));
         return p.distance<38&&p.progress>.94&&alignment>.72;
       });
-      if(ramp){v.x=ramp.x2;v.y=ramp.laneY;v.angle=ramp.dir>0?0:Math.PI;v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
+      if(ramp){const end=freewayRoadSegments.get(ramp.id).end;v.angle=Math.atan2(end.dy,end.dx);v.onFreeway=true;v.onRamp=false;v.freewayApproach=false;showToast("FREEWAY MERGE — ELEVATED LANES JOINED");}
     }
     // Leave only by reversing onto a real ramp; guardrails block arbitrary deck exits.
     if(v.onFreeway&&Math.abs(v.speed)>18){
