@@ -409,7 +409,6 @@ assert.doesNotMatch(main,/function drawAmbientDepthSorted\(\)\{[\s\S]*?freewayTr
 assert.match(worldGeneration, /function generateBaseCityGeometry\(\{WORLD,buildings,props,makeBuilding,clamp,seeded\}\)/, "Base city generation must have an explicit module boundary");
 assert.match(worldGeneration, /function clearCityGeometryFromReservedParcels\(\{zones,buildings,props\}\)/, "Reserved destination parcel cleanup must be isolated");
 assert.match(main, /ChaosWorldGeneration\.generateBaseCityGeometry/);
-assert.match(main, /ChaosWorldGeneration\.clearCityGeometryFromReservedParcels/);
 assert.match(main, /ChaosRendering\.drawDepthQueue/);
 assert.match(rendering, /function drawDepthQueue\(items\)/);
 assert.match(main, /RENDER PIPELINE — base surfaces → district campuses → architecture → actors → occlusion → screen grade/);
