@@ -410,6 +410,13 @@ assert.match(main,/LAUGH TRACK AVE/,"The street grid must use CHAOS CITY themed 
 assert.match(main,/verticalStreetName\(ix\),"#245aa8"/,"North-south street signs must be blue");
 assert.match(main,/horizontalStreetName\(iy\),"#287447"/,"East-west street signs must be green");
 assert.match(main,/const parkRides=\[/,"The Midway and circus must expose boardable ride and performance stations");
+assert.match(main,/const parkLamp=/,"Both attraction campuses must use raised 2.5D lighting props");
+assert.match(main,/const parkBench=/,"Both attraction campuses must include dimensional street furniture");
+assert.match(main,/paving\(cx-20,z\.y\+20,40,z\.h-40,20\)/,"Park promenades must have detailed tiled paving");
+assert.match(main,/queueRail\(2042,1984,80,26/,"The Midway coaster must have visible queue infrastructure");
+assert.match(main,/Big-top guy ropes, illuminated entrance canopy/,"The circus big top must include structural rigging and marquee details");
+assert.match(main,/LIVE ACTS/,"The circus must show a live-performance marquee");
+
 assert.match(main,/activeParkRide=r;parkRideStartedAt=now;parkRideEndsAt=now\+7000/,"Park rides must start a timed playable ride sequence");
 assert.match(main,/player\.x=2155\+106\*Math\.cos\(angle\)/,"The player must be carried along the roller coaster ride path");
 assert.match(main,/player\.x=1960\+48\*Math\.cos\(angle\)/,"The player must travel around the Ferris wheel during the ride");
