@@ -331,11 +331,11 @@ assert.match(main,/drawStreetNameSigns\(\);/,"Street-name signs must be part of 
 assert.match(main,/const raisedBox=/,"Attraction booths and portals need raised 2.5D geometry");
 
 
-assert.match(main,/for\(let n=0;n<12;n\+\+\).*quadraticCurveTo/,"Circus tent must have a segmented striped canopy");
+assert.match(main,/drawBigTop\(2740,2070,96,48,accent\)/,"Circus must have a compact striped big-top rather than a block-sized roof");
 assert.match(main,/Deep under-deck shadows and concrete support bents/,"Freeway ramps must have elevated support structure");
-assert.match(main,/const wheelX=1960,wheelBase=2045/,"The carnival Ferris wheel must be an upright elevated structure");
+assert.match(main,/const wheelX=1960,wheelBase=2028/,"The carnival Ferris wheel must be a compact upright structure");
 assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have supported raised track sections");
-assert.match(main,/const tentX=cx,tentY=cy\+25/,"The circus tent must retain a raised big-top structure");
+assert.match(main,/drawBigTop\(2740,2070,96,48,accent\)/,"The circus must use a compact raised big-top with walkable supporting attractions");
 
 assert.match(main,/#dce5edaa/,"Freeway ramp markings must follow the curved roadway");
 
@@ -398,7 +398,7 @@ assert.match(main,/carnivalRideFootprints=\[/,"Carnival ride and booth structure
 assert.match(main,/!inCarnivalRide\(x,y,r\)/,"Pedestrian open-ground navigation must avoid carnival ride footprints");
 assert.match(main,/inCarnivalGrounds\(x,y,25\)/,"Vehicles must be blocked from the carnival grounds");
 assert.match(main,/const verticalRide=\(x,baseY,draw\)=>/,"Carnival rides must use upright 2.5D elevation rather than flat ground-plane artwork");
-assert.match(main,/const wheelX=1960,wheelBase=2045/,"The Ferris wheel must be rendered as a raised, structured ride");
+assert.match(main,/const wheelX=1960,wheelBase=2028/,"The Ferris wheel must be rendered as a compact raised, structured ride");
 assert.match(main,/const track=\[\{x:2080,y:2040,h:82\}/,"The roller coaster must have individually supported track sections");
 assert.match(main,/trafficLaneCrossesAttraction\(vertical,roadIndex\)/,"Traffic route graph must reject lanes overlapping pedestrian attractions");
 assert.match(main,/!trafficLaneCrossesAttraction\(turnVertical,turnRoadIndex\)/,"Dynamically rerouted traffic must never turn onto a lane through an attraction");
