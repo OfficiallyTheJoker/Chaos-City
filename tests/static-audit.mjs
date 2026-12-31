@@ -589,7 +589,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20261231-minimap-street-events-1"));
-assert.ok(html.includes("main.js?v=20261231-exclusive-event-interactions-1"));
+assert.ok(html.includes("main.js?v=20261231-exclusive-event-interactions-2"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
@@ -680,3 +680,13 @@ assert.ok(main.includes("releaseEventPoint(encounter);credits+=reward;playerXP+=
 assert.ok(main.includes('releaseEventPoint(encounter);encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";'),"Expired street events must release their reserved interaction location");
 assert.ok(main.includes("findExclusiveEventPoint(e.x,e.y,82,145,0,false)"),"Recovered mission packages must be placed outside conflicting interactions");
 console.log("PASS exclusive mission and event endpoints, interaction priority, and reservation cleanup");
+
+// Fixed world collectibles and spontaneous road-rage scenes use the same reserved safe-point system.
+assert.ok(main.includes("let packageDrop=null,flagGunDrop=null;"),"Fixed world collectible points must be assigned after safe-point validation exists");
+assert.ok(main.includes("packageDrop=findExclusiveEventPoint(1500,900,112,240);"),"Special package pickup must use a reserved safe endpoint");
+assert.ok(main.includes("flagGunDrop=findExclusiveEventPoint(2250,1200,112,240);"),"Flag Gun cache must use a reserved safe endpoint");
+assert.ok(main.includes("const eventPoint=findExclusiveEventPoint(midX,midY,112,170,240,true);"),"Road-rage scenes must reserve a safe interaction-free event location");
+assert.ok(main.includes("if(Math.hypot(eventPoint.x-midX,eventPoint.y-midY)>96){releaseEventPoint(eventPoint);return false;}"),"Road-rage scenes must remain close to their traffic trigger or release the reservation");
+assert.ok(main.includes("nearestOpenGround(eventPoint.x+side*27,eventPoint.y+(index?18:-18),CIVILIAN_RADIUS)"),"Road-rage participants must spawn around the reserved event location");
+assert.ok(main.includes("releaseEventPoint(event.reservedPoint);"),"Road-rage cleanup must release its reserved event location");
+console.log("PASS fixed collectibles and road-rage events use exclusive reserved locations");

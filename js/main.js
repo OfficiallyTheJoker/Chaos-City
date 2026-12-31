@@ -828,8 +828,7 @@
     if(!b)return;b.gasStation=true;b.type="gasStation";b.label="CHAOS FUEL";b.neon="#e6b94b";b.color="#25252b";b.roof="#34343a";b.massHeight=24;gasStations.push({id:"fuel-"+(i+1),building:b,name:["DOWNTOWN FUEL","IRON DISTRICT GAS","SOUTH SIDE PETROL","CARNIVAL FUEL"][i],pricePerUnit:2});
   });
   function gasStationPump(g){const door=buildingStreetEntrance(g.building);return {x:door.x+34,y:door.y+6};}
-  const packageDrop = nearestOpenGround(1500, 900, player.r);
-  const flagGunDrop = nearestOpenGround(2250, 1200, player.r);
+  let packageDrop=null,flagGunDrop=null;
   // Reserve mission and event interaction points away from shops, property doors,
   // fuel pumps, dealerships and the personal garage so their prompts never compete.
   const reservedEventPoints=[];
@@ -860,6 +859,8 @@
     if(reserve)reservedEventPoints.push({x:fallback.x,y:fallback.y});
     return fallback;
   }
+  packageDrop=findExclusiveEventPoint(1500,900,112,240);
+  flagGunDrop=findExclusiveEventPoint(2250,1200,112,240);
   function releaseEventPoint(point){
     if(!point)return;const i=reservedEventPoints.findIndex(p=>Math.hypot(p.x-point.x,p.y-point.y)<2);if(i>=0)reservedEventPoints.splice(i,1);
   }
@@ -1519,16 +1520,19 @@
       pair=[a,b];best=d;
     }
     if(!pair)return false;
+    const midX=(pair[0].x+pair[1].x)/2,midY=(pair[0].y+pair[1].y)/2;
+    const eventPoint=findExclusiveEventPoint(midX,midY,112,170,240,true);
+    if(Math.hypot(eventPoint.x-midX,eventPoint.y-midY)>96){releaseEventPoint(eventPoint);return false;}
     const id=nextRoadRageId++,actors=pair.map((car,index)=>{
       const side=index===0?-1:1;
-      const p=nearestOpenGround(car.x+(car.vertical?side*52:0),car.y+(car.vertical?0:side*52),CIVILIAN_RADIUS);
+      const p=nearestOpenGround(eventPoint.x+side*27,eventPoint.y+(index?18:-18),CIVILIAN_RADIUS);
       const actor={x:p.x,y:p.y,route:null,targetIndex:0,speed:0,phase:id+index,walking:false,accessory:false,
         color:index?"#a84c3e":"#426b8b",skin:index?"#b98261":"#d3a07c",hair:index?"#201a19":"#b38b56",
         facing:Math.atan2(pair[1-index].y-p.y,pair[1-index].x-p.x),roadRageId:id,injured:false,dead:false,
         health:100,maxHealth:100,brawlCooldown:rand(.2,.8),hitFlash:0,brawlSwing:0};
       pedestrians.push(actor);return actor;
     });
-    const event={id,cars:pair,actors,x:(pair[0].x+pair[1].x)/2,y:(pair[0].y+pair[1].y)/2,
+    const event={id,cars:pair,actors,x:eventPoint.x,y:eventPoint.y,reservedPoint:eventPoint,
       startedAt:cityClock,phase:"argument",fightAt:cityClock+3,endsAt:cityClock+24,policeDispatched:false,medicalDispatched:false,casualty:null};
     pair.forEach(car=>{car.roadRageUntil=event.endsAt+1;car.currentSpeed=0;car.braking=true;});
     roadRageEvents.push(event);
@@ -1589,6 +1593,7 @@
       if(cityClock>=event.endsAt){
         event.cars.forEach(car=>{car.roadRageUntil=0;car.braking=false;car.currentSpeed=0;});
         event.actors.forEach(actor=>{const awaitingEMS=cityIncidents.some(incident=>incident.patient===actor&&incident.status!=="resolved");if(awaitingEMS){actor.cleanupAfterRescue=true;return;}const index=pedestrians.indexOf(actor);if(index>=0)pedestrians.splice(index,1);});
+        releaseEventPoint(event.reservedPoint);
         roadRageEvents.splice(i,1);
         worldEventMessage="ROAD RAGE CLEARED · TRAFFIC FLOW RESTORED";
       }
