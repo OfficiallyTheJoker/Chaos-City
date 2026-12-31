@@ -1442,8 +1442,8 @@
       ctx.beginPath();ctx.ellipse(x,y-28,18+Math.sin(cityClock*2)*4,12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
     });
   }
-  function drawEmergencyServices(){
-    emergencyVehicles.forEach(unit=>{
+  function drawEmergencyVehicle(unit){
+    {
       if(unit.x<camera.x-80||unit.y<camera.y-80||unit.x>camera.x+width+80||unit.y>camera.y+height/CAMERA_PITCH+80)return;
       const active=unit.responding,flash=Math.floor(cityClock*7)%2===0;
       ctx.save();ctx.translate(unit.x,unit.y);ctx.scale(1,1/CAMERA_PITCH);ctx.rotate(projectCameraAngle(unit.angle));
@@ -1459,7 +1459,7 @@
       ctx.fillRect(-3,-14,7,28);ctx.shadowBlur=0;
       ctx.fillStyle="#fff";ctx.font="900 6px Inter";ctx.textAlign="center";ctx.fillText(unit.type==="fire"?"FIRE":"EMS",0,2);
       ctx.restore();
-    });
+    }
   }
   function drawWorldEventMarkers(){
     if(encounter){ctx.save();ctx.translate(encounter.x,encounter.y);ctx.strokeStyle="#55e8ff";ctx.shadowColor="#55e8ff";ctx.shadowBlur=18;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18+Math.sin(cityClock*5)*3,0,Math.PI*2);ctx.stroke();ctx.font="900 10px Inter";ctx.textAlign="center";ctx.fillText("EVENT",0,-27);ctx.restore();}
@@ -3320,7 +3320,7 @@ function drawFreewaySupportPlots(){
     // PASS 4 · World markers, police cruisers and the unified ground-anchor actor depth queue.
     // Police cruisers are vehicles; foot officers join the shared actor depth queue below.
     drawPolice();
-    drawEmergencyServices();
+    // Emergency vehicles join the same depth queue as traffic and pedestrians.
     // Ambient pedestrians, vehicles, player, officers and hostiles share one ground-anchor depth queue.
     drawAmbientDepthSorted();
     // Foreground bridge occlusion: street-level actors and traffic pass underneath the deck.
@@ -3569,6 +3569,7 @@ function drawFreewaySupportPlots(){
     queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
     vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
+    emergencyVehicles.forEach(unit=>queue.push({depth:unit.y+17,draw:()=>drawEmergencyVehicle(unit)}));
     policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
     enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
     if(!activeVehicle&&window.ChaosArt)queue.push({depth:player.y+(player.r||ACTOR_RADIUS),draw:()=>window.ChaosArt.drawPlayer(ctx,player,performance.now())});
@@ -3576,11 +3577,12 @@ function drawFreewaySupportPlots(){
   }
   function drawPedestrian(p){
     if(p.x<camera.x-30||p.y<camera.y-30||p.x>camera.x+width+30||p.y>camera.y+height/CAMERA_PITCH+30)return;
-    if(p.dead){
-      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.22);
+    if(p.dead||p.injured){
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.injured?-.08:-.22);
       ctx.fillStyle="#020308aa";ctx.beginPath();ctx.ellipse(1,4,12,5,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle="#171a23";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-7,1);ctx.lineTo(7,1);ctx.stroke();
       ctx.fillStyle=p.color;ctx.fillRect(-5,-2,10,5);ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(9,0,3,0,Math.PI*2);ctx.fill();
+      if(p.injured){ctx.fillStyle="#65d9e8";ctx.font="900 8px Inter";ctx.textAlign="center";ctx.fillText("＋",0,-9);}
       ctx.restore();return;
     }
     if(window.ChaosArt?.drawCivilian){
