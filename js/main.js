@@ -3495,7 +3495,8 @@ function drawFreewaySupportPlots(){
     drawElevatedHighway();
     drawHighwayOverpassDepthPass();
     freewayTraffic.forEach(v=>drawTrafficCar(v));
-    if(activeVehicle?.onFreeway)drawVehicle(activeVehicle);
+    // Draw every vehicle assigned to the elevated road surface above the bridge fascia.
+    vehicles.forEach(v=>{if(v.onFreeway||v.onRamp)drawVehicle(v);});
     vehicleShots.forEach(s=>{
       ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       ctx.fillStyle="#ffd36a";ctx.shadowColor="#ff9d3d";ctx.shadowBlur=12;
@@ -3745,7 +3746,8 @@ function drawFreewaySupportPlots(){
     cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
     // Elevated-road vehicles render in their own upper layer after the underpass fascia.
     queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
-    vehicles.forEach(v=>{if(!v.onFreeway)queue.push({depth:v.y+14,draw:()=>drawVehicle(v)});});
+    // Ramp and deck vehicles are redrawn in the elevated-road pass after bridge occlusion.
+    vehicles.forEach(v=>{if(!v.onFreeway&&!v.onRamp)queue.push({depth:v.y+14,draw:()=>drawVehicle(v)});});
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
     policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
     enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
