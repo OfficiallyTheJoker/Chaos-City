@@ -396,7 +396,8 @@ assert.match(main,/function startCityIncident\(type,x,y,source=null\)/,"Emergenc
 assert.match(main,/function updateEmergencyServices\(dt\)/,"Fire and medical units must dispatch and resolve incidents");
 assert.match(main,/startCityIncident\("fire"/,"Building fires must request fire and rescue");
 assert.match(main,/startCityIncident\("medical"/,"Pedestrian collisions must request EMS");
-assert.match(main,/function drawEmergencyServices\(\)/,"Emergency vehicles must be visually distinct");
+assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles must be visually distinct and depth sorted");
+assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
 assert.match(main,/if\(p\.dead\|\|p\.injured\|\|!p\.route/,"Injured pedestrians must wait for medical treatment");
 assert.match(main,/main\.js\?v=20261231-emergency-response-1/,"Emergency-response code must refresh the browser cache");
