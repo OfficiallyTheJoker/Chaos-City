@@ -454,10 +454,10 @@
   // Control points flatten the
   // freeway end so vehicles merge parallel to traffic instead of hitting it diagonally.
   const freewayRampPaths=[
-    {id:"eastbound-on",role:"on",x1:1200,y1:1500,c1x:1200,c1y:1250,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
-    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1200,c2y:430,x2:1200,y2:300,laneY:610,dir:1},
-    {id:"westbound-on",role:"on",x1:1800,y1:1500,c1x:1800,c1y:1250,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
-    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1800,c2y:430,x2:1800,y2:300,laneY:630,dir:-1}
+    {id:"eastbound-on",role:"on",x1:1217,y1:1500,c1x:1217,c1y:1250,c2x:990,c2y:610,x2:1090,y2:610,laneY:610,dir:1},
+    {id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1217,c2y:430,x2:1217,y2:300,laneY:610,dir:1},
+    {id:"westbound-on",role:"on",x1:1817,y1:1500,c1x:1817,c1y:1250,c2x:2010,c2y:630,x2:1910,y2:630,laneY:630,dir:-1},
+    {id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1817,c2y:430,x2:1817,y2:300,laneY:630,dir:-1}
   ];
   // Every ramp uses the same sampled road surface for projection, collision,
   // elevation and vehicle guidance. Surface-to-deck ramps climb; exits descend.

@@ -355,12 +355,12 @@ assert.match(main,/#dce5edaa/,"Freeway ramp markings must follow the curved road
 assert.match(main,/freewayRampPaths\.forEach\(drawSlipRamp\)/,"The freeway ramps must render from the same geometry used by vehicle routing");
 assert.match(main,/FREEWAY MERGE/,"On-ramps must be marked as freeway merge lanes");
 assert.match(main,/function rampDistance\(px,py,r\)/,"Player vehicles must use a shared geometric ramp projection for collision and merging");
-assert.match(main,/x1:1800,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
+assert.match(main,/x1:1817,y1:1500/,"Westbound entrance must begin at a separate surface intersection");
 assert.match(main,/x2:1800,y2:300/,"Westbound exit must terminate on its own surface grid connection");
 assert.match(main,/rampId:entry\.id,rampProgress,[^}]*exitEnabled:true/,"Ramp-fed traffic must be assigned a connected exit lane");
 assert.match(main,/p\.progress>\.94&&alignment>\.72/,"A freeway merge requires reaching the flattened ramp throat while travelling in the correct direction");
-assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1200,c2y:430,x2:1200,y2:300/,"Eastbound exit ramp must terminate on the surface-street centerline");
-assert.match(main,/id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1800,c2y:430,x2:1800,y2:300/,"Westbound exit ramp must terminate on its own surface-street connection");
+assert.match(main,/id:"eastbound-off",role:"off",x1:1370,y1:610,c1x:1450,c1y:610,c2x:1217,c2y:430,x2:1217,y2:300/,"Eastbound exit ramp must terminate on the surface-street centerline");
+assert.match(main,/id:"westbound-off",role:"off",x1:1630,y1:630,c1x:1550,c1y:630,c2x:1817,c2y:430,x2:1817,y2:300/,"Westbound exit ramp must terminate on its own surface-street connection");
 assert.match(main,/freewayRampPaths\.filter\(r=>r\.role==="on"\)/,"Only entrance ramps may acquire vehicles from surface streets");
 assert.match(main,/if\(r\.role!=="off"\)return false/,"Only direction-matched exit ramps may leave the freeway");
 assert.match(main,/q\.progress>\.965&&q\.distance<52/,"Vehicles must complete an off-ramp at its surface-street end");
