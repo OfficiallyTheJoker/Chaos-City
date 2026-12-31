@@ -60,11 +60,14 @@
         !(world.road > 0) || world.road >= world.block ||
         !Number.isFinite(world.sidewalk) || world.sidewalk < 0) {
       issues.push("World dimensions or grid values are invalid.");
-    } else {
+    }
+    if (world && Number.isFinite(world.w) && Number.isFinite(world.h) &&
+        Number.isFinite(world.block) && world.block > 0) {
       if (world.w % world.block !== 0 || world.h % world.block !== 0) {
         issues.push("World dimensions do not align to the city block grid.");
       }
-      if (world.road + world.sidewalk * 2 >= world.block) {
+      if (Number.isFinite(world.road) && Number.isFinite(world.sidewalk) &&
+          world.road + world.sidewalk * 2 >= world.block) {
         issues.push("Road and sidewalk widths leave no usable city parcel.");
       }
     }
