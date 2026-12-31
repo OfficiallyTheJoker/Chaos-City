@@ -399,6 +399,7 @@ assert.match(main,/function startCityIncident\(type,x,y,source=null\)/,"Emergenc
 assert.match(main,/pedestrians\.filter\(p=>!p\.dead&&!p\.injured&&!p\.evacuatingUntil&&Math\.hypot\(p\.x-x,p\.y-y\)<190\)[\s\S]*?slice\(0,6\)\.forEach/,"Nearby civilians must be selected for fire evacuation");
 assert.match(main,/if\(p\.evacuatingUntil\)[\s\S]*?p\.speed\*2\.7\*dt[\s\S]*?p\.evacuatingUntil=0/,"Evacuating civilians must move to safety and then resume their route");
 assert.match(main,/function updateEmergencyServices\(dt\)/,"Fire and medical units must dispatch and resolve incidents");
+assert.match(main,/homeX:spawn\.x,homeY:spawn\.y[\s\S]*?unit\.returning=true[\s\S]*?movePoliceCruiser\(unit,home,92,dt\)[\s\S]*?Math\.hypot\(unit\.x-home\.x,unit\.y-home\.y\)<28/,"Emergency vehicles must return to their dispatch point before clearing");
 assert.match(main,/startCityIncident\("fire"/,"Building fires must request fire and rescue");
 assert.match(main,/startCityIncident\("medical"/,"Pedestrian collisions must request EMS");
 assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles must be visually distinct and depth sorted");

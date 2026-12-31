@@ -1230,7 +1230,7 @@
     const stationIds=type==="fire"?["fire-central","fire-east"]:["hospital"];
     const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
     const spawn=station?nearestOpenGround(station.x+station.w+34,station.y+station.h+24,18):nearestOpenGround(x+WORLD.block,y+WORLD.block,18);
-    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
+    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
     emergencyVehicles.push(unit);incident.unitId=unit.id;
     worldEventMessage=(type==="fire"?"STRUCTURE FIRE":"CIVILIAN INJURED")+" · "+(type==="fire"?"FIRE & RESCUE":"EMS")+" DISPATCHED";
     return incident;
@@ -1257,8 +1257,15 @@
           worldEventMessage="CIVILIAN STABILIZED · AMBULANCE CLEAR";
           incident.status="resolved";unit.returnAt=cityClock+4;
         }
-      }else if(incident.status==="resolved"&&cityClock>=(unit.returnAt||cityClock)){
-        emergencyVehicles.splice(emergencyVehicles.indexOf(unit),1);cityIncidents.splice(i,1);
+      }else if(incident.status==="resolved"){
+        if(cityClock>=(unit.returnAt||cityClock))unit.returning=true;
+        if(unit.returning){
+          const home={x:unit.homeX??unit.x,y:unit.homeY??unit.y};
+          movePoliceCruiser(unit,home,92,dt);
+          if(Math.hypot(unit.x-home.x,unit.y-home.y)<28){
+            emergencyVehicles.splice(emergencyVehicles.indexOf(unit),1);cityIncidents.splice(i,1);
+          }
+        }
       }
     }
     emergencyVehicles.forEach(unit=>{
