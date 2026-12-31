@@ -570,7 +570,7 @@ assert.match(rendering, /const flicker=\.88\+\.12\*Math\.sin\(now\*3\.1/, "Lamp 
 assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must be preserved");
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20261231-disaster-minimap-perimeter-1/);
+assert.match(html, /rendering\.js\?v=20261231-disaster-minimap-incidents-1/);
 assert.match(html, /main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
@@ -579,7 +579,7 @@ assert.match(rendering, /const cornerAccent=b\.district===\"downtown\"/, "Distri
 assert.match(rendering, /const rows=Math\.max\(2,Math\.floor\(height\/8\)\)/, "Building side-face detail must be preserved");
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20261231-disaster-minimap-perimeter-1/);
+assert.match(html, /rendering\.js\?v=20261231-disaster-minimap-incidents-1/);
 assert.match(html, /main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
@@ -588,7 +588,7 @@ assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Anima
 assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
-assert.ok(html.includes("rendering.js?v=20261231-disaster-minimap-perimeter-1"));
+assert.ok(html.includes("rendering.js?v=20261231-disaster-minimap-incidents-1"));
 assert.ok(html.includes("main.js?v=20261231-disaster-response-perimeter-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
@@ -600,7 +600,7 @@ assert.match(rendering, /function drawOverheadUtilityCables\(data\)/, "Utility i
 assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\)\*5/);
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20261231-disaster-minimap-perimeter-1/);
+assert.match(html, /rendering\.js\?v=20261231-disaster-minimap-incidents-1/);
 assert.match(html, /main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
@@ -614,7 +614,7 @@ assert.match(rendering,/Couplers and hoses visibly connect the three rolling-sto
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
 assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
 assert.match(main,/ChaosRendering\.drawFreewaySupportPlots\(\{ctx,freewayPierPlots,camera,width,height,CAMERA_PITCH\}\)/);
-assert.match(html,/rendering\.js\?v=20261231-disaster-minimap-perimeter-1/);
+assert.match(html,/rendering\.js\?v=20261231-disaster-minimap-incidents-1/);
 console.log("PASS extracted rail crossing, train and freeway support renderers");
 
 assert.match(rendering,/function drawStreetPropOcclusion\(data\)/,"Street fixture foreground occlusion must be modular");
@@ -624,7 +624,7 @@ assert.match(rendering,/function drawTreeOcclusion\(data\)/,"Tree foreground occ
 assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors standing behind them/,"Tree foliage must preserve foreground actor depth");
 assert.match(main,/ChaosRendering\.drawTreeOcclusion\(\{/,"Main renderer must delegate tree occlusion");
 assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ Final foreground pass/,"Street props and trees must retain their painter-order slot before building occlusion");
-assert.match(html,/rendering\.js\?v=20261231-disaster-minimap-perimeter-1/);
+assert.match(html,/rendering\.js\?v=20261231-disaster-minimap-incidents-1/);
 assert.match(html,/main\.js\?v=20261231-disaster-response-perimeter-1/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
 
@@ -638,6 +638,8 @@ assert.match(main,/missionGuards\.some\(guard=>guard\.health>0\)/,"Security must
 assert.match(rendering,/if\(missionCarrier&&missionCarrier\.health>0\)/,"The minimap must mark the moving carrier");
 assert.match(rendering,/if\(contractCarrierDrop\)/,"The minimap must mark the recovered package");
 assert.match(rendering,/if\(activeNaturalDisaster\)[\s\S]*?mctx\.ellipse\(activeNaturalDisaster\.x\*sx,activeNaturalDisaster\.y\*sy,radius\*sx,radius\*sy/,"The minimap must show the active disaster exclusion perimeter");
+assert.match(rendering,/cityIncidents\?\.forEach\(call=>\{[\s\S]*?call\.status==="resolved"[\s\S]*?call\.type==="fire"/,"The minimap must mark active fire and medical calls but hide resolved incidents");
+assert.match(main,/activeNaturalDisaster, cityIncidents/,"The minimap must receive live emergency incident state");
 assert.match(main,/function drawMiniMap\(\)[\s\S]*?ChaosRendering\.drawMiniMap\(\{[\s\S]*?activeNaturalDisaster/,"The minimap must receive the live disaster state");
 assert.match(main,/cause==="lightning"&&cityClock>=\(call\.spreadAt\|\|Infinity\)/,"Storm lightning fires must be able to spread before fire crews contain them");
 assert.match(main,/!disaster\.aftershockDone&&cityClock>=disaster\.startedAt\+6/,"Earthquakes must trigger a secondary aftershock response");

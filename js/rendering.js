@@ -12,7 +12,7 @@
     for (const item of items) item.draw();
   }
   function drawMiniMap(data) {
-    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards, activeNaturalDisaster } = data;
+    const { mini, mctx, WORLD, buildings, specialUnlocked, packageDrop, flagGunFound, flagGunDrop, safehouse, publicGarages, homeGarage, properties, houseEntrance, gasStations, gasStationPump, activeContract, contractContact, healthDrops, camera, width, height, vehicles, activeVehicle, policeUnits, encounter, tournament, raceStart, player, missionCarrier, contractCarrierDrop, missionGuards, activeNaturalDisaster, cityIncidents } = data;
 
     const w=mini.width,h=mini.height;mctx.fillStyle="#0b1013";mctx.fillRect(0,0,w,h);
     // Keep the 4:3 world map at a true, undistorted scale.
@@ -30,6 +30,16 @@
       mctx.setLineDash([]);mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(activeNaturalDisaster.x*sx,activeNaturalDisaster.y*sy,3.5,0,Math.PI*2);mctx.fill();
       mctx.restore();
     }
+    // Active fire and medical calls remain visible until resolved.
+    cityIncidents?.forEach(call=>{
+      if(call.status==="resolved")return;
+      const x=call.x*sx,y=call.y*sy,fire=call.type==="fire",color=fire?"#ff873d":"#55e8ff";
+      mctx.save();mctx.strokeStyle=color;mctx.fillStyle=color;mctx.lineWidth=1.6;
+      mctx.beginPath();mctx.arc(x,y,5.5,0,Math.PI*2);mctx.stroke();
+      if(fire){mctx.beginPath();mctx.moveTo(x,y-4);mctx.lineTo(x-2.8,y+2.5);mctx.lineTo(x,y+1);mctx.lineTo(x+2.8,y+2.5);mctx.closePath();mctx.fill();}
+      else{mctx.fillRect(x-1,y-3.5,2,7);mctx.fillRect(x-3.5,y-1,7,2);}
+      mctx.restore();
+    });
     for(let y=0;y<=WORLD.h;y+=WORLD.block)mctx.fillRect(0,(y-WORLD.road/2)*sy,w,WORLD.road*sy);
     mctx.fillStyle="#6a4a79";buildings.forEach(b=>mctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy));
     if(!specialUnlocked){mctx.fillStyle="#ffcf5a";mctx.beginPath();mctx.arc(packageDrop.x*sx,packageDrop.y*sy,3.2,0,Math.PI*2);mctx.fill();}
