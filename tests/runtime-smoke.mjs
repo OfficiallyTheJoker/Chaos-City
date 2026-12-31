@@ -265,8 +265,10 @@ try {
         joystick: rect(document.getElementById("stick-zone")),
         actions: Object.fromEntries(["run-btn", "interact-btn", "attack-btn", "dodge-btn"]
           .map(id => [id, rect(document.getElementById(id))])),
-        hud: rect(document.querySelector(".hud")),
-        minimap: rect(document.querySelector(".map-frame"))
+        hudCards: Object.fromEntries([".location-card", ".combat-card", ".objective-card"]
+          .map(selector => [selector, rect(document.querySelector(".hud " + selector))])),
+        minimap: rect(document.querySelector(".map-frame")),
+        canvas: rect(document.getElementById("game"))
       };
     });
   };
@@ -285,9 +287,23 @@ try {
         box.x + box.width <= layout.viewport.width + 1 &&
         box.y + box.height <= layout.viewport.height + 1,
         `${name} extends beyond the screen in mobile ${orientation}`);
+      assert.ok(box.pointerEvents !== "none",
+        `${name} cannot receive touch input in mobile ${orientation}`);
     }
     assert.ok(layout.joystick.pointerEvents !== "none",
       `Joystick cannot receive touch input in mobile ${orientation}`);
+    const overlaps = (a, b) => a && b && a.x < b.x + b.width && a.x + a.width > b.x &&
+      a.y < b.y + b.height && a.y + a.height > b.y;
+    for (const [name, target] of targets) {
+      assert.equal(overlaps(target, layout.minimap), false,
+        `${name} overlaps the minimap in mobile ${orientation}`);
+      for (const [cardName, card] of Object.entries(layout.hudCards)) {
+        assert.equal(overlaps(target, card), false,
+          `${name} overlaps ${cardName} in mobile ${orientation}`);
+      }
+    }
+    assert.ok(layout.canvas && layout.canvas.width > 0 && layout.canvas.height > 0,
+      `Canvas is not drawable in mobile ${orientation}`);
   };
   const landscapeLayout = await inspectMobileLayout(844, 390);
   assertMobileLayout(landscapeLayout, "landscape");
