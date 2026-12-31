@@ -3745,14 +3745,29 @@ function drawFreewaySupportPlots(){
   }
 
   let runtimeWorldValidated=false,runtimeHalted=false;
-  function drawRuntimeFailure(message){
+  function drawRuntimeFailure(message,error){
     ctx.setTransform(1,0,0,1,0,0);
     ctx.fillStyle="#08090d";ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle="#f04444";ctx.font="bold 22px system-ui";ctx.fillText("CHAOS CITY PAUSED",24,48);
-    ctx.fillStyle="#e8e8ee";ctx.font="13px ui-monospace,monospace";
-    ctx.fillText("A runtime error stopped the simulation to prevent cascading damage.",24,76);
-    ctx.fillText(String(message||"Unknown error").slice(0,120),24,100);
-    ctx.fillText("Reload the game after reporting this error.",24,124);
+    let panel=document.getElementById("chaos-runtime-failure");
+    if(!panel){
+      panel=document.createElement("section");
+      panel.id="chaos-runtime-failure";
+      panel.setAttribute("role","alert");
+      Object.assign(panel.style,{
+        position:"fixed",zIndex:"2147483647",left:"max(8px,env(safe-area-inset-left))",
+        right:"max(8px,env(safe-area-inset-right))",top:"max(8px,env(safe-area-inset-top))",
+        boxSizing:"border-box",width:"auto",maxHeight:"65vh",overflow:"auto",
+        margin:"0",padding:"14px",border:"2px solid #f04444",borderRadius:"9px",
+        background:"rgba(12,8,13,.98)",color:"#f4edf4",
+        font:"12px/1.5 ui-monospace,monospace",whiteSpace:"pre-wrap",
+        overflowWrap:"anywhere",wordBreak:"break-word",textAlign:"left",
+        pointerEvents:"auto",touchAction:"pan-y",userSelect:"text",WebkitUserSelect:"text",
+        boxShadow:"0 8px 32px rgba(0,0,0,.8)"
+      });
+      document.body.appendChild(panel);
+    }
+    const detail=error&&(error.stack||error.message)?(error.stack||error.message):String(message||"Unknown error");
+    panel.textContent="CHAOS CITY PAUSED\\nA runtime safeguard stopped the simulation to prevent further damage.\\n\\nERROR DETAILS\\n"+String(detail)+"\\n\\nPlease copy or screenshot this message before reloading.";
   }
   function frame(time) {
     const frameStartedAt=performance.now();
@@ -3773,7 +3788,7 @@ function drawFreewaySupportPlots(){
     }catch(error){
       runtimeHalted=true;
       const message=window.ChaosRuntimeChecks?.fatal(error,"game loop")||error?.message||String(error);
-      drawRuntimeFailure(message);
+      drawRuntimeFailure(message,error);
     }
     requestAnimationFrame(frame);
   }
