@@ -3990,9 +3990,13 @@ function drawFreewaySupportPlots(){
     return {distance:p.distanceToCenter,progress:p.progress,dx:p.dx,dy:p.dy,elevation:p.elevation,lateral:p.lateral};
   }
   function vehicleBlocked(x,y,v){
-    const rampHit=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
-      .filter(q=>q.p.distance<43).sort((a,b)=>a.p.distance-b.p.distance)[0];
+    const rampCandidates=freewayRampPaths.map(r=>({r,p:rampDistance(x,y,r)}))
+      .sort((a,b)=>a.p.distance-b.p.distance);
+    const nearestRamp=rampCandidates[0];
+    const rampHit=nearestRamp?.p.distance<43?nearestRamp:null;
     const ramp=rampHit?.p.progress<.10;
+    const rampSurfaceViolation=!!v?.onRamp&&(!nearestRamp||
+      (nearestRamp.p.progress<.97&&(!freewayRoadSegments.get(nearestRamp.r.id).contains(x,y,8)||nearestRamp.p.distance>44)));
     const raisedDeck=x>205&&x<WORLD.w-205&&y>565&&y<675;
     const freewayLaneSafe=y>=578&&y<=662&&!(y>614&&y<626);
     const elevatedRamp=!!rampHit&&rampHit.p.progress>.10&&rampHit.p.progress<.98;
@@ -4002,6 +4006,7 @@ function drawFreewaySupportPlots(){
       inCarnivalGrounds(x,y,25)||
       attraction||
       (elevatedRamp&&!v?.onRamp&&!v?.onFreeway)||
+      rampSurfaceViolation||
       (raisedDeck&&!v?.onFreeway&&!ramp&&!v?.onRamp)||
       (v?.onFreeway&&(!freewayLaneSafe||x<=205||x>=WORLD.w-205)&&!rampHit)||
       vehicles.some(o=>o!==v&&o.health>0&&Math.hypot(o.x-x,o.y-y)<50)||
