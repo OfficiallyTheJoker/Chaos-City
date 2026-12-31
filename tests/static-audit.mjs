@@ -323,6 +323,10 @@ assert.match(main,/const inRoad=Math\.abs\(groundY-600\)<WORLD\.road\/2\+8\|\|Ma
 assert.match(main,/const WORLD = \{ w: 4200, h: 3600, block: 300/,"The city map must expand to make room for transport and attraction districts");
 assert.match(main,/id:"carnival-grounds",name:"THE MIDWAY",x:1728,y:1728,w:600,h:600/,"The Midway must occupy a full two-by-two-block pedestrian campus");
 assert.match(main,/id:"circus-grounds",name:"THE GRAND CIRCUS",x:2472,y:1728,w:600,h:600/,"The circus must occupy a separate two-by-two-block pedestrian campus with a road buffer");
+assert.match(main,/const overlapsAttractionParcel=/,"Attraction campuses must be treated as reserved city parcels");
+assert.match(main,/if\(overlapsAttractionParcel\(b\.x,b\.y,b\.w,b\.h,8\)\)buildings\.splice\(i,1\)/,"Generated buildings must be cleared out of the attraction superblocks");
+assert.match(main,/if\(overlapsAttractionParcel\(p\.x,p\.y,p\.w\|\|0,p\.h\|\|0,pad\)\)props\.splice\(i,1\)/,"City furniture and landscaping must not leak into attraction campuses");
+
 assert.match(main,/function drawAttractionGrounds\(\)/,"Carnival and circus areas need distinct custom environments");
 assert.match(main,/const verticalStreetNames=\[/,"The north-south grid needs named streets");
 assert.match(main,/const horizontalStreetNames=\[/,"The east-west grid needs named avenues");
