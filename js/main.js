@@ -2631,6 +2631,54 @@
       // Fence has a proper north entrance aligned to the park entry, not a closed decorative border.
       ctx.fillStyle="#111923";ctx.fillRect(z.x+8,z.y+8,z.w-16,8);ctx.fillRect(z.x+8,z.y+8,8,z.h-16);ctx.fillRect(z.x+z.w-16,z.y+8,8,z.h-16);ctx.fillRect(z.x+8,z.y+z.h-16,z.w-16,8);
       ctx.fillStyle="#aeb8bd";ctx.fillRect(z.x+8,z.y+8,z.w-16,2);ctx.fillRect(z.x+8,z.y+8,2,z.h-16);
+      // Layered park infrastructure: curb cuts, tiled promenade, planted islands,
+      // benches, lamp standards and wayfinding share the same raised 2.5D language as city props.
+      const paving=(x,y,w,h,step=24)=>{
+        ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+        for(let yy=y;yy<y+h;yy+=step){
+          for(let xx=x;xx<x+w;xx+=step){
+            const alt=(Math.floor((xx-x)/step)+Math.floor((yy-y)/step))%2;
+            ctx.fillStyle=alt?"#777c78":"#85877e";ctx.fillRect(xx+1,yy+1,step-2,step-2);
+            ctx.strokeStyle="#aaa894";ctx.lineWidth=.7;ctx.strokeRect(xx+1,yy+1,step-2,step-2);
+          }
+        }ctx.restore();
+      };
+      paving(cx-20,z.y+20,40,z.h-40,20);
+      paving(z.x+30,z.y+z.h*.69,z.w-60,26,22);
+      const planter=(x,y,w,h)=>{
+        raisedBox(x,y,w,h,8,"#34433d","#1a2826","#586b58","#9eaa8b");
+        ctx.fillStyle="#203c2e";ctx.fillRect(x+4,y+3,w-8,h-6);
+        for(let n=0;n<Math.max(3,Math.floor(w/13));n++){
+          const px=x+8+n*(w-16)/Math.max(2,Math.floor(w/13)-1),py=y+h*.48;
+          ctx.fillStyle=n%2?"#47794d":"#5b8c58";ctx.beginPath();ctx.arc(px,py,4+(n%3),0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#b6c78c";ctx.beginPath();ctx.arc(px-2,py-2,1.5,0,Math.PI*2);ctx.fill();
+        }
+      };
+      const parkLamp=(x,y)=>{
+        verticalRide(x,y,()=>{
+          ctx.fillStyle="#101923";ctx.fillRect(-2,-2,4,5);ctx.fillStyle="#56697a";ctx.fillRect(-1,-31,2,30);
+          ctx.fillStyle="#1c2a37";ctx.fillRect(-5,-34,10,5);ctx.fillStyle="#f8e6a4";
+          ctx.shadowColor="#ffe6a1";ctx.shadowBlur=10;ctx.beginPath();ctx.arc(0,-35,3,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+        });
+      };
+      const parkBench=(x,y)=>{
+        raisedBox(x,y,24,7,5,"#493c32","#211d1b","#916c4d","#c5a879");
+        ctx.fillStyle="#1b2730";ctx.fillRect(x+3,y+8,3,6);ctx.fillRect(x+18,y+8,3,6);
+      };
+      // Repeated paving seams, planted beds and furniture give the superblock the scale
+      // and visual density of the surrounding streets instead of a flat colored rectangle.
+      planter(z.x+42,z.y+52,54,22);planter(z.x+z.w-96,z.y+52,54,22);
+      planter(z.x+42,z.y+z.h-88,54,22);planter(z.x+z.w-96,z.y+z.h-88,54,22);
+      [[z.x+130,z.y+80],[z.x+z.w-130,z.y+80],[z.x+130,z.y+z.h-82],[z.x+z.w-130,z.y+z.h-82]].forEach(([x,y])=>parkLamp(x,y));
+      [[cx-78,z.y+z.h*.48],[cx+54,z.y+z.h*.48],[z.x+118,z.y+z.h*.72],[z.x+z.w-142,z.y+z.h*.72]].forEach(([x,y])=>parkBench(x,y));
+      // Low curb islands, bollards and drainage cuts visually connect the park gates to the city sidewalk.
+      ctx.fillStyle="#b7b4a4";ctx.fillRect(z.x+18,z.y+z.h-24,z.w-36,5);
+      for(let n=0;n<Math.floor(z.w/42);n++){
+        const bx=z.x+22+n*42;
+        if(Math.abs(bx-cx)<64)continue;
+        ctx.fillStyle="#25313b";ctx.fillRect(bx,z.y+z.h-34,5,10);
+        ctx.fillStyle="#e6b94b";ctx.fillRect(bx,z.y+z.h-34,5,2);
+      }
       const gateX=cx-48;
       ctx.fillStyle="#101722";ctx.fillRect(gateX-8,z.y-7,112,22);
       ctx.fillStyle=accent;ctx.fillRect(gateX,z.y-5,96,4);
