@@ -862,7 +862,14 @@
     } catch (_) {}
   }
   loadGame();
-  vehicles.forEach(v=>{if(!Number.isFinite(v.fuel))v.fuel=100;});
+  // Migrate vehicles saved on the former ramp/deck network back to street level.
+  vehicles.forEach(v=>{
+    if(v.x>205&&v.x<WORLD.w-205&&v.y>565&&v.y<675){
+      const safe=nearestOpenGround(v.x,760,25);
+      v.x=safe.x;v.y=safe.y;v.speed=0;v.occupied=false;
+    }
+    if(!Number.isFinite(v.fuel))v.fuel=100;
+  });
   assignCityParking();
   saveGame();
   const missionTitle = document.querySelector(".objective-card strong");
