@@ -1430,6 +1430,14 @@
       ctx.fillStyle="#4da6ff";ctx.fillRect(cop.x-17,cop.y-32,34*(cop.health/cop.maxHealth),5);
     }
   }
+  // Keep any traffic lane whose pavement overlaps an attraction parcel out of the route graph.
+  // This includes turns created dynamically at intersections, not just initial spawn lanes.
+  function trafficLaneCrossesAttraction(vertical,roadIndex){
+    const center=roadIndex*WORLD.block,halfRoad=WORLD.road/2;
+    return attractionZones.some(z=>vertical
+      ? center+halfRoad>z.x&&center-halfRoad<z.x+z.w
+      : center+halfRoad>z.y&&center-halfRoad<z.y+z.h);
+  }
   // Reset ambient traffic into evenly spaced, collision-free lanes on every fresh load.
   // The selected streets deliberately avoid the fixed curbside/mission vehicle spawn rows.
   function resetCityTraffic(){
@@ -1451,8 +1459,8 @@
     // Rebuild traffic on evenly distributed streets throughout the expanded grid.
     // Lane indices and spawn positions are derived from the new perimeter so no
     // vehicle remains trapped in the former 3,000 x 2,400 map footprint.
-    const verticalRoads=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90);
-    const horizontalRoads=[1,2,5,9,11].filter(n=>n*WORLD.block<WORLD.h-90); // Keep the y=2100 arterial closed to traffic: it cuts through both pedestrian attractions.
+    const verticalRoads=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
+    const horizontalRoads=[1,2,5,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n)); // Remove any street whose pavement overlaps a pedestrian attraction.
     const verticalPositions=[WORLD.h*.12,WORLD.h*.62];
     const horizontalPositions=[WORLD.w*.12,WORLD.w*.62];
     verticalRoads.forEach(road=>{
@@ -1533,11 +1541,13 @@
           v.lastTurnNode=key;
           const roll=Math.abs(Math.sin(v.id*91.7+ix*.017+iy*.031)*10000)%1;
           if(roll<.24){
+            const turnVertical=!v.vertical;
+            const turnRoadIndex=Math.round((v.vertical?iy:ix)/WORLD.block);
             const newDir=roll<.12?v.dir:-v.dir;
-            if(v.vertical){
+            if(!trafficLaneCrossesAttraction(turnVertical,turnRoadIndex)&&v.vertical){
               v.vertical=false;v.dir=newDir;v.roadIndex=Math.round(iy/WORLD.block);
               v.x=ix;v.y=iy+(newDir>0?17:-17);v.lane=newDir>0?17:-17;
-            }else{
+            }else if(!trafficLaneCrossesAttraction(turnVertical,turnRoadIndex)){
               v.vertical=true;v.dir=newDir;v.roadIndex=Math.round(ix/WORLD.block);
               v.x=ix+(newDir>0?-17:17);v.y=iy;v.lane=newDir>0?-17:17;
             }
@@ -2570,6 +2580,8 @@
           ctx.strokeStyle="#8b9baa";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-wheelR,wheelR,0,Math.PI*2);ctx.stroke();
           ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-wheelR,wheelR-4,0,Math.PI*2);ctx.stroke();
           for(let n=0;n<12;n++){const a=n*Math.PI/6+cityClock*.12,px=wheelR*Math.cos(a),py=-wheelR+wheelR*Math.sin(a);ctx.strokeStyle="#d5dfe8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-wheelR);ctx.lineTo(px,py);ctx.stroke();ctx.fillStyle=["#ff5caa","#e6b94b","#39d353","#65d9e8"][n%4];ctx.fillRect(px-5,py-4,10,8);ctx.fillStyle="#111923";ctx.fillRect(px-4,py+4,8,3);}
+          // Rim bulbs add the illuminated midway skyline.
+          for(let n=0;n<24;n++){const a=n*Math.PI/12+cityClock*.12;ctx.fillStyle=n%2?"#fff0b5":"#ff5caa";ctx.beginPath();ctx.arc(wheelR*Math.cos(a),-wheelR+wheelR*Math.sin(a),1.8,0,Math.PI*2);ctx.fill();}
           ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.arc(0,-wheelR,8,0,Math.PI*2);ctx.fill();
           ctx.fillStyle="#111923";ctx.fillRect(-52,-2,104,5);ctx.fillStyle="#8999a8";ctx.fillRect(-44,-7,88,5);
         });
@@ -2596,15 +2608,22 @@
           ctx.fillStyle="#b94255";ctx.beginPath();ctx.ellipse(0,-26,39,12,0,0,Math.PI*2);ctx.fill();
           ctx.fillStyle="#e7d7bd";ctx.beginPath();ctx.moveTo(0,-82);ctx.lineTo(42,-28);ctx.lineTo(-42,-28);ctx.closePath();ctx.fill();
           ctx.strokeStyle="#b94255";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-82);ctx.lineTo(0,-27);ctx.stroke();
-          for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.18;ctx.fillStyle=n%2?"#e6b94b":"#65d9e8";ctx.fillRect(25*Math.cos(a)-3,-35+10*Math.sin(a),6,10);}
+          for(let n=0;n<8;n++){const a=n*Math.PI/4+cityClock*.18,px=25*Math.cos(a),py=-35+10*Math.sin(a);ctx.strokeStyle="#e6b94b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py-18);ctx.lineTo(px,py+4);ctx.stroke();ctx.fillStyle=n%2?"#e6b94b":"#65d9e8";ctx.beginPath();ctx.ellipse(px,py,5,3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f5e9d4";ctx.fillRect(px-2,py-5,4,5);}
           ctx.fillStyle="#f7e9d4";ctx.beginPath();ctx.arc(0,-84,5,0,Math.PI*2);ctx.fill();
         });
         // Game and food booths are real raised kiosk structures with readable fronts.
         carnivalGames.forEach((game,i)=>{
           const bx=game.x-43,by=game.y-25,glow=["#e6b94b","#65d9e8","#39d353"][i];
           raisedBox(bx,by,86,50,17,"#34283b","#171421","#57465d",glow);
-          ctx.fillStyle="#101722";ctx.fillRect(bx+7,by-13,72,15);ctx.fillStyle=glow;ctx.fillRect(bx+9,by-11,68,3);
-          ctx.fillStyle="#f5edf2";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.fillText(game.name,bx+43,by-1);
+          // Deep striped canopy, illuminated fascia, service counter and prize display.
+          ctx.fillStyle="#101722";ctx.fillRect(bx+4,by-17,78,18);
+          for(let stripe=0;stripe<8;stripe++){ctx.fillStyle=stripe%2?glow:"#e8d9c8";ctx.beginPath();ctx.moveTo(bx+5+stripe*9.5,by-17);ctx.lineTo(bx+14+stripe*9.5,by-17);ctx.lineTo(bx+14+stripe*9.5,by-7);ctx.lineTo(bx+5+stripe*9.5,by-7);ctx.closePath();ctx.fill();}
+          ctx.fillStyle="#101722";ctx.fillRect(bx+7,by-5,72,10);ctx.fillStyle=glow;ctx.fillRect(bx+9,by-4,68,2);
+          ctx.fillStyle="#d9c6a8";ctx.fillRect(bx+9,by+10,68,5);ctx.fillStyle="#090e16";ctx.fillRect(bx+12,by+15,62,4);
+          ctx.fillStyle="#f5edf2";ctx.font="900 7px Inter";ctx.textAlign="center";ctx.shadowColor=glow;ctx.shadowBlur=5;ctx.fillText(game.name,bx+43,by+2);ctx.shadowBlur=0;
+          for(let bulb=0;bulb<7;bulb++){ctx.fillStyle=bulb%2?"#fff0b5":glow;ctx.beginPath();ctx.arc(bx+10+bulb*11,by-19,1.8,0,Math.PI*2);ctx.fill();}
+          ctx.strokeStyle="#d9c6a8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx+12,by+58);ctx.lineTo(bx+74,by+58);ctx.stroke();
+          [12,74].forEach(qx=>{ctx.fillStyle="#c5a56d";ctx.fillRect(bx+qx-2,by+51,4,10);ctx.fillStyle="#f2d28e";ctx.fillRect(bx+qx-3,by+50,6,2);});
           if(game.type==="hoops"){for(let n=0;n<2;n++){const hx=bx+25+n*36;ctx.strokeStyle="#dce5ed";ctx.lineWidth=2;ctx.strokeRect(hx-9,by+14,18,13);ctx.strokeStyle="#e6b94b";ctx.beginPath();ctx.arc(hx,by+28,7,0,Math.PI);ctx.stroke();ctx.fillStyle="#f07a39";ctx.beginPath();ctx.arc(hx,by+17,4,0,Math.PI*2);ctx.fill();}}
           else if(game.type==="ducks"){for(let n=0;n<4;n++){const dx=bx+17+n*17,dy=by+26+Math.sin(cityClock*2+n)*2;ctx.fillStyle="#e6b94b";ctx.beginPath();ctx.ellipse(dx,dy,6,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f4edf4";ctx.beginPath();ctx.arc(dx+5,dy-3,2.5,0,Math.PI*2);ctx.fill();}}
           else{ctx.fillStyle="#e6b94b";ctx.fillRect(bx+14,by+17,15,12);ctx.fillStyle="#d94b4b";ctx.fillRect(bx+35,by+17,15,12);ctx.fillStyle="#75c9e8";ctx.fillRect(bx+56,by+17,15,12);}
