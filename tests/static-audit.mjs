@@ -547,8 +547,8 @@ assert.match(rendering, /function drawOverheadUtilityCables\(data\)/, "Utility i
 assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\)\*5/);
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20261230-utility-signals-8/);
-assert.match(html, /main\.js\?v=20261230-utility-signals-8/);
+assert.match(html, /rendering\.js\?v=20261231-foreground-occlusion-10/);
+assert.match(html, /main\.js\?v=20261231-foreground-occlusion-10/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
 assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing signal rendering must be modular");
