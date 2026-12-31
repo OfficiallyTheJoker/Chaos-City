@@ -1274,7 +1274,6 @@
       // One localized shock damages nearby parked traffic and can injure a small
       // number of civilians; each injury enters the regular EMS dispatch system.
       vehicles.filter(v=>v.health>0&&Math.hypot(v.x-epicenter.x,v.y-epicenter.y)<210).forEach(v=>damageVehicle(v,rand(12,24)));
-      policeVehicles.filter(v=>v.health>0&&Math.hypot(v.x-epicenter.x,v.y-epicenter.y)<180).forEach(v=>damagePoliceVehicle(v,12));
       pedestrians.filter(p=>!p.dead&&!p.injured&&Math.hypot(p.x-epicenter.x,p.y-epicenter.y)<175)
         .sort((a,b)=>Math.hypot(a.x-epicenter.x,a.y-epicenter.y)-Math.hypot(b.x-epicenter.x,b.y-epicenter.y))
         .slice(0,2).forEach(p=>startCityIncident("medical",p.x,p.y,{patient:p}));
