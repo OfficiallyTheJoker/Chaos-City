@@ -388,6 +388,8 @@ assert.match(main,/const gangReputation=\{velvet:-5,serpents:-5,dust:-5\}/,"Each
 assert.match(main,/gangReputation\[f\.id\]=clamp\(gangReputation\[f\.id\]-Math\.abs\(amount\)\*\.42/,"Helping one gang must cost standing with its rivals");
 assert.match(main,/function startGangSkirmish\(\)/,"Gangs must independently start territorial skirmishes");
 assert.match(main,/dispatchPoliceToIncident\(\(a\.x\+b\.x\)\/2,\(a\.y\+b\.y\)\/2,"GANG VIOLENCE"\)/,"Police must independently respond to gang skirmishes without raising player wanted level");
+assert.match(main,/startCityIncident\("medical",rival\.x,rival\.y,\{patient:rival,gangCasualty:true\}\)/,"Gang casualties must trigger EMS independently of the player");
+assert.match(main,/if\(incident\.gangCasualty\)\{incident\.patient\.health=Math\.max\(1,Math\.round\(incident\.patient\.maxHealth\*\.35\)\)/,"EMS must stabilize and return surviving gang casualties to the world");
 assert.match(main,/e\.state==="gangCombat"/,"Gang members must have an independent combat state");
 assert.match(main,/gangStanding<=-35\|\|cityClock<\(e\.provokedUntil\|\|0\)/,"Gangs must attack the player only when hostile or provoked");
 assert.match(main,/gangReputation:\{\.\.\.gangReputation\}/,"Gang reputation must persist in the save game");
@@ -520,7 +522,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20261231-city-train-clock-fix-2"));
-assert.ok(html.includes("main.js?v=20261231-gang-police-1"));
+assert.ok(html.includes("main.js?v=20261231-gang-ems-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");

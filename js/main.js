@@ -295,7 +295,7 @@
         }else if(e.attackCooldown<=0){
           e.attackCooldown=1.15;rival.health=Math.max(0,rival.health-(e.damage||10)*.72);rival.hitFlash=.16;
           if(rival.health<=0){
-            rival.respawnAt=performance.now()+90000;rival.state="down";rival.gangTargetId=null;
+            const rescue=startCityIncident("medical",rival.x,rival.y,{patient:rival,gangCasualty:true});rival.respawnAt=rescue?0:performance.now()+90000;rival.state="down";rival.gangTargetId=null;
             const zone=territories.find(t=>rival.x>=t.x&&rival.x<t.x+t.w&&rival.y>=t.y&&rival.y<t.y+t.h);
             const winningFaction=gangFactions.find(f=>f.id===e.gangId);
             if(zone&&winningFaction){
@@ -1214,7 +1214,7 @@
     const building=type==="fire"?(source?.building||buildings.find(b=>window.ChaosGeometry.circleRect(x,y,52,b))||null):null;
     const patient=type==="medical"?(source?.patient||null):null;
     if(type==="fire"&&building?.onFire)return null;
-    const incident={id:nextCityIncidentId++,type,x,y,building,patient,status:"dispatching",createdAt:cityClock,progress:0,unitId:null};
+    const incident={id:nextCityIncidentId++,type,x,y,building,patient,gangCasualty:!!source?.gangCasualty,status:"dispatching",createdAt:cityClock,progress:0,unitId:null};
     if(building){building.onFire=true;building.fireStartedAt=cityClock;}
     if(patient){patient.injured=true;patient.walking=false;patient.injuryUntil=cityClock+36;}
     cityIncidents.push(incident);
@@ -1244,7 +1244,7 @@
           worldEventMessage="FIRE CONTAINED · FIRE & RESCUE CLEAR";
           incident.status="resolved";unit.returnAt=cityClock+4;
         }else if(incident.type==="medical"&&incident.progress>=6){
-          if(incident.patient){incident.patient.injured=false;incident.patient.walking=true;incident.patient.injuryUntil=0;incident.patient.rescuedAt=cityClock;}
+          if(incident.patient){incident.patient.injured=false;incident.patient.walking=true;incident.patient.injuryUntil=0;incident.patient.rescuedAt=cityClock;if(incident.gangCasualty){incident.patient.health=Math.max(1,Math.round(incident.patient.maxHealth*.35));incident.patient.state="patrol";incident.patient.alert=0;incident.patient.gangTargetId=null;incident.patient.navPath=[];incident.patient.navIndex=0;incident.patient.respawnAt=0;}}
           worldEventMessage="CIVILIAN STABILIZED · AMBULANCE CLEAR";
           incident.status="resolved";unit.returnAt=cityClock+4;
         }
