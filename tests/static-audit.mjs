@@ -351,6 +351,7 @@ assert.match(main,/drawBigTop\(2740,2070,96,48,accent\)/,"The circus must use a 
 
 assert.doesNotMatch(main,/freewayRampPaths|rampDistance|rampPoint|onRamp|onFreeway|FREEWAY MERGE|OFF-RAMP COMPLETE/,"The main game must not retain the deferred freeway ramp system");
 assert.match(main,/attraction\|\|raisedDeck\|\|/,"Surface vehicles must be physically blocked by the isolated elevated freeway deck");
+assert.match(main,/const safe=nearestOpenGround\(v\.x,760,25\)/,"Saved vehicles from the retired ramp/deck access system must be returned to street level");
 assert.match(main,/vehicles\.forEach\(v=>queue\.push\(\{depth:v\.y\+14,draw:\(\)=>drawVehicle\(v\)\}\)\)/,"All player vehicles must remain in the surface-level actor depth queue");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
