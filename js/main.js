@@ -293,6 +293,8 @@
     });
     updateHealthUI();
   }
+  // Initialized before enemy movement can reference it; populated with ride parcels below.
+  let carnivalRideFootprints=[];
   function moveEnemy(e,dx,dy){
     const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>circleRect(x,y,e.r,b))||inCarnivalRide(x,y,e.r);
     const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/6));
@@ -470,7 +472,7 @@
   const carnivalGameCooldowns={};
   // Solid footprints for ride machinery and booth structures. Walkways between these
   // parcels remain open so actors can navigate the midway instead of walking over art.
-  const carnivalRideFootprints=[
+  carnivalRideFootprints=[
     {id:"ferris-wheel",x:1900,y:1920,w:120,h:145},
     {id:"roller-coaster",x:2070,y:1900,w:205,h:205},
     {id:"carousel",x:1910,y:2100,w:88,h:88},
