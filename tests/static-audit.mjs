@@ -470,7 +470,7 @@ assert.match(main,/const disasterRadius=activeNaturalDisaster\?\(activeNaturalDi
 assert.match(main,/if\(insideDisaster\)\{v\.currentSpeed=0;v\.braking=true;v\.disasterYielding=true;return;\}\s*v\.disasterYielding=false/,"Traffic must resume after the disaster perimeter clears");
 assert.match(main,/function dispatchPoliceToIncident\(x,y,reason=/,"Police must independently dispatch to civilian incidents");
 assert.match(main,/const candidates=\[[\s\S]*?policeVehicles\.filter\(unit=>unit\.health>0&&!unit\.incidentTarget&&!unit\.responding\)/,"Marked cruisers must be eligible for independent incident dispatch");
-assert.match(main,/unit\.incidentTarget=\{x,y,reason,arriveAt:0,kind:selected\.kind\}/,"Police incident assignments must distinguish foot officers and cruisers");
+assert.match(main,/unit\.incidentTarget=\{x,y,reason,arriveAt:0,kind:selected\.kind,holdSeconds:reason==="NATURAL DISASTER PERIMETER"\?14:5\}/,"Police incident assignments must distinguish foot officers and cruisers and hold longer at disaster perimeters");
 assert.match(main,/if\(car\.incidentTarget\)[\s\S]*?movePoliceCruiser\(car,call,118,dt\)[\s\S]*?car\.incidentTarget=null;car\.responding=false/,"Dispatched cruisers must drive to civilian incidents, hold on scene, and return to patrol");
 
 assert.match(main,/const footWitness=policeUnits\.find[\s\S]*?const cruiserWitness=policeVehicles\.find[\s\S]*?if\(!footWitness&&!cruiserWitness\)return false/,"Foot patrols and marked cruisers must both be able to witness player crime");
