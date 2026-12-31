@@ -537,7 +537,7 @@ assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Anima
 assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
-assert.ok(html.includes("rendering.js?v=20261231-foreground-occlusion-10"));
+assert.ok(html.includes("rendering.js?v=20261231-city-train-clock-fix-2"));
 assert.ok(html.includes("main.js?v=20261231-city-train-clock-fix-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
