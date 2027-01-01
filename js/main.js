@@ -2189,13 +2189,20 @@
       let distance=Infinity;
       if(nextIntersection>0&&nextIntersection<limit){
         distance=(nextIntersection-pos)*v.dir;
-        // Commit vehicles to the junction once their front reaches the stop-line
-        // envelope. Never apply a new red/occupancy stop after they enter the box.
-        if(distance>54&&distance<=82&&!trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y)){
-          step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-54));reason="red-light";
-        }else if(distance>54&&distance<=82){
-          const occupied=cityTraffic.some(o=>o!==v&&o.vertical!==v.vertical&&Math.hypot(o.x-nextIntersection,o.y-nextIntersection)<42);
-          if(occupied){step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-54));reason="intersection";}
+        const intersectionKey=Math.round(v.vertical?v.x:nextIntersection)+":"+Math.round(v.vertical?nextIntersection:v.y);
+        const waitingAtIntersection=v.intersectionWaitNode===intersectionKey;
+        // A vehicle that reaches the stop line must retain its wait state across
+        // frames. Otherwise the exact 54-unit stop distance bypasses the red light
+        // and lets queues enter an occupied junction on the following tick.
+        if((distance>54&&distance<=82)||waitingAtIntersection){
+          const signalGreen=trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y);
+          const occupied=cityTraffic.some(o=>o!==v&&!o.offMap&&o.vertical!==v.vertical&&Math.hypot(o.x-nextIntersection,o.y-nextIntersection)<46);
+          if(!signalGreen||occupied){
+            v.intersectionWaitNode=intersectionKey;
+            if(distance>54)step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-54));
+            else step=0;
+            reason=signalGreen?"intersection":"red-light";
+          }else if(waitingAtIntersection)v.intersectionWaitNode=null;
         }
       }
       // Vertical traffic must stop before the trolley/train corridor. Cars
