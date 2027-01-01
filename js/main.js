@@ -2198,6 +2198,8 @@
       if(a.laneKey!==b.laneKey)return a.laneKey.localeCompare(b.laneKey);
       return (b[a.vertical?"y":"x"]-a[a.vertical?"y":"x"])*a.dir;
     });
+    const trafficByLane=new Map();
+    cars.forEach(car=>{let lane=trafficByLane.get(car.laneKey);if(!lane){lane=[];trafficByLane.set(car.laneKey,lane);}lane.push(car);});
     const obstacles=[...vehicles.filter(v=>v.health>0),...policeVehicles.filter(v=>v.health>0)];
     const emergencyResponders=[...emergencyVehicles.filter(unit=>unit.responding),...policeVehicles.filter(unit=>unit.health>0&&unit.responding)];
     cars.forEach(v=>{
@@ -2210,9 +2212,11 @@
       v.disasterYielding=false;
       // Civilians stop and yield when a siren-equipped responder approaches, then
       // resume their route once the emergency vehicle has passed.
-      const responder=emergencyResponders
-        .map(unit=>({unit,distance:Math.hypot(unit.x-v.x,unit.y-v.y)}))
-        .filter(item=>item.distance<108).sort((a,b)=>a.distance-b.distance)[0]?.unit;
+      let responder=null,responderDistance=108;
+      for(const unit of emergencyResponders){
+        const distance=Math.hypot(unit.x-v.x,unit.y-v.y);
+        if(distance<responderDistance){responder=unit;responderDistance=distance;}
+      }
       const lateralAxis=v.vertical?"x":"y",roadCenter=v.roadIndex*WORLD.block;
       const originalLane=roadCenter+(Number.isFinite(v.lane)?v.lane:0);
       if(responder){
@@ -2236,8 +2240,10 @@
         else{v[axis]=v.dir>0?-150:limit+150;v.currentSpeed=0;v.braking=false;return;}
       }
       let step=v.dir*cruise*dt,reason="cruise";
-      for(const lead of cityTraffic){
-        if(lead===v||lead.offMap||lead.laneKey!==v.laneKey)continue;
+      // Same-lane ordering is already established by the traffic sort;
+      // avoid rescanning every vehicle in the city for each follower.
+      for(const lead of trafficByLane.get(v.laneKey)||[]){
+        if(lead===v||lead.offMap)continue;
         const gap=(lead[axis]-pos)*v.dir;
         if(gap>0&&gap<96){step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));reason="following";}
       }
