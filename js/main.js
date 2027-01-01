@@ -2544,8 +2544,8 @@
       g.addColorStop(1,color+"00");
       ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
     };
-    props.forEach(p=>{
-      if(p.type!=="lamp"||p.x<camera.x-120||p.y<camera.y-120||p.x>camera.x+width+120||p.y>camera.y+height+120)return;
+    window.ChaosRendering.visiblePropsInBounds(props,camera.x-120,camera.y-120,camera.x+width+120,camera.y+height+120).forEach(p=>{
+      if(p.type!=="lamp")return;
       const flicker=.94+.06*Math.sin(now*2.7+(p.id%71));
       pool(p.x+7,p.y-14,62,"#f4d69a",.12*flicker);
       const beam=ctx.createLinearGradient(p.x+7,p.y-15,p.x+7,p.y+112);
