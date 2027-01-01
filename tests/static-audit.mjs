@@ -671,6 +671,9 @@ assert.match(html,/rendering\.js\?v=20270101-full-performance-audit-2/);
 console.log("PASS extracted rail crossing, train and freeway support renderers");
 
 assert.match(rendering,/function drawStreetPropOcclusion\(data\)/,"Street fixture foreground occlusion must be modular");
+assert.match(rendering,/function visiblePropsInBounds\(props,left,top,right,bottom\)/,"Static street props must use a camera-local spatial index");
+assert.match(rendering,/propSpatialSource!==props\|\|propSpatialLength!==props\.length/,"Street-prop spatial index must rebuild when the generated prop collection changes");
+assert.match(rendering,/visiblePropsInBounds\(props,left,top,right,bottom\)\.forEach\(p=>/,"Street-prop and tree depth passes must query nearby props rather than scan the full city collection");
 assert.match(rendering,/Utility mast positions are static\. Build the full layout once/,"Utility-pole actor occlusion must reuse a cached static layout");
 assert.match(main,/ChaosRendering\.drawStreetPropOcclusion\(\{/,"Main renderer must delegate street-prop occlusion");
 assert.match(rendering,/function drawTreeOcclusion\(data\)/,"Tree foreground occlusion must be modular");
