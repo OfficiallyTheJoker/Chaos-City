@@ -490,25 +490,27 @@ function drawRailCrossingSignals(data) {
     let index=propSpatialIndexes.get(props);
     if(!index||index.length!==props.length){
       const grid=new Map();
-      props.forEach(prop=>{
+      props.forEach((prop,order)=>{
         const gx=Math.floor(prop.x/PROP_SPATIAL_CELL),gy=Math.floor(prop.y/PROP_SPATIAL_CELL);
         const key=gx+":"+gy;let bucket=grid.get(key);
         if(!bucket){bucket=[];grid.set(key,bucket);}
-        bucket.push(prop);
+        bucket.push({prop,order});
       });
       index={length:props.length,grid};
       propSpatialIndexes.set(props,index);
     }
-    const found=new Set(),grid=index.grid;
+    const found=new Map(),grid=index.grid;
     const gx0=Math.floor(left/PROP_SPATIAL_CELL),gx1=Math.floor(right/PROP_SPATIAL_CELL);
     const gy0=Math.floor(top/PROP_SPATIAL_CELL),gy1=Math.floor(bottom/PROP_SPATIAL_CELL);
     for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
       const bucket=grid.get(gx+":"+gy);
-      if(bucket)bucket.forEach(prop=>{
-        if(prop.x+(prop.w||24)>=left&&prop.y+(prop.h||24)>=top&&prop.x<=right&&prop.y<=bottom)found.add(prop);
+      if(bucket)bucket.forEach(entry=>{
+        const prop=entry.prop;
+        if(prop.x+(prop.w||24)>=left&&prop.y+(prop.h||24)>=top&&prop.x<=right&&prop.y<=bottom)found.set(prop,entry.order);
       });
     }
-    return found;
+    // Preserve the original scene-array painter order for overlapping props.
+    return [...found.entries()].sort((a,b)=>a[1]-b[1]).map(entry=>entry[0]);
   }
 
 let utilityPoleCacheKey="",utilityPoleCache=[];
