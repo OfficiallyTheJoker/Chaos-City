@@ -80,7 +80,7 @@ try {
     const buildingData = (ctx, actorY) => render.drawBuildingOcclusion({
       ctx, player: { x: 50, y: actorY }, activeVehicle: null, enemies: [],
       policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
-      cityTraffic: [], freewayTraffic: [],
+      cityTraffic: [], freewayTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100,
       buildings: [{ id: 1, x: 40, y: 10, w: 20, h: 20, type: "house",
         massHeight: 25, district: "residential", neon: "#39d353" }],
       seeded: () => .5
