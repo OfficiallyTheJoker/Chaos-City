@@ -1179,7 +1179,7 @@
     if(x<24||y<24||x>WORLD.w-24||y>WORLD.h-24)return true;
     if(buildings.some(b=>window.ChaosGeometry.circleRect(x,y,24,b))||inCarnivalGrounds(x,y,24))return true;
     if(vehicles.some(v=>v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
-    if(cityTraffic.some(v=>Math.hypot(v.x-x,v.y-y)<48))return true;
+    if(cityTraffic.some(v=>Math.hypot(v.x-x,v.y-y)<(v.emergencyYielding?30:48)))return true;
     if(policeVehicles.some(v=>v!==car&&v.health>0&&Math.hypot(v.x-x,v.y-y)<52))return true;
     return false;
   }
@@ -1190,33 +1190,46 @@
     const horizontal={x:clamp(x,0,WORLD.w),y:clamp(hy,0,WORLD.h)};
     return Math.abs(x-vx)<=Math.abs(y-hy)?vertical:horizontal;
   }
-  function buildPoliceRoadRoute(car,target){
-    const bx=Math.round(car.x/WORLD.block)*WORLD.block;
-    const by=Math.round(car.y/WORLD.block)*WORLD.block;
-    const tx=Math.round(target.x/WORLD.block)*WORLD.block;
-    const ty=Math.round(target.y/WORLD.block)*WORLD.block;
-    const startVertical=Math.abs(car.x-bx)<=Math.abs(car.y-by);
-    const goalVertical=Math.abs(target.x-tx)<=Math.abs(target.y-ty);
-    const start={x:car.x,y:car.y};
-    const candidates=[];
-    const add=(points)=>{
-      const clean=[start];
-      points.forEach(p=>{const q={x:clamp(p.x,0,WORLD.w),y:clamp(p.y,0,WORLD.h)},last=clean[clean.length-1];if(Math.hypot(q.x-last.x,q.y-last.y)>3)clean.push(q);});
-      const length=clean.reduce((sum,p,i)=>i?sum+Math.hypot(p.x-clean[i-1].x,p.y-clean[i-1].y):0,0);
-      candidates.push({points:clean,length});
-    };
-    // Connect the cruiser to the intersection on its current street, then
-    // travel along the grid to the nearest road segment beside the suspect.
-    if(startVertical){
-      if(goalVertical)add([{x:bx,y:by},{x:tx,y:by},{x:tx,y:target.y}]);
-      else add([{x:bx,y:by},{x:target.x,y:by},{x:target.x,y:ty}]);
-      add([{x:bx,y:by},{x:tx,y:by},{x:tx,y:ty},{x:target.x,y:ty}]);
-    }else{
-      if(goalVertical)add([{x:bx,y:by},{x:bx,y:ty},{x:tx,y:ty},{x:tx,y:target.y}]);
-      else add([{x:bx,y:by},{x:bx,y:ty},{x:target.x,y:ty}]);
-      add([{x:bx,y:by},{x:target.x,y:by},{x:target.x,y:ty}]);
+  function policeRoadSegmentClear(a,b,radius=18){
+    const distance=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(distance/12);
+    for(let i=0;i<=steps;i++){
+      const t=steps?i/steps:0,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+      if(buildings.some(building=>window.ChaosGeometry.circleRect(x,y,radius,building))||inCarnivalGrounds(x,y,radius))return false;
     }
+    return true;
+  }
+  function buildPoliceRoadRoute(car,target){
+    const start={x:car.x,y:car.y};
+    const targetVertical=Math.abs(target.x-Math.round(target.x/WORLD.block)*WORLD.block)<=
+      Math.abs(target.y-Math.round(target.y/WORLD.block)*WORLD.block);
+    const tx=clamp(Math.round(target.x/WORLD.block)*WORLD.block,0,WORLD.w);
+    const ty=clamp(Math.round(target.y/WORLD.block)*WORLD.block,0,WORLD.h);
+    const targetIntersection=targetVertical?{x:tx,y:ty}:{x:tx,y:ty};
+    const startOptions=[
+      {kind:"vertical",point:{x:clamp(Math.round(car.x/WORLD.block)*WORLD.block,0,WORLD.w),y:car.y}},
+      {kind:"horizontal",point:{x:car.x,y:clamp(Math.round(car.y/WORLD.block)*WORLD.block,0,WORLD.h)}}
+    ];
+    const candidates=[];
+    startOptions.forEach(option=>{
+      const connector=option.point;
+      if(!policeRoadSegmentClear(start,connector,16))return;
+      const intersection={x:clamp(Math.round(connector.x/WORLD.block)*WORLD.block,0,WORLD.w),y:clamp(Math.round(connector.y/WORLD.block)*WORLD.block,0,WORLD.h)};
+      const paths=[
+        [start,connector,intersection,{x:targetIntersection.x,y:intersection.y},targetIntersection,target],
+        [start,connector,intersection,{x:intersection.x,y:targetIntersection.y},targetIntersection,target]
+      ];
+      paths.forEach(points=>{
+        const clean=[];
+        points.forEach(point=>{const p={x:clamp(point.x,0,WORLD.w),y:clamp(point.y,0,WORLD.h)},last=clean[clean.length-1];if(!last||Math.hypot(p.x-last.x,p.y-last.y)>3)clean.push(p);});
+        if(clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,16))){
+          const length=clean.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-clean[index].x,point.y-clean[index].y),0);
+          candidates.push({points:clean,length});
+        }
+      });
+    });
     candidates.sort((a,b)=>a.length-b.length);
+    // If the closest road connector is obstructed, retry from the clearer
+    // perpendicular street connector instead of drawing a diagonal through blocks.
     return candidates[0]?.points||[start];
   }
   function policeRoadTarget(x,y){
@@ -1232,47 +1245,39 @@
       Math.hypot(roadTarget.x-car.roadRouteTargetX,roadTarget.y-car.roadRouteTargetY)>72;
     const routeFinished=!car.roadRoute||car.roadRouteIndex>=car.roadRoute.length;
     car.roadRouteTimer=Math.max(0,(car.roadRouteTimer||0)-dt);
-    // Replan only after a meaningful target shift, a completed route, or blockage.
     if(!car.roadRoute||!car.roadRoute.length||
        ((targetShift||routeFinished||car.roadStuckTime>.35)&&car.roadRouteTimer<=0)){
       car.roadRoute=buildPoliceRoadRoute(car,roadTarget);
       car.roadRouteIndex=1;
       car.roadRouteTargetX=roadTarget.x;car.roadRouteTargetY=roadTarget.y;
-      car.roadRouteTimer=.55;car.roadStuckTime=0;
+      car.roadRouteTimer=.45;car.roadStuckTime=0;
     }
     let waypoint=car.roadRoute?.[car.roadRouteIndex];
     while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<13){
       car.roadRouteIndex++;waypoint=car.roadRoute[car.roadRouteIndex];
     }
-    if(!waypoint){
-      // Once the cruiser reaches its closest road-side intercept, face the suspect.
-      const dx=target.x-car.x,dy=target.y-car.y,d=Math.hypot(dx,dy);
-      if(d<112&&lineOfSight(car.x,car.y,target.x,target.y)){
-        const desired=Math.atan2(dy,dx);
-        if(!Number.isFinite(car.roadHeading))car.roadHeading=car.angle||desired;
-        const delta=Math.atan2(Math.sin(desired-car.roadHeading),Math.cos(desired-car.roadHeading));
-        car.roadHeading+=clamp(delta,-4.2*dt,4.2*dt);
-        car.angle=car.roadHeading;
-      }
-      return false;
-    }
-    const dx=waypoint.x-car.x,dy=waypoint.y-car.y,d=Math.hypot(dx,dy)||1;
-    const desired=Math.atan2(dy,dx);
+    if(!waypoint)return false;
+    const dx=waypoint.x-car.x,dy=waypoint.y-car.y;
+    const horizontal=Math.abs(dx)>=Math.abs(dy);
+    const distance=horizontal?Math.abs(dx):Math.abs(dy);
+    const direction=horizontal?Math.sign(dx):Math.sign(dy);
+    if(distance<.5){car.roadRouteIndex++;return false;}
+    const desired=horizontal?(direction>=0?0:Math.PI):(direction>=0?Math.PI/2:-Math.PI/2);
     if(!Number.isFinite(car.roadHeading))car.roadHeading=Number.isFinite(car.angle)?car.angle:desired;
     const delta=Math.atan2(Math.sin(desired-car.roadHeading),Math.cos(desired-car.roadHeading));
-    // Steering is rate-limited; speed falls through tighter turns to prevent
-    // snapping and corner-cutting while keeping the cruiser inside road bounds.
-    car.roadHeading+=clamp(delta,-4.2*dt,4.2*dt);
+    car.roadHeading+=clamp(delta,-5.2*dt,5.2*dt);
     car.angle=car.roadHeading;
-    const turn=Math.abs(delta);
-    const pace=turn>1.15?.34:turn>.68?.56:turn>.3?.8:1;
-    const step=Math.min(d,speed*pace*dt);
-    const nx=car.x+Math.cos(car.roadHeading)*step;
-    const ny=car.y+Math.sin(car.roadHeading)*step;
+    // Translation stays axis-aligned with the road segment. Steering animation
+    // can turn smoothly, but the vehicle never cuts a diagonal across a block.
+    const step=Math.min(distance,speed*dt);
+    const nx=car.x+(horizontal?direction*step:0);
+    const ny=car.y+(horizontal?0:direction*step);
     const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=42||
       Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=42;
     if(onRoad&&!policeCruiserBlocked(car,nx,ny)){
-      car.x=nx;car.y=ny;car.roadStuckTime=0;return true;
+      car.x=nx;car.y=ny;car.roadStuckTime=0;
+      if(distance<=step+1)car.roadRouteIndex++;
+      return true;
     }
     car.roadStuckTime=(car.roadStuckTime||0)+dt;
     if(car.roadStuckTime>.35)car.roadRouteTimer=0;
@@ -2067,9 +2072,23 @@
       v.disasterYielding=false;
       // Civilians stop and yield when a siren-equipped responder approaches, then
       // resume their route once the emergency vehicle has passed.
-      const emergencyNearby=emergencyResponders.some(unit=>Math.hypot(unit.x-v.x,unit.y-v.y)<108);
-      if(emergencyNearby){v.currentSpeed=0;v.braking=true;v.emergencyYielding=true;return;}
-      v.emergencyYielding=false;
+      const responder=emergencyResponders
+        .map(unit=>({unit,distance:Math.hypot(unit.x-v.x,unit.y-v.y)}))
+        .filter(item=>item.distance<108).sort((a,b)=>a.distance-b.distance)[0]?.unit;
+      const lateralAxis=v.vertical?"x":"y",roadCenter=v.roadIndex*WORLD.block;
+      const originalLane=roadCenter+(Number.isFinite(v.lane)?v.lane:0);
+      if(responder){
+        const responderSide=(v.vertical?responder.x:responder.y)-roadCenter;
+        const currentSide=v[lateralAxis]-roadCenter;
+        const side=Math.abs(responderSide)>5?-Math.sign(responderSide):(Math.sign(currentSide)||Math.sign(v.lane)||1);
+        const pullOverLane=roadCenter+side*40;
+        v[lateralAxis]+=clamp(pullOverLane-v[lateralAxis],-105*dt,105*dt);
+        v.currentSpeed=0;v.braking=true;v.emergencyYielding=true;return;
+      }
+      if(v.emergencyYielding){
+        v[lateralAxis]+=clamp(originalLane-v[lateralAxis],-105*dt,105*dt);
+        if(Math.abs(originalLane-v[lateralAxis])<2){v[lateralAxis]=originalLane;v.emergencyYielding=false;}
+      }else v.emergencyYielding=false;
       const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w,pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
       let step=v.dir*cruise*dt,reason="cruise";
       for(const lead of cityTraffic){
