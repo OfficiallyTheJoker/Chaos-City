@@ -106,7 +106,7 @@ assert.match(main,/const goalMoved=Math\.hypot\(\(cop\.navGoalX\?\?-9999\)-targe
 assert.match(main,/if\(cop\.navTimer<=0&&\(goalMoved\|\|!cop\.navPath\|\|cop\.navIndex>=cop\.navPath\.length\)\)/,"Pursuit A* recalculations must be cooldown-gated");
 assert.match(main,/cop\.navTimer=1\.15\+\(\(Math\.abs\(Math\.round\(cop\.x\+cop\.y\)\)%5\)\*\.13\)/,"Pursuit pathfinding must stagger officer recalculations");
 assert.match(main,/const policeThreat=wantedLevel>0\?\(wantedState==="search"\?"POLICE SEARCH":"PURSUIT"\):null/,"Threat HUD must expose active police pursuit and search states");
-assert.match(main,/enemyCountEl\.textContent=active\+" ENEM"+\(active===1\?"Y":"IES"\)\+" NEARBY"/,"Nearby gang/enemy count must not be mislabeled as the police threat level");
+assert.match(main,/enemyCountEl\.textContent=active\+" ENEM"\+\(active===1\?"Y":"IES"\)\+" NEARBY"/,"Nearby gang/enemy count must not be mislabeled as the police threat level");
 console.log("PASS police pursuit steering and corner-turn smoothing");
 const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
