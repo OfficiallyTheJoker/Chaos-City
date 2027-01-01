@@ -1359,6 +1359,35 @@
     showToast("POLICE ENGAGED · GANG CLASH UNDER FIRE");
     return true;
   }
+  function nearestEmergencyRoadSpawn(station){
+    const origin={x:station.x+((station.w||0)/2),y:station.y+((station.h||0)/2)};
+    const candidates=[];
+    const add=(x,y)=>{
+      if(!openGround(x,y,30))return;
+      if(cityTraffic.some(v=>!v.offMap&&Math.hypot(v.x-x,v.y-y)<82))return;
+      if(vehicles.some(v=>v.health>0&&Math.hypot(v.x-x,v.y-y)<78))return;
+      if(emergencyVehicles.some(v=>Math.hypot(v.x-x,v.y-y)<78))return;
+      candidates.push({point:{x,y},distance:Math.hypot(x-origin.x,y-origin.y)});
+    };
+    const offsets=[0,-48,48,-96,96,-144,144,-192,192,-240,240];
+    for(let road=0;road<=Math.ceil(WORLD.w/WORLD.block);road++){
+      const center=road*WORLD.block;
+      for(const lane of [-17,17])for(const offset of offsets){
+        const y=clamp(Math.round(origin.y/WORLD.block)*WORLD.block+offset,40,WORLD.h-40);
+        add(center+lane,y);
+      }
+    }
+    for(let road=0;road<=Math.ceil(WORLD.h/WORLD.block);road++){
+      const center=road*WORLD.block;
+      for(const lane of [-17,17])for(const offset of offsets){
+        const x=clamp(Math.round(origin.x/WORLD.block)*WORLD.block+offset,40,WORLD.w-40);
+        add(x,center+lane);
+      }
+    }
+    candidates.sort((a,b)=>a.distance-b.distance);
+    if(candidates.length)return candidates[0].point;
+    return nearestOpenGround(clamp(origin.x+WORLD.road,35,WORLD.w-35),clamp(origin.y,35,WORLD.h-35),30);
+  }
   function startCityIncident(type,x,y,source=null){
     if(!["fire","medical"].includes(type))return null;
     // Suppress duplicate structure-fire calls, but never merge separate patients
@@ -1385,7 +1414,7 @@
     cityIncidents.push(incident);
     const stationIds=type==="fire"?["fire-central","fire-east"]:["hospital"];
     const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
-    const spawn=station?nearestOpenGround(station.x+station.w+54,station.y+station.h/2,36):nearestOpenGround(x+WORLD.block,y+WORLD.block,36);
+    const spawn=nearestEmergencyRoadSpawn(station||{x:x+WORLD.block,y:y+WORLD.block});
     const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
     emergencyVehicles.push(unit);incident.unitId=unit.id;
     worldEventMessage=(type==="fire"?"STRUCTURE FIRE":"CIVILIAN INJURED")+" · "+(type==="fire"?"FIRE & RESCUE":"EMS")+" DISPATCHED";
@@ -2105,9 +2134,16 @@
         if(Math.abs(originalLane-v[lateralAxis])<2){v[lateralAxis]=originalLane;v.emergencyYielding=false;}
       }else v.emergencyYielding=false;
       const axis=v.vertical?"y":"x",limit=v.vertical?WORLD.h:WORLD.w,pos=v[axis],cruise=v.cruiseSpeed||v.speed||62;
+      // Cars beyond the city boundary wait off-map without blocking the curb lane.
+      if(v.offMap){
+        const entry=v.dir>0?-30:limit+30;
+        const clear=!cityTraffic.some(o=>o!==v&&!o.offMap&&o.laneKey===v.laneKey&&Math.abs(o[axis]-entry)<112);
+        if(clear){v[axis]=entry;v.offMap=false;v.currentSpeed=0;v.braking=false;}
+        else{v[axis]=v.dir>0?-150:limit+150;v.currentSpeed=0;v.braking=false;return;}
+      }
       let step=v.dir*cruise*dt,reason="cruise";
       for(const lead of cityTraffic){
-        if(lead===v||lead.laneKey!==v.laneKey)continue;
+        if(lead===v||lead.offMap||lead.laneKey!==v.laneKey)continue;
         const gap=(lead[axis]-pos)*v.dir;
         if(gap>0&&gap<96){step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));reason="following";}
       }
@@ -2170,9 +2206,8 @@
       }
       const currentAxis=v.vertical?"y":"x",currentLimit=v.vertical?WORLD.h:WORLD.w;
       if(v[currentAxis]<-35||v[currentAxis]>currentLimit+35){
-        const spawn=v[currentAxis]<0?currentLimit+30:-30;
-        const clear=!cityTraffic.some(o=>o!==v&&o.laneKey===v.laneKey&&Math.abs(o[currentAxis]-spawn)<100);
-        if(clear){v[currentAxis]=spawn;v.currentSpeed=0;}else v[currentAxis]=v[currentAxis]<0?-34:currentLimit+34;
+        v.offMap=true;v[currentAxis]=v.dir>0?-150:currentLimit+150;
+        v.currentSpeed=0;v.braking=false;
       }
     });
   }
