@@ -1210,6 +1210,11 @@
   }
   function buildPoliceRoadPath(start,goal){
     const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
+    // The perimeter grid nodes are outside the drivable center of the map.
+    // Keep both route endpoints on interior intersections so responders never
+    // chase a mathematically valid but physically unreachable boundary node.
+    start={x:clamp(start.x,1,maxX-1),y:clamp(start.y,1,maxY-1)};
+    goal={x:clamp(goal.x,1,maxX-1),y:clamp(goal.y,1,maxY-1)};
     const key=(x,y)=>x+":"+y,startKey=key(start.x,start.y),goalKey=key(goal.x,goal.y);
     const queue=[{x:start.x,y:start.y}],previous=new Map([[startKey,null]]);
     const directions=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -1232,17 +1237,19 @@
   }
   function buildPoliceRoadRoute(car,target){
     const start={x:car.x,y:car.y};
-    const targetIntersection={x:clamp(Math.round(target.x/WORLD.block),0,Math.round(WORLD.w/WORLD.block)),
-      y:clamp(Math.round(target.y/WORLD.block),0,Math.round(WORLD.h/WORLD.block))};
+    const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
+    const targetIntersection={x:clamp(Math.round(target.x/WORLD.block),1,maxX-1),
+      y:clamp(Math.round(target.y/WORLD.block),1,maxY-1)};
+    const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
     const startOptions=[
-      {x:clamp(Math.round(car.x/WORLD.block)*WORLD.block,0,WORLD.w),y:car.y},
-      {x:car.x,y:clamp(Math.round(car.y/WORLD.block)*WORLD.block,0,WORLD.h)}
+      {x:clamp(Math.round(car.x/WORLD.block),1,maxX-1)*WORLD.block,y:car.y},
+      {x:car.x,y:clamp(Math.round(car.y/WORLD.block),1,maxY-1)*WORLD.block}
     ];
     const candidates=[];
     startOptions.forEach(connector=>{
       if(!policeRoadSegmentClear(start,connector,26))return;
-      const startIntersection={x:clamp(Math.round(connector.x/WORLD.block),0,Math.round(WORLD.w/WORLD.block)),
-        y:clamp(Math.round(connector.y/WORLD.block),0,Math.round(WORLD.h/WORLD.block))};
+      const startIntersection={x:clamp(Math.round(connector.x/WORLD.block),1,maxX-1),
+        y:clamp(Math.round(connector.y/WORLD.block),1,maxY-1)};
       const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection);
       if(!roadPath)return;
       const points=[start,connector,...roadPath,target];
@@ -1256,10 +1263,13 @@
     return candidates[0]?.points||[start];
   }
   function policeRoadTarget(x,y){
-    const vx=clamp(Math.round(x/WORLD.block)*WORLD.block,0,WORLD.w);
-    const hy=clamp(Math.round(y/WORLD.block)*WORLD.block,0,WORLD.h);
-    const vertical={x:vx,y:clamp(y,0,WORLD.h)};
-    const horizontal={x:clamp(x,0,WORLD.w),y:hy};
+    // Never route a responder to the outer world boundary: cruiser collision
+    // clearance intentionally keeps vehicles inside the playable map.
+    const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
+    const vx=clamp(Math.round(x/WORLD.block),1,maxX-1)*WORLD.block;
+    const hy=clamp(Math.round(y/WORLD.block),1,maxY-1)*WORLD.block;
+    const vertical={x:vx,y:clamp(y,WORLD.block,WORLD.h-WORLD.block)};
+    const horizontal={x:clamp(x,WORLD.block,WORLD.w-WORLD.block),y:hy};
     return Math.hypot(vertical.x-x,vertical.y-y)<=Math.hypot(horizontal.x-x,horizontal.y-y)?vertical:horizontal;
   }
   function movePoliceCruiser(car,target,speed,dt){
@@ -1437,7 +1447,9 @@
       if(!unit){incident.status="resolved";cityIncidents.splice(i,1);continue;}
       if(incident.status==="dispatching"){
         movePoliceCruiser(unit,{x:incident.x,y:incident.y},incident.type==="fire"?112:126,dt);
-        if(Math.hypot(unit.x-incident.x,unit.y-incident.y)<105){
+        // The nearest safe road lane can be up to half a city block from
+        // a building or sidewalk patient; count that curbside approach as on scene.
+        if(Math.hypot(unit.x-incident.x,unit.y-incident.y)<175){
           incident.status="on-scene";incident.progress=0;unit.responding=false;
           worldEventMessage=incident.type==="fire"?"FIRE CREW ON SCENE · EXTINGUISHING":"AMBULANCE ON SCENE · MEDICAL AID";
         }
