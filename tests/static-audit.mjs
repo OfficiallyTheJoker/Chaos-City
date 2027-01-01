@@ -185,8 +185,8 @@ assert.match(main,/const activeGangThreats=enemies\.filter\(e=>e\.health>0&&\["g
 assert.match(main,/const activeBrawlThreats=roadRageEvents\.filter\(event=>event\.phase==="fight"\)[\s\S]*?\.filter\(actor=>!actor\.injured&&!actor\.dead\)/,"Active road-rage combatants must be cached once per city-life tick");
 assert.match(main,/const recentGunBlasts=flagGunBlasts\.filter\(blast=>Date\.now\(\)-blast\.at<=1500\)/,"Fresh explosion threats must be filtered once per city-life tick");
 assert.match(main,/activeGangThreats\.forEach\(e=>\{/,"Pedestrian panic must react to active gang fights and gang-versus-police firefights");
-assert.match(main,/event\.phase!=="fight"/,"Pedestrian panic must react to active road-rage fights only");
-assert.match(main,/Date\.now\(\)-blast\.at>1500/,"Explosion panic must be limited to fresh blasts");
+assert.match(main,/const activeBrawlThreats=roadRageEvents\.filter\(event=>event\.phase==="fight"\)/,"Pedestrian panic must react to active road-rage fights only");
+assert.match(main,/const recentGunBlasts=flagGunBlasts\.filter\(blast=>Date\.now\(\)-blast\.at<=1500\)/,"Explosion panic must be limited to fresh blasts");
 assert.match(main,/p\.violencePanicUntil=cityClock\+6/,"Violence panic must be temporary");
 assert.match(main,/p\.violencePanicCooldownUntil=cityClock\+12/,"Violence panic must have a cooldown to prevent constant fleeing");
 assert.match(main,/event\.phase==="fight"&&!event\.policeOnScene[\s\S]*?event\.phase="police"/,"Police arrival must break up an active road-rage brawl");
