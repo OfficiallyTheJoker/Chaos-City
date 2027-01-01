@@ -441,7 +441,7 @@
     }
     }
     if(p.accessory&&!police){c.strokeStyle="#d9b76b";c.lineWidth=1.3;c.beginPath();c.moveTo(8,-5);c.lineTo(10,12);c.stroke();c.beginPath();c.arc(8,-5,2,0,TAU);c.stroke();}
-    if(p.hit){c.globalAlpha=.5;c.fillStyle="#fff";c.beginPath();c.arc(0,-8,14,0,TAU);c.fill();}
+    if(p.hit){c.globalAlpha=police?.72:.5;c.fillStyle="#fff";c.beginPath();c.arc(0,police?-19:-8,police?4.2:14,0,TAU);c.fill();if(police){c.strokeStyle="#dcecff";c.lineWidth=1.2;c.beginPath();c.moveTo(-7,-19);c.lineTo(-4,-19);c.moveTo(4,-19);c.lineTo(7,-19);c.stroke();}}
     c.restore();c.restore();
   }
   function armStride(stride){return stride*1.05;}
