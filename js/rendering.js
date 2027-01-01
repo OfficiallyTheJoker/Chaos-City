@@ -150,14 +150,13 @@
       g.addColorStop(1,color+"00");
       ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();ctx.restore();
     };
-    props.forEach(p=>{
-      if(p.type!=="lamp"||p.x<camera.x-100||p.y<camera.y-100||p.x>camera.x+width+100||p.y>camera.y+height+100)return;
+    visiblePropsInBounds(props,camera.x-100,camera.y-100,camera.x+width+100,camera.y+height+100).forEach(p=>{
+      if(p.type!=="lamp")return;
       const flicker=.88+.12*Math.sin(now*3.1+(p.id%97));
       glow(p.x+7,p.y-18,78,42,"#f2d995",.15*flicker);
       glow(p.x+7,p.y-18,24,15,"#ffe7ad",.12*flicker);
     });
-    buildings.forEach(b=>{
-      if(b.x+b.w<camera.x-100||b.y+b.h<camera.y-100||b.x>camera.x+width+100||b.y>camera.y+height+100)return;
+    visiblePropsInBounds(buildings,camera.x-100,camera.y-100,camera.x+width+100,camera.y+height+100).forEach(b=>{
       const pulse=.9+.1*Math.sin(now*1.7+b.id);
       glow(b.x+b.w*.5,b.y+b.h*.48,Math.min(105,b.w*.72),Math.min(58,b.h*.58),b.neon,.105*pulse);
       // A narrow neon spill at the street-facing edge grounds the building mass.
@@ -656,6 +655,7 @@ let utilityPoleCacheKey="",utilityPoleCache=[];
     drawStreetPropOcclusion,
     drawTreeOcclusion,
     drawAtmosphericLighting,
+    visiblePropsInBounds,
     drawCinematicScreenGrade,
     drawDepthQueue
   });
