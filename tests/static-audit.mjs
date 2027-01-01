@@ -746,7 +746,7 @@ assert.ok(main.includes("patrolSpots.slice(0,12).forEach(([x,y])=>{"),"Police re
 assert.ok(main.includes("e.aggro=clamp((e.aggro||0)+dt*(runningVisible?1.45:1),0,2.2)"),"Hostile enemies must build aggro while the player remains visible");
 assert.ok(main.includes("if(e.aggro>=2.2||e.state===\"chase\"||e.state===\"attack\"||e.state===\"search\")"),"Sustained sight must trigger pursuit and reacquired targets must re-engage");
 assert.match(art,/if\(p\.hit\)\{c\.globalAlpha=police\?\.72:\.5;c\.fillStyle="#fff";c\.beginPath\(\);c\.arc\(0,police\?-19:-8,police\?4\.2:14/,"Police hits must use a compact impact flash instead of a large white globe");
-assert.match(main,/const goalMoved=Math\.hypot\(\(cop\.navGoalX\?\?-9999\)-target\.x,\(cop\.navGoalY\?\?-9999\)-target\.y\)>120/,"Police pursuit must avoid repeated path rebuilds for small target movements");
+assert.match(main,/const goalMoved=Math\.hypot\(\(cop\.navGoalX\?\?-9999\)-target\.x,\(cop\.navGoalY\?\?-9999\)-target\.y\)>150/,"Police pursuit must avoid repeated path rebuilds for small target movements");
 assert.ok(main.includes("e.searchSteps=3"),"Enemies must search multiple nearby points after losing the player");
 assert.ok(main.includes("e.searchX=next.x;e.searchY=next.y"),"Search behavior must sweep around the last known player position");
 console.log("PASS expanded police patrol density and enemy aggro/search behavior");
