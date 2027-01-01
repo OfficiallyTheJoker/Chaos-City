@@ -64,6 +64,18 @@ try {
   assert.equal(projectionProbe.buildingOcclusionReady, true, "Shared building occlusion renderer did not initialize");
   assert.equal(projectionProbe.wetRoadReflectionsReady, true, "Shared wet-road reflection renderer did not initialize");
 
+  const propIndexProbe = await page.evaluate(() => {
+    const first = [{ id: "offscreen", x: 900, y: 900 }, { id: "near-a", x: 20, y: 20 }, { id: "near-b", x: 42, y: 38 }];
+    const second = [{ id: "other-offscreen", x: 1200, y: 1200 }, { id: "other-near", x: 30, y: 30 }];
+    const a = window.ChaosRendering.visiblePropsInBounds(first, 0, 0, 100, 100).map(item => item.id);
+    const b = window.ChaosRendering.visiblePropsInBounds(second, 0, 0, 100, 100).map(item => item.id);
+    const aAgain = window.ChaosRendering.visiblePropsInBounds(first, 0, 0, 100, 100).map(item => item.id);
+    return { a, b, aAgain };
+  });
+  assert.deepEqual(propIndexProbe.a, ["near-a", "near-b"], "Camera-local prop index included offscreen objects or changed painter order");
+  assert.deepEqual(propIndexProbe.b, ["other-near"], "Independent prop collections must keep separate spatial indexes");
+  assert.deepEqual(propIndexProbe.aAgain, propIndexProbe.a, "Querying another collection must not invalidate the first spatial index");
+
   const depthProbe = await page.evaluate(() => {
     const render = window.ChaosRendering;
     const drawProbe = (actorX, actorY, draw) => {
