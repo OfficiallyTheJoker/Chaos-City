@@ -671,7 +671,7 @@ assert.match(html,/rendering\.js\?v=20270101-full-performance-audit-2/);
 console.log("PASS extracted rail crossing, train and freeway support renderers");
 
 assert.match(rendering,/function drawStreetPropOcclusion\(data\)/,"Street fixture foreground occlusion must be modular");
-assert.match(rendering,/Utility masts are redrawn only when an actor passes behind their ground anchor/,"Utility-pole actor occlusion must be preserved");
+assert.match(rendering,/Utility mast positions are static\. Build the full layout once/,"Utility-pole actor occlusion must reuse a cached static layout");
 assert.match(main,/ChaosRendering\.drawStreetPropOcclusion\(\{/,"Main renderer must delegate street-prop occlusion");
 assert.match(rendering,/function drawTreeOcclusion\(data\)/,"Tree foreground occlusion must be modular");
 assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors standing behind them/,"Tree foliage must preserve foreground actor depth");
