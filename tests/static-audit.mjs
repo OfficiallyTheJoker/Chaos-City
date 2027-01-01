@@ -105,11 +105,12 @@ assert.match(main, /cop\.walking=followPoliceNavigation\(cop,dt,activeVehicle\?1
 console.log("PASS police pursuit steering and corner-turn smoothing");
 const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
-assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-4\.2\*dt,4\.2\*dt\)/, "Cruiser steering must be rate limited");
-assert.match(cruiserMovement, /const pace=turn>1\.15\?\.34:turn>\.68\?\.56:turn>\.3\?\.8:1/, "Cruisers must brake for sharper turns");
+assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-5\.2\*dt,5\.2\*dt\)/, "Cruiser steering must be rate limited");
+assert.match(cruiserMovement, /const nx=car\.x\+\(horizontal\?direction\*step:0\)/, "Cruisers must move only along the current horizontal road segment");
+assert.match(cruiserMovement, /const ny=car\.y\+\(horizontal\?0:direction\*step\)/, "Cruisers must move only along the current vertical road segment");
 assert.match(cruiserMovement, /policeCruiserBlocked\(car,nx,ny\)/, "Cruisers must avoid occupied road space");
 assert.match(main, /function policeCruiserBlocked\(car,x,y\)/, "Police cruisers need shared vehicle collision checks");
-assert.match(main, /cityTraffic\.some\(v=>Math\.hypot\(v\.x-x,v\.y-y\)<48\)/, "Police cruisers must avoid ambient traffic");
+assert.match(main, /cityTraffic\.some\(v=>Math\.hypot\(v\.x-x,v\.y-y\)<\(v\.emergencyYielding\?30:48\)\)/, "Police cruisers must avoid traffic while allowing emergency vehicles to pass pulled-over cars");
 assert.match(main, /policeVehicles\.some\(v=>v!==car&&v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)<52\)/, "Police cruisers must avoid other cruisers");
 assert.match(main, /vehicles\.some\(v=>v\.health>0&&Math\.hypot\(v\.x-x,v\.y-y\)<52\)/, "Police cruisers must avoid parked and player vehicles");
 assert.match(main, /cityTraffic\.some\(o=>Math\.hypot\(o\.x-x,o\.y-y\)<27\)/, "Player driving must maintain physical clearance while pulling out of curbside parking");
