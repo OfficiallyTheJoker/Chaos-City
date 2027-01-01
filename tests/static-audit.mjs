@@ -216,14 +216,16 @@ assert.match(main,/verticalRoads\.forEach\(road=>\{\s*addLane\(true,road,1,pair\
 assert.match(main,/function trafficSignalGreen\(vertical,ix,iy\)/,"Intersections must have coordinated traffic signals");
 assert.match(main,/phase<8\.8/,"Vertical traffic must receive its own green phase");
 assert.match(main,/phase>=10\.2&&phase<19/,"Horizontal traffic must receive its own green phase");
-assert.match(main,/reason="red-light"/,"Traffic must stop at red signals");
+assert.match(main,/reason=signalGreen\?"intersection":"red-light"/,"Traffic must distinguish red-signal waits from occupied-junction waits");
 assert.match(main,/gap-76/,"Traffic must maintain a prudent following gap");
 assert.match(main,/reason="obstacle"/,"Traffic must yield to occupied road space");
 assert.match(main,/function updateCityTraffic\(dt\)/,"Traffic must use the managed update loop");
 assert.match(main,/const horizontalCandidates=\[1,2,5,7,9,11\]/,"The east-west traffic candidates must include the restored southeast surface avenue");
 
-assert.match(main,/if\(distance>54&&distance<=82&&!trafficSignalGreen/,"Vehicles must stop before the intersection commitment line");
-assert.match(main,/else if\(distance>54&&distance<=82\)/,"Intersection occupancy may only stop vehicles before they enter the junction");
+assert.match(main,/waitingAtIntersection=v\.intersectionWaitNode===intersectionKey/,"Vehicles must retain their stop-line wait state across simulation ticks");
+assert.match(main,/if\(\(distance>54&&distance<=82\)\|\|waitingAtIntersection\)/,"Red-light and occupied-junction checks must remain active after a vehicle reaches the stop line");
+assert.match(main,/if\(!signalGreen\|\|occupied\)\{[\s\S]*?else step=0/,"Vehicles must remain stopped until the signal is green and the crossing is clear");
+assert.match(main,/o\.vertical!==v\.vertical&&!o\.offMap&&Math\.hypot\(o\.x-nextIntersection,o\.y-nextIntersection\)<46/,"Only active perpendicular traffic inside the junction may block entry");
 assert.match(main,/Math\.max\(0,distance-54\)/,"The stop line must leave the intersection box clear");
 
 console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
