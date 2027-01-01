@@ -1223,7 +1223,7 @@
       if(currentKey===goalKey)break;
       directions.forEach(([dx,dy])=>{
         const x=current.x+dx,y=current.y+dy,nextKey=key(x,y);
-        if(x<0||y<0||x>maxX||y>maxY||previous.has(nextKey))return;
+        if(x<1||y<1||x>=maxX||y>=maxY||previous.has(nextKey))return;
         const next={x:x*WORLD.block,y:y*WORLD.block};
         const from={x:current.x*WORLD.block,y:current.y*WORLD.block};
         if(!policeRoadSegmentClear(from,next,26))return;
@@ -1240,7 +1240,6 @@
     const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
     const targetIntersection={x:clamp(Math.round(target.x/WORLD.block),1,maxX-1),
       y:clamp(Math.round(target.y/WORLD.block),1,maxY-1)};
-    const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
     const startOptions=[
       {x:clamp(Math.round(car.x/WORLD.block),1,maxX-1)*WORLD.block,y:car.y},
       {x:car.x,y:clamp(Math.round(car.y/WORLD.block),1,maxY-1)*WORLD.block}
