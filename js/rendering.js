@@ -482,33 +482,37 @@ function drawRailCrossingSignals(data) {
     });
   }
 
-function drawStreetPropOcclusion(data) {
+let utilityPoleCacheKey="",utilityPoleCache=[];
+  function drawStreetPropOcclusion(data) {
     const { ctx, activeVehicle, player, ACTOR_RADIUS, enemies, policeUnits, policeVehicles, vehicles, pedestrians, CIVILIAN_RADIUS, cityTraffic, freewayTraffic, WORLD, camera, width, height, props } = data;
+    const left=camera.x-100,top=camera.y-100,right=camera.x+width+100,bottom=camera.y+height/CAMERA_PITCH+100;
     const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:22});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
-    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
-    // Utility masts are redrawn only when an actor passes behind their ground anchor.
-    // This completes pole/actor depth ordering without adding collision or navigation.
-    const utilityPoles=new Map(),poleStep=WORLD.block,poleHalf=WORLD.road/2;
-    const registerPole=(x,y)=>utilityPoles.set(Math.round(x)+":"+Math.round(y),{x,y});
-    for(let gx=0;gx<=WORLD.w;gx+=poleStep*2)for(let gy=0;gy<WORLD.h;gy+=poleStep){
-      const py=gy+poleHalf+19;
-      registerPole(gx+poleHalf+19,py);
-      registerPole(gx+poleStep-poleHalf-19,py);
+    const addActor=(a,r)=>{if(a.x>=left-r&&a.y>=top-r&&a.x<=right+r&&a.y<=bottom+r)actors.push({x:a.x,y:a.y,r});};
+    if(!activeVehicle)addActor(player,ACTOR_RADIUS);else addActor(activeVehicle,25);
+    enemies.forEach(e=>{if(e.health>0)addActor(e,e.r||13);});
+    policeUnits.forEach(c=>{if(c.health>0)addActor(c,c.r||13);});
+    policeVehicles.forEach(v=>{if(v.health>0)addActor(v,24);});
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)addActor(v,22);});
+    pedestrians.forEach(p=>addActor(p,CIVILIAN_RADIUS));
+    cityTraffic.forEach(v=>addActor(v,17));
+    freewayTraffic.forEach(v=>addActor(v,17));
+    // Utility mast positions are static. Build the full layout once, then only
+    // test poles near the camera instead of rebuilding a city-wide Map each frame.
+    const poleKey=WORLD.w+":"+WORLD.h+":"+WORLD.block+":"+WORLD.road;
+    if(utilityPoleCacheKey!==poleKey){
+      const utilityPoles=new Map(),poleStep=WORLD.block,poleHalf=WORLD.road/2;
+      const registerPole=(x,y)=>utilityPoles.set(Math.round(x)+":"+Math.round(y),{x,y});
+      for(let gx=0;gx<=WORLD.w;gx+=poleStep*2)for(let gy=0;gy<WORLD.h;gy+=poleStep){
+        const py=gy+poleHalf+19;
+        registerPole(gx+poleHalf+19,py);registerPole(gx+poleStep-poleHalf-19,py);
+      }
+      for(let gy=0;gy<=WORLD.h;gy+=poleStep*2)for(let gx=0;gx<WORLD.w;gx+=poleStep){
+        const px=gx+poleHalf+19;
+        registerPole(px,gy+poleHalf+19);registerPole(px,gy+poleStep-poleHalf-19);
+      }
+      utilityPoleCache=[...utilityPoles.values()];utilityPoleCacheKey=poleKey;
     }
-    for(let gy=0;gy<=WORLD.h;gy+=poleStep*2)for(let gx=0;gx<WORLD.w;gx+=poleStep){
-      const px=gx+poleHalf+19;
-      registerPole(px,gy+poleHalf+19);
-      registerPole(px,gy+poleStep-poleHalf-19);
-    }
-    utilityPoles.forEach(({x,y})=>{
+    utilityPoleCache.forEach(({x,y})=>{
       if(x<camera.x-24||x>camera.x+width+24||y<camera.y-100||y>camera.y+height/CAMERA_PITCH+24)return;
       const behind=actors.some(a=>Math.abs(a.x-x)<(a.r||8)+10&&a.y<y+5&&a.y+(a.r||8)>y-78);
       if(!behind)return;
@@ -528,6 +532,7 @@ function drawStreetPropOcclusion(data) {
       ctx.restore();
     });
     props.forEach(p=>{
+      if((p.x+(p.w||0)<left)||(p.y+(p.h||0)<top)||p.x>right||p.y>bottom)return;
       if(p.type==="lamp"){
         const behind=actors.some(a=>Math.abs(a.x-p.x-5)<(a.r||8)+8&&a.y<p.y+5&&a.y+(a.r||8)>p.y-22);
         if(!behind)return;
