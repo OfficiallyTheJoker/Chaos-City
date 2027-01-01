@@ -1838,14 +1838,14 @@
         car.angle=car.vertical?(car.dir>0?Math.PI/2:-Math.PI/2):(car.dir>0?0:Math.PI);
       }
     });
-    policeUnits.forEach(cop=>{
+    policeUnits.forEach((cop,officerIndex)=>{
       cop.walking=false;
       // Stagger the first expensive navigation request when patrol officers join
       // an incident or pursuit. Reset the flag while patrolling so a later call
       // receives a fresh phase instead of every officer pathfinding together.
       if(!cop.responding)cop.policeNavStaggered=false;
       else if(!cop.policeNavStaggered){
-        const officerIndex=Math.max(0,policeUnits.indexOf(cop));
+        const officerIndex=officerIndex;
         cop.navTimer=Math.max(cop.navTimer||0,.06+(officerIndex%12)*.09);
         cop.policeNavStaggered=true;
       }
