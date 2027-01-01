@@ -191,7 +191,7 @@ assert.match(main,/if\(p\.policeFleeUntil\)[\s\S]*?p\.policeFleeTarget=null/,"Di
 assert.match(main,/gap-76/,"same-lane traffic must preserve a safe following gap");
 assert.match(main,/const obstacles=\[/,"traffic must yield to occupied road space");
 assert.match(main,/const emergencyResponders=\[\.\.\.emergencyVehicles\.filter\(unit=>unit\.responding\),\.\.\.policeVehicles\.filter\(unit=>unit\.health>0&&unit\.responding\)\]/,"EMS, fire crews and responding cruisers must trigger traffic yielding");
-assert.match(main,/emergencyNearby\)[\s\S]*?v\.currentSpeed=0;v\.braking=true;v\.emergencyYielding=true/,"Civilian traffic must stop for nearby emergency responders");
+assert.match(main,/if\(responder\)[\s\S]*?const pullOverLane=roadCenter\+side\*40[\s\S]*?v\.currentSpeed=0;v\.braking=true;v\.emergencyYielding=true/,"Civilian traffic must pull over and stop for nearby emergency responders");
 assert.match(main,/v\.emergencyYielding=false/,"Traffic must resume after emergency vehicles pass");
 assert.match(main,/updateCityTraffic\(dt\)/,"city simulation must invoke lane-aware traffic");
 
