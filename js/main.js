@@ -3168,8 +3168,7 @@ function drawFreewaySupportPlots(){
     drawOverheadUtilityCables();
     drawTrafficSignals();
     // Empty lots, planted trees and fully layered building rooftops.
-    props.forEach(p=>{
-      if(p.x<camera.x-90||p.y<camera.y-90||p.x>camera.x+width+90||p.y>camera.y+height+90)return;
+    window.ChaosRendering.visiblePropsInBounds(props,camera.x-90,camera.y-90,camera.x+width+90,camera.y+height+90).forEach(p=>{
       if(p.type==="park"){
         ctx.fillStyle="#101c19";ctx.fillRect(p.x,p.y,p.w,p.h);
         ctx.fillStyle="#172923";ctx.fillRect(p.x+5,p.y+5,p.w-10,p.h-10);
