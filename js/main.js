@@ -1920,8 +1920,11 @@
     });
     // Only animate visible burning buildings. Compact flame shapes avoid stacking
     // multiple expensive canvas shadow-blur passes when simultaneous fires occur.
-    buildings.forEach(b=>{
-      if(!b.onFire||b.x+b.w<viewLeft||b.x>viewRight||b.y+b.h<viewTop||b.y>viewBottom)return;
+    // Draw only buildings referenced by active fire incidents instead of scanning
+    // the entire city building array on every animation frame.
+    cityIncidents.forEach(incident=>{
+      const b=incident.building;
+      if(incident.type!=="fire"||!b?.onFire||b.x+b.w<viewLeft||b.x>viewRight||b.y+b.h<viewTop||b.y>viewBottom)return;
       const x=b.x+b.w*.5,y=b.y+b.h*.5;
       for(let n=0;n<3;n++){
         const flicker=(cityClock*2.7+n*1.7)%1;

@@ -770,7 +770,7 @@ assert.ok(main.includes('id:"fire-north"')&&main.includes('id:"fire-west"'),"Add
 assert.ok(main.includes('id:"hospital-west"')&&main.includes('id:"hospital-north"'),"Additional hospitals must cover western and northern districts");
 assert.ok(main.includes('["fire-central","fire-east","fire-north","fire-west"]'),"Fire dispatch must choose from all city fire stations");
 assert.ok(main.includes('["hospital","hospital-west","hospital-north"]'),"EMS dispatch must choose from all city hospitals");
-assert.ok(main.includes("if(!b.onFire||b.x+b.w<viewLeft||b.x>viewRight||b.y+b.h<viewTop||b.y>viewBottom)return;"),"Fire animation must skip buildings outside the camera viewport");
+assert.ok(main.includes('cityIncidents.forEach(incident=>{\n      const b=incident.building;\n      if(incident.type!=="fire"||!b?.onFire||b.x+b.w<viewLeft||b.x>viewRight||b.y+b.h<viewTop||b.y>viewBottom)return;'),"Fire animation must iterate only active incident buildings and cull those outside the camera viewport");
 assert.ok(main.includes("for(let n=0;n<3;n++)"),"Fire animation must use a compact three-flame pass to reduce per-frame draw work");
 const fireDrawStart=main.indexOf("function drawCityIncidents()");
 const fireDrawEnd=main.indexOf("function drawEmergencyVehicle",fireDrawStart);
