@@ -677,6 +677,8 @@ assert.match(rendering,/if\(!index\|\|index\.length!==props\.length\)/,"Spatial 
 assert.match(rendering,/visiblePropsInBounds\(props,left,top,right,bottom\)\.forEach\(p=>/,"Street-prop and tree depth passes must query nearby props rather than scan the full city collection");
 assert.match(rendering,/function drawAtmosphericLighting\(data\)[\s\S]*?visiblePropsInBounds\(props,[\s\S]*?visiblePropsInBounds\(buildings,/,"Atmospheric lamps and building neon must use camera-local indexed geometry");
 assert.match(main,/ChaosRendering\.visiblePropsInBounds\(props,camera\.x-120/,"Cinematic street lighting must use the shared camera-local prop index");
+assert.match(main,/ChaosRendering\.visiblePropsInBounds\(props,camera\.x-90/,"Primary world scenery rendering must use camera-local prop queries");
+assert.match(rendering,/return \[\.\.\.found\.entries\(\)\]\.sort\(\(a,b\)=>a\[1\]-b\[1\]\)\.map\(entry=>entry\[0\]\)/,"Spatial prop queries must preserve the original painter order");
 assert.match(rendering,/Utility mast positions are static\. Build the full layout once/,"Utility-pole actor occlusion must reuse a cached static layout");
 assert.match(main,/ChaosRendering\.drawStreetPropOcclusion\(\{/,"Main renderer must delegate street-prop occlusion");
 assert.match(rendering,/function drawTreeOcclusion\(data\)/,"Tree foreground occlusion must be modular");
