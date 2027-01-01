@@ -290,7 +290,7 @@ assert.match(main,/function drawBuildingProjectionOcclusion\(\)[\s\S]*?collectVi
 assert.match(main,/function drawAmbientDepthSorted\(\)[\s\S]*?const visible=a=>a\.x>=left&&a\.y>=top&&a\.x<=right&&a\.y<=bottom[\s\S]*?drawDepthQueue\(queue\)/,"Depth sorting must include only entities near the visible camera region");
 assert.match(rendering,/let utilityPoleCacheKey="",utilityPoleCache=\[\]/,"Static utility-pole positions must be cached rather than rebuilt each frame");
 assert.match(rendering,/const addActor=\(a,r\)=>\{if\(a\.x>=left-r&&a\.y>=top-r&&a\.x<=right\+r&&a\.y<=bottom\+r\)/,"Street-prop depth checks must limit actor candidates to the camera region");
-assert.match(rendering,/props\.forEach\(p=>\{\s*if\(\(p\.x\+\(p\.w\|\|0\)<left\)\|\|\(p\.y\+\(p\.h\|\|0\)<top\)\|\|p\.x>right\|\|p\.y>bottom\)return/,"Offscreen street props must be skipped before actor overlap tests");
+assert.match(rendering,/visiblePropsInBounds\(props,left,top,right,bottom\)\.forEach\(p=>\{/,"Street-prop overlap checks must iterate only indexed camera-local props");
 assert.match(main,/nextMiniMapRenderAt=0/,"Minimap redraw scheduling must persist across frames");
 assert.match(main,/minimapNow>=nextMiniMapRenderAt[\s\S]*?nextMiniMapRenderAt=minimapNow\+66/,"The minimap must update at a bounded 15 Hz rather than every gameplay frame");
 assert.match(main,/function drawBuildingFixtureOcclusion\(\)/,"Projecting storefront hardware needs its own foreground depth pass");
