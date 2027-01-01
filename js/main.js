@@ -398,7 +398,19 @@
   let carnivalRideFootprints=[];
   const inCarnivalRide=(x,y,r=0)=>carnivalRideFootprints.some(b=>window.ChaosGeometry.circleRect(x,y,r,b));
   function moveEnemy(e,dx,dy){
-    const blockedByBuilding=(x,y)=>x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r||buildings.some(b=>window.ChaosGeometry.circleRect(x,y,e.r,b))||inCarnivalRide(x,y,e.r);
+    // One spatial lookup covers the actor's entire short movement segment.
+    // Pursuing officers move farther/faster than searching officers, so a full
+    // city-wide building scan at every 6-unit collision sample caused pursuit
+    // cost to rise sharply as more officers joined.
+    const nearbyBuildings=buildingsNearBounds(
+      Math.min(e.x,e.x+dx)-e.r,Math.min(e.y,e.y+dy)-e.r,
+      Math.max(e.x,e.x+dx)+e.r,Math.max(e.y,e.y+dy)+e.r
+    );
+    const blockedByBuilding=(x,y)=>{
+      if(x<e.r||y<e.r||x>WORLD.w-e.r||y>WORLD.h-e.r)return true;
+      for(const building of nearbyBuildings)if(window.ChaosGeometry.circleRect(x,y,e.r,building))return true;
+      return inCarnivalRide(x,y,e.r);
+    };
     const distance=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(distance/6));
     const sx=dx/steps,sy=dy/steps;let moved=false;
     for(let i=0;i<steps;i++){
