@@ -102,6 +102,9 @@ console.log("PASS police navigation recursion guard and shared pathfinder delega
 assert.match(main, /function followPoliceNavigation\(cop,dt,speed\)/, "Police pursuit must use dedicated steering");
 assert.match(main, /const maxTurn=5\.2\*dt/);
 assert.match(main, /cop\.walking=followPoliceNavigation\(cop,dt,activeVehicle\?150:105\)/);
+assert.match(main,/const goalMoved=Math\.hypot\(\(cop\.navGoalX\?\?-9999\)-target\.x,\(cop\.navGoalY\?\?-9999\)-target\.y\)>150/,"Pursuit path updates must ignore small target movements");
+assert.match(main,/if\(cop\.navTimer<=0&&\(goalMoved\|\|!cop\.navPath\|\|cop\.navIndex>=cop\.navPath\.length\)\)/,"Pursuit A* recalculations must be cooldown-gated");
+assert.match(main,/cop\.navTimer=1\.15\+\(\(Math\.abs\(Math\.round\(cop\.x\+cop\.y\)\)%5\)\*\.13\)/,"Pursuit pathfinding must stagger officer recalculations");
 console.log("PASS police pursuit steering and corner-turn smoothing");
 const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
