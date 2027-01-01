@@ -2619,13 +2619,13 @@
   }
 
 function drawTreeOcclusion(){
-    window.ChaosRendering.drawTreeOcclusion({ctx,activeVehicle,player,enemies,policeUnits,policeVehicles,vehicles,pedestrians,CIVILIAN_RADIUS,cityTraffic,props});
+    window.ChaosRendering.drawTreeOcclusion({ctx,activeVehicle,player,enemies,policeUnits,policeVehicles,vehicles,pedestrians,CIVILIAN_RADIUS,cityTraffic,props,camera,width,height});
   }
 
   function drawBuildingOcclusion(){
     window.ChaosRendering.drawBuildingOcclusion({
       ctx,player,activeVehicle,enemies,policeUnits,policeVehicles,vehicles,
-      pedestrians,cityTraffic,freewayTraffic,buildings,seeded
+      pedestrians,cityTraffic,freewayTraffic,buildings,seeded,camera,width,height
     });
   }
 
