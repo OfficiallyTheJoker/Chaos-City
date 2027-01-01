@@ -2641,20 +2641,33 @@ function drawTreeOcclusion(){
     });
   }
 
+  // Shared camera-local actor set for the foreground architecture passes.
+  // The city can contain many active officers, civilians and vehicles; only
+  // actors near the viewport can affect the visible storefront projections.
+  function collectVisibleDepthActors(margin=180){
+    const left=camera.x-margin,top=camera.y-margin;
+    const right=camera.x+width+margin,bottom=camera.y+height/CAMERA_PITCH+margin;
+    const actors=[];
+    const add=(actor,r)=>{
+      if(actor&&actor.x>=left-r&&actor.y>=top-r&&actor.x<=right+r&&actor.y<=bottom+r)
+        actors.push({x:actor.x,y:actor.y,r});
+    };
+    if(!activeVehicle)add(player,ACTOR_RADIUS);else add(activeVehicle,25);
+    enemies.forEach(e=>{if(e.health>0)add(e,e.r||13);});
+    policeUnits.forEach(c=>{if(c.health>0)add(c,c.r||13);});
+    policeVehicles.forEach(v=>{if(v.health>0)add(v,24);});
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)add(v,23);});
+    pedestrians.forEach(p=>add(p,CIVILIAN_RADIUS));
+    cityTraffic.forEach(v=>add(v,17));
+    return {actors,left,top,right,bottom};
+  }
+
   // Projecting storefront hardware remains in front of actors behind the building.
   // Only the canopy, awning and blade sign are redrawn; facade graphics stay on the wall.
   function drawBuildingFixtureOcclusion(){
-    const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    const {actors,left,top,right,bottom}=collectVisibleDepthActors(180);
     buildings.forEach(b=>{
-      if(b.w<=64||b.x+b.w<camera.x-80||b.x>camera.x+width+80)return;
+      if(b.w<=64||b.x+b.w<left||b.x>right||b.y+b.h+80<top||b.y>bottom)return;
       const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const depthX=Math.round(height*.62),depthY=Math.round(height*.42);
       const entrySeed=seeded(b.id*307+41),doorW=Math.max(15,Math.min(24,b.w*.13));
@@ -2701,17 +2714,9 @@ function drawTreeOcclusion(){
   // Foreground architectural pass: projecting balconies and wall-mounted fire escapes
   // are redrawn over actors occupying the far side of their building planes.
   function drawBuildingProjectionOcclusion(){
-    const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:ACTOR_RADIUS});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    const {actors,left,top,right,bottom}=collectVisibleDepthActors(180);
     buildings.forEach(b=>{
-      if(b.x+b.w<camera.x-70||b.x>camera.x+width+70)return;
+      if(b.x+b.w+40<left||b.x>right||b.y+b.h+80<top||b.y>bottom)return;
       const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const depthY=Math.round(height*.42),frontY=b.y+b.h+depthY;
       // Projecting balcony decks and rails occupy the front building elevation.
@@ -4256,14 +4261,18 @@ function drawFreewaySupportPlots(){
   }
   function drawAmbientDepthSorted(){
     const queue=[];
-    cityTraffic.forEach(v=>queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)}));
+    const left=camera.x-48,top=camera.y-48,right=camera.x+width+48,bottom=camera.y+height/CAMERA_PITCH+48;
+    const visible=a=>a.x>=left&&a.y>=top&&a.x<=right&&a.y<=bottom;
+    // Cull before sorting: offscreen city populations remain simulated but do
+    // not allocate depth-queue closures or participate in the per-frame sort.
+    cityTraffic.forEach(v=>{if(visible(v))queue.push({depth:v.y+18,draw:()=>drawTrafficCar(v)});});
     // Elevated-road vehicles render in their own upper layer after the underpass fascia.
     queue.push({depth:cityTrain.y+22,draw:drawCityTrain});
-    vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
-    pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
-    emergencyVehicles.forEach(unit=>queue.push({depth:unit.y+17,draw:()=>drawEmergencyVehicle(unit)}));
-    policeUnits.forEach(cop=>{if(cop.health>0&&cop.x>=camera.x-40&&cop.y>=camera.y-40&&cop.x<=camera.x+width+40&&cop.y<=camera.y+height/CAMERA_PITCH+40)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
-    enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
+    vehicles.forEach(v=>{if(visible(v))queue.push({depth:v.y+14,draw:()=>drawVehicle(v)});});
+    pedestrians.forEach(p=>{if(visible(p))queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)});});
+    emergencyVehicles.forEach(unit=>{if(visible(unit))queue.push({depth:unit.y+17,draw:()=>drawEmergencyVehicle(unit)});});
+    policeUnits.forEach(cop=>{if(cop.health>0&&visible(cop))queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
+    enemies.forEach(e=>{if(e.health>0&&visible(e))queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
     if(!activeVehicle&&window.ChaosArt)queue.push({depth:player.y+(player.r||ACTOR_RADIUS),draw:()=>window.ChaosArt.drawPlayer(ctx,player,performance.now())});
     window.ChaosRendering.drawDepthQueue(queue);
   }
