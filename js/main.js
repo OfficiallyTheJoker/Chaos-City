@@ -463,7 +463,8 @@
     {x:1600,y:1300},{x:2200,y:1600},{x:350,y:700},{x:1100,y:1600},
     {x:550,y:500},{x:1150,y:350},{x:1850,y:850},{x:350,y:1500}
   ];
-  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map();
+  const ENEMY_NAV_CELL=28,enemyNavGridCache=new Map(),enemyNavWorkspaceCache=new Map();
+  const ENEMY_NAV_DIRECTIONS=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
   hostileAnchors.forEach((anchor,i)=>{
     const role=hostileTypes[i%hostileTypes.length];
     const radius=role.type==="bruiser"||role.type==="enforcer"?15:12;
@@ -684,8 +685,24 @@
       for(let i=0;i<total;i++)if(openGround(px(i),py(i),r))valid[i]=1;
       enemyNavGridCache.set(r,valid);
     }
-    const g=new Float32Array(total),parent=new Int32Array(total),closed=new Uint8Array(total);
-    g.fill(Infinity);parent.fill(-1);
+    // A* is synchronous, so each actor-radius workspace can be safely reused.
+    // Generation stamps replace full-array fills on every route recalculation.
+    let workspace=enemyNavWorkspaceCache.get(r);
+    if(!workspace||workspace.total!==total){
+      workspace={
+        total,g:new Float32Array(total),gStamp:new Uint32Array(total),
+        parent:new Int32Array(total),closedStamp:new Uint32Array(total),
+        generation:0,heap:[]
+      };
+      enemyNavWorkspaceCache.set(r,workspace);
+    }
+    workspace.generation=(workspace.generation+1)>>>0;
+    if(workspace.generation===0){
+      workspace.gStamp.fill(0);workspace.closedStamp.fill(0);workspace.generation=1;
+    }
+    const stamp=workspace.generation,g=workspace.g,gStamp=workspace.gStamp;
+    const parent=workspace.parent,closedStamp=workspace.closedStamp,heap=workspace.heap;
+    heap.length=0;
     const nearest=(x,y)=>{
       const cx=clamp(Math.round((x-r)/cell),0,cols-1),cy=clamp(Math.round((y-r)/cell),0,rows-1);
       let best=-1,bestD=Infinity;
@@ -702,26 +719,53 @@
     const start=nearest(from.x,from.y),goal=nearest(to.x,to.y);
     if(start<0||goal<0)return [];
     if(start===goal)return [{x:px(goal),y:py(goal)}];
-    const heap=[],score=i=>g[i]+Math.hypot(px(i)-px(goal),py(i)-py(goal));
-    const push=(id,f)=>{let i=heap.length;heap.push({id,f});while(i>0){const p=(i-1)>>1;if(heap[p].f<=f)break;heap[i]=heap[p];i=p;}heap[i]={id,f};};
-    const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1].f<heap[c].f)c++;if(heap[c].f>=last.f)break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;};
-    g[start]=0;push(start,score(start));
-    const dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+    const currentG=id=>gStamp[id]===stamp?g[id]:Infinity;
+    const score=id=>currentG(id)+Math.hypot(px(id)-px(goal),py(id)-py(goal));
+    const push=(id,f)=>{
+      let i=heap.length;heap.push({id,f});
+      while(i>0){const p=(i-1)>>1;if(heap[p].f<=f)break;heap[i]=heap[p];i=p;}
+      heap[i]={id,f};
+    };
+    const pop=()=>{
+      const top=heap[0],last=heap.pop();
+      if(heap.length){
+        let i=0;
+        while(true){
+          let c=i*2+1;if(c>=heap.length)break;
+          if(c+1<heap.length&&heap[c+1].f<heap[c].f)c++;
+          if(heap[c].f>=last.f)break;
+          heap[i]=heap[c];i=c;
+        }
+        heap[i]=last;
+      }
+      return top;
+    };
+    g[start]=0;gStamp[start]=stamp;push(start,score(start));
     let found=false,guard=0;
     while(heap.length&&guard++<total*3){
-      const cur=pop(),id=cur.id;if(closed[id])continue;
-      if(id===goal){found=true;break;}closed[id]=1;
+      const cur=pop(),id=cur.id;
+      if(closedStamp[id]===stamp)continue;
+      if(id===goal){found=true;break;}
+      closedStamp[id]=stamp;
       const x=id%cols,y=Math.floor(id/cols);
-      for(const [dx,dy] of dirs){
+      for(const [dx,dy] of ENEMY_NAV_DIRECTIONS){
         const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=cols||ny>=rows)continue;
-        const ni=ny*cols+nx;if(!valid[ni]||closed[ni])continue;
+        const ni=ny*cols+nx;
+        if(!valid[ni]||closedStamp[ni]===stamp)continue;
         if(dx&&dy&&(!valid[y*cols+nx]||!valid[ny*cols+x]))continue;
-        const ng=g[id]+(dx&&dy?cell*Math.SQRT2:cell);
-        if(ng<g[ni]){g[ni]=ng;parent[ni]=id;push(ni,ng+Math.hypot(px(ni)-px(goal),py(ni)-py(goal)));}
+        const ng=currentG(id)+(dx&&dy?cell*Math.SQRT2:cell);
+        if(ng<currentG(ni)){
+          g[ni]=ng;gStamp[ni]=stamp;parent[ni]=id;
+          push(ni,ng+Math.hypot(px(ni)-px(goal),py(ni)-py(goal)));
+        }
       }
     }
     if(!found)return [];
-    const path=[];for(let at=goal;at!==start&&at>=0;at=parent[at])path.push({x:px(at),y:py(at)});
+    const path=[];let at=goal,pathGuard=0;
+    while(at!==start&&at>=0&&pathGuard++<total){
+      path.push({x:px(at),y:py(at)});at=parent[at];
+    }
+    if(at!==start)return [];
     path.reverse();return path;
   }
   function buildPatrolLoop(center,r=15){
