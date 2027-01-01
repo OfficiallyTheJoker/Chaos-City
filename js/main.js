@@ -1190,7 +1190,7 @@
     const horizontal={x:clamp(x,0,WORLD.w),y:clamp(hy,0,WORLD.h)};
     return Math.abs(x-vx)<=Math.abs(y-hy)?vertical:horizontal;
   }
-  function policeRoadSegmentClear(a,b,radius=18){
+  function policeRoadSegmentClear(a,b,radius=26){
     const distance=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(distance/12);
     for(let i=0;i<=steps;i++){
       const t=steps?i/steps:0,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
@@ -1211,7 +1211,7 @@
         if(x<0||y<0||x>maxX||y>maxY||previous.has(nextKey))return;
         const next={x:x*WORLD.block,y:y*WORLD.block};
         const from={x:current.x*WORLD.block,y:current.y*WORLD.block};
-        if(!policeRoadSegmentClear(from,next,16))return;
+        if(!policeRoadSegmentClear(from,next,26))return;
         previous.set(nextKey,currentKey);queue.push({x,y});
       });
     }
@@ -1230,7 +1230,7 @@
     ];
     const candidates=[];
     startOptions.forEach(connector=>{
-      if(!policeRoadSegmentClear(start,connector,16))return;
+      if(!policeRoadSegmentClear(start,connector,26))return;
       const startIntersection={x:clamp(Math.round(connector.x/WORLD.block),0,Math.round(WORLD.w/WORLD.block)),
         y:clamp(Math.round(connector.y/WORLD.block),0,Math.round(WORLD.h/WORLD.block))};
       const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection);
@@ -1238,7 +1238,7 @@
       const points=[start,connector,...roadPath,target];
       const clean=[];
       points.forEach(point=>{const p={x:clamp(point.x,0,WORLD.w),y:clamp(point.y,0,WORLD.h)},last=clean[clean.length-1];if(!last||Math.hypot(p.x-last.x,p.y-last.y)>3)clean.push(p);});
-      if(!clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,16)))return;
+      if(!clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,26)))return;
       const length=clean.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-clean[index].x,point.y-clean[index].y),0);
       candidates.push({points:clean,length});
     });
@@ -1288,7 +1288,7 @@
     const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=42||
       Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=42;
     const clearRoadAccess=car.roadRouteIndex===1&&
-      !onRoad&&policeRoadSegmentClear({x:car.x,y:car.y},waypoint,16);
+      !onRoad&&policeRoadSegmentClear({x:car.x,y:car.y},waypoint,26);
     if((onRoad||clearRoadAccess)&&!policeCruiserBlocked(car,nx,ny)){
       car.x=nx;car.y=ny;car.roadStuckTime=0;
       if(distance<=step+1)car.roadRouteIndex++;
