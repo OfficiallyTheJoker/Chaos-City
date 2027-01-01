@@ -721,3 +721,8 @@ assert.ok(main.includes("const nx=car.x+(horizontal?direction*step:0)"),"Emergen
 assert.ok(main.includes("const pullOverLane=roadCenter+side*40"),"Civilian traffic must pull toward the road edge when emergency vehicles approach");
 assert.ok(main.includes("(v.emergencyYielding?30:48)"),"Emergency vehicles must be able to pass traffic that has pulled over");
 console.log("PASS road-constrained emergency routing and traffic pull-over behavior");
+
+assert.ok(main.includes("function buildPoliceRoadPath(start,goal)"),"Vehicle navigation must use a road-intersection graph for alternate routes around blocked streets");
+assert.ok(main.includes("const directions=[[1,0],[-1,0],[0,1],[0,-1]]"),"Road graph movement must connect only orthogonal street segments");
+assert.ok(main.includes("const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection)"),"Emergency routes must use the connected road graph rather than diagonal building shortcuts");
+console.log("PASS emergency road graph finds alternate orthogonal routes around blocked segments");

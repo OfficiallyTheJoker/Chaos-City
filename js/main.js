@@ -1198,38 +1198,51 @@
     }
     return true;
   }
+  function buildPoliceRoadPath(start,goal){
+    const maxX=Math.round(WORLD.w/WORLD.block),maxY=Math.round(WORLD.h/WORLD.block);
+    const key=(x,y)=>x+":"+y,startKey=key(start.x,start.y),goalKey=key(goal.x,goal.y);
+    const queue=[{x:start.x,y:start.y}],previous=new Map([[startKey,null]]);
+    const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+    for(let cursor=0;cursor<queue.length;cursor++){
+      const current=queue[cursor],currentKey=key(current.x,current.y);
+      if(currentKey===goalKey)break;
+      directions.forEach(([dx,dy])=>{
+        const x=current.x+dx,y=current.y+dy,nextKey=key(x,y);
+        if(x<0||y<0||x>maxX||y>maxY||previous.has(nextKey))return;
+        const next={x:x*WORLD.block,y:y*WORLD.block};
+        const from={x:current.x*WORLD.block,y:current.y*WORLD.block};
+        if(!policeRoadSegmentClear(from,next,16))return;
+        previous.set(nextKey,currentKey);queue.push({x,y});
+      });
+    }
+    if(!previous.has(goalKey))return null;
+    const path=[];let cursor=goalKey;
+    while(cursor){const [x,y]=cursor.split(":").map(Number);path.push({x:x*WORLD.block,y:y*WORLD.block});cursor=previous.get(cursor);}
+    return path.reverse();
+  }
   function buildPoliceRoadRoute(car,target){
     const start={x:car.x,y:car.y};
-    const targetVertical=Math.abs(target.x-Math.round(target.x/WORLD.block)*WORLD.block)<=
-      Math.abs(target.y-Math.round(target.y/WORLD.block)*WORLD.block);
-    const tx=clamp(Math.round(target.x/WORLD.block)*WORLD.block,0,WORLD.w);
-    const ty=clamp(Math.round(target.y/WORLD.block)*WORLD.block,0,WORLD.h);
-    const targetIntersection=targetVertical?{x:tx,y:ty}:{x:tx,y:ty};
+    const targetIntersection={x:clamp(Math.round(target.x/WORLD.block),0,Math.round(WORLD.w/WORLD.block)),
+      y:clamp(Math.round(target.y/WORLD.block),0,Math.round(WORLD.h/WORLD.block))};
     const startOptions=[
-      {kind:"vertical",point:{x:clamp(Math.round(car.x/WORLD.block)*WORLD.block,0,WORLD.w),y:car.y}},
-      {kind:"horizontal",point:{x:car.x,y:clamp(Math.round(car.y/WORLD.block)*WORLD.block,0,WORLD.h)}}
+      {x:clamp(Math.round(car.x/WORLD.block)*WORLD.block,0,WORLD.w),y:car.y},
+      {x:car.x,y:clamp(Math.round(car.y/WORLD.block)*WORLD.block,0,WORLD.h)}
     ];
     const candidates=[];
-    startOptions.forEach(option=>{
-      const connector=option.point;
+    startOptions.forEach(connector=>{
       if(!policeRoadSegmentClear(start,connector,16))return;
-      const intersection={x:clamp(Math.round(connector.x/WORLD.block)*WORLD.block,0,WORLD.w),y:clamp(Math.round(connector.y/WORLD.block)*WORLD.block,0,WORLD.h)};
-      const paths=[
-        [start,connector,intersection,{x:targetIntersection.x,y:intersection.y},targetIntersection,target],
-        [start,connector,intersection,{x:intersection.x,y:targetIntersection.y},targetIntersection,target]
-      ];
-      paths.forEach(points=>{
-        const clean=[];
-        points.forEach(point=>{const p={x:clamp(point.x,0,WORLD.w),y:clamp(point.y,0,WORLD.h)},last=clean[clean.length-1];if(!last||Math.hypot(p.x-last.x,p.y-last.y)>3)clean.push(p);});
-        if(clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,16))){
-          const length=clean.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-clean[index].x,point.y-clean[index].y),0);
-          candidates.push({points:clean,length});
-        }
-      });
+      const startIntersection={x:clamp(Math.round(connector.x/WORLD.block),0,Math.round(WORLD.w/WORLD.block)),
+        y:clamp(Math.round(connector.y/WORLD.block),0,Math.round(WORLD.h/WORLD.block))};
+      const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection);
+      if(!roadPath)return;
+      const points=[start,connector,...roadPath,target];
+      const clean=[];
+      points.forEach(point=>{const p={x:clamp(point.x,0,WORLD.w),y:clamp(point.y,0,WORLD.h)},last=clean[clean.length-1];if(!last||Math.hypot(p.x-last.x,p.y-last.y)>3)clean.push(p);});
+      if(!clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,16)))return;
+      const length=clean.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-clean[index].x,point.y-clean[index].y),0);
+      candidates.push({points:clean,length});
     });
     candidates.sort((a,b)=>a.length-b.length);
-    // If the closest road connector is obstructed, retry from the clearer
-    // perpendicular street connector instead of drawing a diagonal through blocks.
     return candidates[0]?.points||[start];
   }
   function policeRoadTarget(x,y){
