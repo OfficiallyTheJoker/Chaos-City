@@ -694,3 +694,11 @@ console.log("PASS fixed collectibles and road-rage events use exclusive reserved
 assert.ok(main.includes("if(packageDrop&&Math.hypot(p.x-packageDrop.x"),"Safe-point selection must tolerate package reservation before its first assignment");
 assert.ok(main.includes("if(flagGunDrop&&Math.hypot(p.x-flagGunDrop.x"),"Safe-point selection must tolerate Flag Gun reservation before its first assignment");
 console.log("PASS safe-point allocator handles unassigned collectible reservations");
+
+assert.ok(main.includes("roads.slice(0,8).forEach((road,i)=>{"),"Police reset must seed a larger city-wide cruiser fleet");
+assert.ok(main.includes("patrolSpots.slice(0,12).forEach(([x,y])=>{"),"Police reset must seed more foot patrol officers");
+assert.ok(main.includes("e.aggro=clamp((e.aggro||0)+dt*(runningVisible?1.45:1),0,2.2)"),"Hostile enemies must build aggro while the player remains visible");
+assert.ok(main.includes("if(e.aggro>=2.2||e.state===\"chase\"||e.state===\"attack\"||e.state===\"search\")"),"Sustained sight must trigger pursuit and reacquired targets must re-engage");
+assert.ok(main.includes("e.searchSteps=3"),"Enemies must search multiple nearby points after losing the player");
+assert.ok(main.includes("e.searchX=next.x;e.searchY=next.y"),"Search behavior must sweep around the last known player position");
+console.log("PASS expanded police patrol density and enemy aggro/search behavior");

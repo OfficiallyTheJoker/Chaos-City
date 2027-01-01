@@ -344,12 +344,15 @@
       const runningVisible=(keys.has("shift")||runTouch);
       const detectionRange=(e.detect||165)*(runningVisible?1.35:1);
       const gangStanding=gangReputation[e.gangId]??-5;
-      const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y)&&
-        (e.missionGuard||e.missionCarrier||gangStanding<=-35||cityClock<(e.provokedUntil||0)||(activeContract?.missionHostileGangs||[]).includes(e.gangId));
-      if(seesPlayer){e.state="chase";e.alert=5;e.lastSeenX=player.x;e.lastSeenY=player.y;}
-      else if(e.state==="chase"||e.state==="attack"){
-        e.alert-=dt;
-        if(e.alert<=0){e.state="search";e.searchX=e.lastSeenX??player.x;e.searchY=e.lastSeenY??player.y;e.alert=3.5;e.navPath=[];e.navIndex=0;e.navTimer=0;}
+      const hostileIntent=e.missionGuard||e.missionCarrier||gangStanding<=-35||cityClock<(e.provokedUntil||0)||(activeContract?.missionHostileGangs||[]).includes(e.gangId);
+      const seesPlayer=dist<detectionRange&&Math.abs(angleDiff)<.82&&lineOfSight(e.x,e.y,player.x,player.y)&&hostileIntent;
+      if(seesPlayer){
+        e.aggro=clamp((e.aggro||0)+dt*(runningVisible?1.45:1),0,2.2);
+        e.lastSeenX=player.x;e.lastSeenY=player.y;
+        if(e.aggro>=2.2||e.state==="chase"||e.state==="attack"||e.state==="search"){e.state="chase";e.alert=5;}
+      }else if(e.state==="chase"||e.state==="attack"){
+        e.aggro=0;e.alert-=dt;
+        if(e.alert<=0){e.state="search";e.searchX=e.lastSeenX??player.x;e.searchY=e.lastSeenY??player.y;e.alert=5.5;e.searchSteps=3;e.navPath=[];e.navIndex=0;e.navTimer=0;}
       }
       if(e.state==="patrol"){
         if(!e.route||e.route.length<4)e.route=buildPatrolLoop({x:e.homeX??e.x,y:e.homeY??e.y},e.r);
@@ -380,7 +383,12 @@
         if(!followEnemyNavigation(e,dt,e.speed*.8)){
           if(e.stuckTime>.45){setEnemyNavigation(e,sx,sy);e.stuckTime=0;}
         }
-        e.alert-=dt;if(e.alert<=0){e.state="patrol";e.route=buildPatrolLoop({x:e.homeX??e.x,y:e.homeY??e.y},e.r);e.index=0;e.navPath=[];e.navIndex=0;e.navTimer=0;e.stuckTime=0;}
+        if(Math.hypot(sx-e.x,sy-e.y)<22&&(e.searchSteps||0)>0){
+          e.searchSteps--;const a=rand(0,Math.PI*2),r=rand(38,92);
+          const next=nearestOpenGround(clamp((e.lastSeenX??sx)+Math.cos(a)*r,24,WORLD.w-24),clamp((e.lastSeenY??sy)+Math.sin(a)*r,24,WORLD.h-24),e.r);
+          e.searchX=next.x;e.searchY=next.y;e.navPath=[];e.navIndex=0;e.navTimer=0;e.alert=Math.max(e.alert,1.4);
+        }
+        e.alert-=dt;if(e.alert<=0){e.state="patrol";e.aggro=0;e.searchSteps=0;e.route=buildPatrolLoop({x:e.homeX??e.x,y:e.homeY??e.y},e.r);e.index=0;e.navPath=[];e.navIndex=0;e.navTimer=0;e.stuckTime=0;}
       }
     });
     updateHealthUI();
@@ -2007,15 +2015,15 @@
     const horizontal=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n));
     const shuffled=list=>{const copy=list.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;};
     const roads=shuffled([...vertical.map(n=>({vertical:true,index:n})),...horizontal.map(n=>({vertical:false,index:n}))]);
-    roads.slice(0,4).forEach((road,i)=>{
+    roads.slice(0,8).forEach((road,i)=>{
       const dir=Math.random()<.5?-1:1,lane=dir>0?-17:17;
       const along=rand(180,(road.vertical?WORLD.h:WORLD.w)-180);
       const x=road.vertical?road.index*WORLD.block+lane:along;
       const y=road.vertical?along:road.index*WORLD.block+lane;
       policeVehicles.push({x,y,angle:road.vertical?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),vertical:road.vertical,dir,lane,speed:64+Math.random()*18,health:180,maxHealth:180,responding:false,attack:0,patrolSeed:i});
     });
-    const patrolSpots=shuffled([[300,145],[900,445],[1500,745],[2100,1045],[600,1450],[2700,750],[3300,1350],[900,2250],[2700,2550]]);
-    patrolSpots.slice(0,6).forEach(([x,y])=>{
+    const patrolSpots=shuffled([[300,145],[900,445],[1500,745],[2100,1045],[600,1450],[2700,750],[3300,1350],[900,2250],[2700,2550],[1500,1450],[2100,2050],[3300,2200],[600,2400],[3000,2500]]);
+    patrolSpots.slice(0,12).forEach(([x,y])=>{
       const p=nearestOpenGround(x+rand(-70,70),y+rand(-70,70),18);
       policeUnits.push({x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:false,route:makePoliceFootRoute(p.x,p.y),routeIndex:0,phase:Math.random()*6.28});
     });
