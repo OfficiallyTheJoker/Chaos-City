@@ -2316,7 +2316,7 @@
           if(disasterDistance<dangerRadius){threat=activeNaturalDisaster;threatDistance=disasterDistance;}
         }
         enemies.forEach(e=>{
-          if(e.health<=0||e.state!=="gangCombat")return;
+          if(e.health<=0||!["gangCombat","policeCombat"].includes(e.state))return;
           const d=Math.hypot(p.x-e.x,p.y-e.y);
           if(d<threatDistance){threat=e;threatDistance=d;}
         });
