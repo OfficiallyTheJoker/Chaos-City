@@ -106,7 +106,7 @@ try {
       render.drawBuildingOcclusion({
         ctx, player: { x: 0, y: 0 }, activeVehicle: { x: 50, y: 10 }, enemies: [],
         policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
-        cityTraffic: [], freewayTraffic: [],
+        cityTraffic: [], freewayTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100,
         buildings: [{ id: 1, x: 40, y: 10, w: 20, h: 20, type: "house",
           massHeight: 25, district: "residential", neon: "#39d353" }],
         seeded: () => .5
@@ -122,7 +122,7 @@ try {
       render.drawBuildingOcclusion({
         ctx, player: { x: 0, y: 0 }, activeVehicle: null, enemies: [],
         policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [],
-        cityTraffic: [{ x: 50, y: 10 }], freewayTraffic: [],
+        cityTraffic: [{ x: 50, y: 10 }], freewayTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100,
         buildings: [{ id: 1, x: 40, y: 10, w: 20, h: 20, type: "house",
           massHeight: 25, district: "residential", neon: "#39d353" }],
         seeded: () => .5
@@ -132,27 +132,27 @@ try {
     const treeBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 50, y: 30 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
-      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+      cityTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100, props: [{ type: "tree", x: 50, y: 35 }]
     }));
     const treeInFront = drawProbe(50, 60, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 50, y: 60 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
-      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+      cityTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100, props: [{ type: "tree", x: 50, y: 35 }]
     }));
     const treeVehicleBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: { x: 50, y: 30 }, player: { x: 0, y: 0 }, enemies: [],
       policeUnits: [], policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
-      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+      cityTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100, props: [{ type: "tree", x: 50, y: 35 }]
     }));
     const treePedestrianBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 0, y: 0 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [{ x: 50, y: 30 }], CIVILIAN_RADIUS: 7,
-      cityTraffic: [], props: [{ type: "tree", x: 50, y: 35 }]
+      cityTraffic: [], camera: { x: 0, y: 0 }, width: 120, height: 100, props: [{ type: "tree", x: 50, y: 35 }]
     }));
     const treeTrafficBehind = drawProbe(50, 30, ctx => render.drawTreeOcclusion({
       ctx, activeVehicle: null, player: { x: 0, y: 0 }, enemies: [], policeUnits: [],
       policeVehicles: [], vehicles: [], pedestrians: [], CIVILIAN_RADIUS: 7,
-      cityTraffic: [{ x: 50, y: 30 }], props: [{ type: "tree", x: 50, y: 35 }]
+      cityTraffic: [{ x: 50, y: 30 }], camera: { x: 0, y: 0 }, width: 120, height: 100, props: [{ type: "tree", x: 50, y: 35 }]
     }));
     const streetLampBehind = drawProbe(45, 31, ctx => render.drawStreetPropOcclusion({
       ctx, activeVehicle: null, player: { x: 45, y: 31 }, ACTOR_RADIUS: 12,
