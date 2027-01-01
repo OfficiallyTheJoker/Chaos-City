@@ -2274,6 +2274,12 @@
   function updateCityLife(dt){
     cityClock+=dt;
     const activeResponders=[...emergencyVehicles.filter(unit=>unit.responding),...policeVehicles.filter(unit=>unit.health>0&&unit.responding)];
+    // Build shared threat lists once per simulation tick instead of rescanning
+    // every enemy, brawl and recent blast separately for every pedestrian.
+    const activeGangThreats=enemies.filter(e=>e.health>0&&["gangCombat","policeCombat"].includes(e.state));
+    const activeBrawlThreats=roadRageEvents.filter(event=>event.phase==="fight")
+      .flatMap(event=>event.actors).filter(actor=>!actor.injured&&!actor.dead);
+    const recentGunBlasts=flagGunBlasts.filter(blast=>Date.now()-blast.at<=1500);
     pedestrians.forEach(p=>{
       if(p.dead||p.injured)return;
       if(p.evacuatingUntil){
@@ -2322,21 +2328,15 @@
           const fireDistance=Math.hypot(p.x-incident.x,p.y-incident.y);
           if(fireDistance<210&&(!threat||fireDistance<threatDistance)){threat=incident;threatDistance=fireDistance;}
         });
-        enemies.forEach(e=>{
-          if(e.health<=0||!["gangCombat","policeCombat"].includes(e.state))return;
+        activeGangThreats.forEach(e=>{
           const d=Math.hypot(p.x-e.x,p.y-e.y);
           if(d<threatDistance){threat=e;threatDistance=d;}
         });
-        roadRageEvents.forEach(event=>{
-          if(event.phase!=="fight")return;
-          event.actors.forEach(actor=>{
-            if(actor.injured||actor.dead)return;
-            const d=Math.hypot(p.x-actor.x,p.y-actor.y);
-            if(d<threatDistance){threat=actor;threatDistance=d;}
-          });
+        activeBrawlThreats.forEach(actor=>{
+          const d=Math.hypot(p.x-actor.x,p.y-actor.y);
+          if(d<threatDistance){threat=actor;threatDistance=d;}
         });
-        flagGunBlasts.forEach(blast=>{
-          if(Date.now()-blast.at>1500)return;
+        recentGunBlasts.forEach(blast=>{
           const d=Math.hypot(p.x-blast.x,p.y-blast.y);
           if(d<threatDistance){threat=blast;threatDistance=d;}
         });
