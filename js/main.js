@@ -2320,7 +2320,7 @@
         cityIncidents.forEach(incident=>{
           if(incident.type!=="fire"||incident.status==="resolved")return;
           const fireDistance=Math.hypot(p.x-incident.x,p.y-incident.y);
-          if(fireDistance<210&&fireDistance<threatDistance){threat=incident;threatDistance=fireDistance;}
+          if(fireDistance<210&&(!threat||fireDistance<threatDistance)){threat=incident;threatDistance=fireDistance;}
         });
         enemies.forEach(e=>{
           if(e.health<=0||!["gangCombat","policeCombat"].includes(e.state))return;
