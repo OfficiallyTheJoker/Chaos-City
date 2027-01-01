@@ -716,8 +716,8 @@ const policeSearchStart=main.slice(main.indexOf("function beginPoliceSearch"),ma
 assert.ok(policeSearchStart&&!policeSearchStart.includes("lastKnownPlayer={x:player.x,y:player.y}"),"Police search must preserve the last visually confirmed player position");
 console.log("PASS police search does not cheat by reading the hidden player's live position");
 
-assert.ok(main.includes("function policeRoadSegmentClear(a,b,radius=18)"),"Emergency and police vehicle routes must validate each road segment against buildings");
-assert.ok(main.includes("policeRoadSegmentClear(clean[index],point,16)"),"Road route candidates must reject paths intersecting buildings or carnival grounds");
+assert.ok(main.includes("function policeRoadSegmentClear(a,b,radius=26)"),"Emergency and police vehicle routes must validate each road segment against buildings");
+assert.ok(main.includes("policeRoadSegmentClear(clean[index],point,26)"),"Road route candidates must reject paths intersecting buildings or carnival grounds");
 assert.ok(main.includes("const nx=car.x+(horizontal?direction*step:0)"),"Emergency vehicles must translate along axis-aligned road segments rather than cutting diagonally across blocks");
 assert.ok(main.includes("const pullOverLane=roadCenter+side*40"),"Civilian traffic must pull toward the road edge when emergency vehicles approach");
 assert.ok(main.includes("(v.emergencyYielding?30:48)"),"Emergency vehicles must be able to pass traffic that has pulled over");
