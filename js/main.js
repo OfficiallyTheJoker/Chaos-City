@@ -1889,7 +1889,6 @@
       // receives a fresh phase instead of every officer pathfinding together.
       if(!cop.responding)cop.policeNavStaggered=false;
       else if(!cop.policeNavStaggered){
-        const officerIndex=officerIndex;
         cop.navTimer=Math.max(cop.navTimer||0,.06+(officerIndex%12)*.09);
         cop.policeNavStaggered=true;
       }
@@ -1912,7 +1911,7 @@
         if(d>24){cop.navTimer=(cop.navTimer||0)-dt;const moved=Math.hypot((cop.navGoalX??-9999)-call.x,(cop.navGoalY??-9999)-call.y)>18;
           if(cop.navTimer<=0&&(moved||!cop.navPath||cop.navIndex>=cop.navPath.length)){
             setPoliceNavigation(cop,call.x,call.y);
-            cop.navTimer=.95+((Math.max(0,policeUnits.indexOf(cop))%8)*.11);
+            cop.navTimer=.95+((officerIndex%8)*.11);
           }
           cop.walking=followPoliceNavigation(cop,dt,66);
         }else{cop.walking=false;cop.facing=Math.atan2(call.y-cop.y,call.x-cop.x);if(!call.arriveAt)call.arriveAt=cityClock+(call.holdSeconds||5);
@@ -1939,7 +1938,7 @@
         const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>18;
         if(cop.navTimer<=0&&(goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length)){
           setPoliceNavigation(cop,target.x,target.y);
-          cop.navTimer=.9+((Math.max(0,policeUnits.indexOf(cop))%8)*.11);
+          cop.navTimer=.9+((officerIndex%8)*.11);
         }
         cop.walking=followPoliceNavigation(cop,dt,43);
         return;
@@ -1954,7 +1953,7 @@
         // force every officer to rebuild a path on the same render frame.
         if(cop.navTimer<=0&&(goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length)){
           setPoliceNavigation(cop,target.x,target.y);
-          cop.navTimer=1.15+((Math.max(0,policeUnits.indexOf(cop))%8)*.13);
+          cop.navTimer=1.15+((officerIndex%8)*.13);
         }
         cop.walking=followPoliceNavigation(cop,dt,activeVehicle?150:105);
       }else{
