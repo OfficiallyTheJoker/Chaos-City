@@ -863,8 +863,18 @@
         if(isClear(candidate)){if(reserve)reservedEventPoints.push({x:candidate.x,y:candidate.y});return candidate;}
       }
     }
-    const fallback=nearestOpenGround(clamp(x,24,WORLD.w-24),clamp(y,24,WORLD.h-24),18);
-    if(reserve)reservedEventPoints.push({x:fallback.x,y:fallback.y});
+    // If the local search is boxed in by services or other reserved events,
+    // scan the wider city for the nearest genuinely exclusive open-ground point.
+    const fallbackCandidates=[];
+    for(let scanY=36;scanY<WORLD.h-36;scanY+=36){
+      for(let scanX=36;scanX<WORLD.w-36;scanX+=36){
+        const candidate={x:scanX,y:scanY};
+        if(isClear(candidate))fallbackCandidates.push({point:candidate,distance:Math.hypot(scanX-x,scanY-y)});
+      }
+    }
+    fallbackCandidates.sort((a,b)=>a.distance-b.distance);
+    const fallback=fallbackCandidates[0]?.point||nearestOpenGround(clamp(x,24,WORLD.w-24),clamp(y,24,WORLD.h-24),18);
+    if(reserve&&fallbackCandidates.length)reservedEventPoints.push({x:fallback.x,y:fallback.y});
     return fallback;
   }
   packageDrop=findExclusiveEventPoint(1500,900,112,240);
