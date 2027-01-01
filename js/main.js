@@ -2189,14 +2189,19 @@
       let distance=Infinity;
       if(nextIntersection>0&&nextIntersection<limit){
         distance=(nextIntersection-pos)*v.dir;
-        const intersectionKey=Math.round(v.vertical?v.x:nextIntersection)+":"+Math.round(v.vertical?nextIntersection:v.y);
+        const intersectionX=v.vertical?v.roadIndex*WORLD.block:nextIntersection;
+        const intersectionY=v.vertical?nextIntersection:v.roadIndex*WORLD.block;
+        const intersectionKey=Math.round(intersectionX)+":"+Math.round(intersectionY);
         const waitingAtIntersection=v.intersectionWaitNode===intersectionKey;
         // A vehicle that reaches the stop line must retain its wait state across
         // frames. Otherwise the exact 54-unit stop distance bypasses the red light
         // and lets queues enter an occupied junction on the following tick.
         if((distance>54&&distance<=82)||waitingAtIntersection){
-          const signalGreen=trafficSignalGreen(v.vertical,v.vertical?v.x:nextIntersection,v.vertical?nextIntersection:v.y);
-          const occupied=cityTraffic.some(o=>o!==v&&!o.offMap&&o.vertical!==v.vertical&&Math.hypot(o.x-nextIntersection,o.y-nextIntersection)<46);
+          const signalGreen=trafficSignalGreen(v.vertical,intersectionX,intersectionY);
+          // Test the actual junction center. Using nextIntersection for both axes
+          // made cars at many intersections inspect the wrong square and either
+          // block unnecessarily or enter a junction that was still occupied.
+          const occupied=cityTraffic.some(o=>o!==v&&!o.offMap&&o.vertical!==v.vertical&&Math.hypot(o.x-intersectionX,o.y-intersectionY)<48);
           if(!signalGreen||occupied){
             v.intersectionWaitNode=intersectionKey;
             if(distance>54)step=v.dir*Math.min(Math.abs(step),Math.max(0,distance-54));
