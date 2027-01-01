@@ -2315,6 +2315,13 @@
           const dangerRadius=activeNaturalDisaster.type==="earthquake"?220:185;
           if(disasterDistance<dangerRadius){threat=activeNaturalDisaster;threatDistance=disasterDistance;}
         }
+        // Fires remain dangerous after the first evacuation wave; nearby bystanders
+        // outside the initial group also move away until crews contain the incident.
+        cityIncidents.forEach(incident=>{
+          if(incident.type!=="fire"||incident.status==="resolved")return;
+          const fireDistance=Math.hypot(p.x-incident.x,p.y-incident.y);
+          if(fireDistance<210&&fireDistance<threatDistance){threat=incident;threatDistance=fireDistance;}
+        });
         enemies.forEach(e=>{
           if(e.health<=0||!["gangCombat","policeCombat"].includes(e.state))return;
           const d=Math.hypot(p.x-e.x,p.y-e.y);
