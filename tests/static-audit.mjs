@@ -710,3 +710,7 @@ assert.ok(main.includes("car.searchRouteIndex=(index+1)%route.length"),"Cruisers
 assert.ok(main.includes("Math.min(7,wantedLevel+2)"),"Higher wanted levels must call additional foot backup");
 assert.ok(main.includes("backup:true"),"New pursuit reinforcements must be initialized as coordinated backup units");
 console.log("PASS coordinated multi-unit pursuit reinforcements and expanding police search sweeps");
+
+const policeSearchStart=main.slice(main.indexOf("function beginPoliceSearch"),main.indexOf("function releasePoliceToPatrol"));
+assert.ok(policeSearchStart&&!policeSearchStart.includes("lastKnownPlayer={x:player.x,y:player.y}"),"Police search must preserve the last visually confirmed player position");
+console.log("PASS police search does not cheat by reading the hidden player's live position");

@@ -1289,7 +1289,8 @@
     return foot||cruiser;
   }
   function beginPoliceSearch(){
-    wantedState="search";policeHeat=0;lostSightTimer=0;lastKnownPlayer={x:player.x,y:player.y};
+    // Preserve the last position actually seen; never let search AI track the hidden player's live coordinates.
+    wantedState="search";policeHeat=0;lostSightTimer=0;
     policeUnits.forEach((cop,index)=>{if(cop.responding&&cop.health>0){cop.searchCenterX=lastKnownPlayer.x;cop.searchCenterY=lastKnownPlayer.y;cop.route=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y);cop.routeIndex=index%cop.route.length;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;}});
     policeVehicles.forEach((car,index)=>{if(car.health>0&&car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=index%car.searchRoute.length;car.roadRoute=null;car.roadRouteIndex=0;car.roadRouteTimer=0;}});
     showToast("POLICE LOST VISUAL — SEARCHING LAST KNOWN AREA");
