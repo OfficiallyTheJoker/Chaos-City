@@ -703,10 +703,10 @@ assert.ok(main.includes("e.searchSteps=3"),"Enemies must search multiple nearby 
 assert.ok(main.includes("e.searchX=next.x;e.searchY=next.y"),"Search behavior must sweep around the last known player position");
 console.log("PASS expanded police patrol density and enemy aggro/search behavior");
 
-assert.match(main,/function makePoliceSearchRoute\\(x,y\\)/,"Police search must sweep a wider multi-point perimeter");
-assert.match(main,/cop.route=makePoliceSearchRoute\\(lastKnownPlayer.x,lastKnownPlayer.y\\)/,"Foot units must fan out through staggered search routes");
-assert.match(main,/car.searchRoute=makePoliceSearchRoute\\(lastKnownPlayer.x,lastKnownPlayer.y\\)/,"Cruisers must receive their own search sweep");
-assert.match(main,/car.searchRouteIndex=\\(index\\+1\\)%route.length/,"Cruisers must advance through search waypoints instead of camping at one point");
-assert.match(main,/Math.min\\(7,wantedLevel\\+2\\)/,"Higher wanted levels must call additional foot backup");
-assert.match(main,/backup:true/,"New pursuit reinforcements must be initialized as coordinated backup units");
+assert.ok(main.includes("function makePoliceSearchRoute(x,y)"),"Police search must sweep a wider multi-point perimeter");
+assert.ok(main.includes("cop.route=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y)"),"Foot units must fan out through staggered search routes");
+assert.ok(main.includes("car.searchRoute=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y)"),"Cruisers must receive their own search sweep");
+assert.ok(main.includes("car.searchRouteIndex=(index+1)%route.length"),"Cruisers must advance through search waypoints instead of camping at one point");
+assert.ok(main.includes("Math.min(7,wantedLevel+2)"),"Higher wanted levels must call additional foot backup");
+assert.ok(main.includes("backup:true"),"New pursuit reinforcements must be initialized as coordinated backup units");
 console.log("PASS coordinated multi-unit pursuit reinforcements and expanding police search sweeps");
