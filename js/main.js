@@ -4302,7 +4302,7 @@ function drawFreewaySupportPlots(){
     });
   }
 
-  let runtimeWorldValidated=false,runtimeHalted=false;
+  let runtimeWorldValidated=false,runtimeHalted=false,nextMiniMapRenderAt=0;
   function drawRuntimeFailure(message,error){
     ctx.setTransform(1,0,0,1,0,0);
     ctx.fillStyle="#08090d";ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -4334,7 +4334,12 @@ function drawFreewaySupportPlots(){
     try{
       update(dt);
       drawWorld();
-      if(!interiorGarage&&!interiorHome)drawMiniMap();
+      // The minimap is a secondary display; refresh it at 15 Hz instead of
+      // redrawing the full city map on every 60 Hz gameplay frame.
+      const minimapNow=performance.now();
+      if(!interiorGarage&&!interiorHome&&minimapNow>=nextMiniMapRenderAt){
+        drawMiniMap();nextMiniMapRenderAt=minimapNow+66;
+      }
       const diagnostics=window.ChaosRuntimeChecks;
       if(diagnostics){
         if(!runtimeWorldValidated){
