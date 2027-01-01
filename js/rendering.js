@@ -540,8 +540,7 @@ let utilityPoleCacheKey="",utilityPoleCache=[];
       }
       utilityPoleCache=[...utilityPoles.values()];utilityPoleCacheKey=poleKey;
     }
-    utilityPoleCache.forEach(({x,y})=>{
-      if(x<camera.x-24||x>camera.x+width+24||y<camera.y-100||y>camera.y+height/CAMERA_PITCH+24)return;
+    visiblePropsInBounds(utilityPoleCache,camera.x-24,camera.y-100,camera.x+width+24,camera.y+height/CAMERA_PITCH+24).forEach(({x,y})=>{
       const behind=actors.some(a=>Math.abs(a.x-x)<(a.r||8)+10&&a.y<y+5&&a.y+(a.r||8)>y-78);
       if(!behind)return;
       const top=y-78;
