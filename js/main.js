@@ -1846,10 +1846,13 @@
       const d=Math.hypot(target.x-cop.x,target.y-cop.y);
       const reach=(activeVehicle?30:(player.r||ACTOR_RADIUS))+(cop.r||ACTOR_RADIUS)+8;
       cop.navTimer=(cop.navTimer||0)-dt;
-      const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>120;
+      const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>150;
       if(d>reach){
-        if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
+        // Keep pursuit A* work staggered and bounded. A moving target must not
+        // force every officer to rebuild a path on the same render frame.
+        if(cop.navTimer<=0&&(goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length)){
           setPoliceNavigation(cop,target.x,target.y);
+          cop.navTimer=1.15+((Math.abs(Math.round(cop.x+cop.y))%5)*.13);
         }
         cop.walking=followPoliceNavigation(cop,dt,activeVehicle?150:105);
       }else{
