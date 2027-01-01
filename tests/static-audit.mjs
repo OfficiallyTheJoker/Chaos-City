@@ -107,6 +107,9 @@ assert.match(main,/if\(cop\.navTimer<=0&&\(goalMoved\|\|!cop\.navPath\|\|cop\.na
 assert.match(main,/cop\.navTimer=1\.15\+\(\(Math\.abs\(Math\.round\(cop\.x\+cop\.y\)\)%5\)\*\.13\)/,"Pursuit pathfinding must stagger officer recalculations");
 assert.match(main,/const policeThreat=wantedLevel>0\?\(wantedState==="search"\?"POLICE SEARCH":"PURSUIT"\):null/,"Threat HUD must expose active police pursuit and search states");
 assert.match(main,/enemyCountEl\.textContent=active\+" ENEM"\+\(active===1\?"Y":"IES"\)\+" NEARBY"/,"Nearby gang/enemy count must not be mislabeled as the police threat level");
+assert.match(main,/let policeVisionCacheUntil=0,policeVisionCache=false/,"Police line-of-sight results must be cached between short perception ticks");
+assert.match(main,/policeVisionCacheUntil=now\+110/,"Police perception checks must be throttled to reduce repeated LOS scans");
+assert.match(main,/policeUnits\.forEach\(cop=>\{if\(cop\.health>0&&cop\.x>=camera\.x-40&&cop\.y>=camera\.y-40&&cop\.x<=camera\.x\+width\+40&&cop\.y<=camera\.y\+height\/CAMERA_PITCH\+40\)queue\.push/,"Offscreen police must be excluded from the actor render queue");
 console.log("PASS police pursuit steering and corner-turn smoothing");
 const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
