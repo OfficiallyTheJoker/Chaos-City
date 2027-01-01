@@ -486,9 +486,10 @@ function drawRailCrossingSignals(data) {
   // foreground depth passes visit only nearby props instead of every tree,
   // lamp, bench and sign on every animation frame.
   const PROP_SPATIAL_CELL=320;
-  let propSpatialSource=null,propSpatialLength=-1,propSpatialGrid=null;
+  const propSpatialIndexes=new WeakMap();
   function visiblePropsInBounds(props,left,top,right,bottom){
-    if(propSpatialSource!==props||propSpatialLength!==props.length||!propSpatialGrid){
+    let index=propSpatialIndexes.get(props);
+    if(!index||index.length!==props.length){
       const grid=new Map();
       props.forEach(prop=>{
         const gx=Math.floor(prop.x/PROP_SPATIAL_CELL),gy=Math.floor(prop.y/PROP_SPATIAL_CELL);
@@ -496,13 +497,14 @@ function drawRailCrossingSignals(data) {
         if(!bucket){bucket=[];grid.set(key,bucket);}
         bucket.push(prop);
       });
-      propSpatialSource=props;propSpatialLength=props.length;propSpatialGrid=grid;
+      index={length:props.length,grid};
+      propSpatialIndexes.set(props,index);
     }
-    const found=new Set();
+    const found=new Set(),grid=index.grid;
     const gx0=Math.floor(left/PROP_SPATIAL_CELL),gx1=Math.floor(right/PROP_SPATIAL_CELL);
     const gy0=Math.floor(top/PROP_SPATIAL_CELL),gy1=Math.floor(bottom/PROP_SPATIAL_CELL);
     for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
-      const bucket=propSpatialGrid.get(gx+":"+gy);
+      const bucket=grid.get(gx+":"+gy);
       if(bucket)bucket.forEach(prop=>{
         if(prop.x+(prop.w||24)>=left&&prop.y+(prop.h||24)>=top&&prop.x<=right&&prop.y<=bottom)found.add(prop);
       });
