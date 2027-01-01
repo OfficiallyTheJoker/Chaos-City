@@ -112,7 +112,7 @@ assert.match(main,/const policeThreat=wantedLevel>0\?\(wantedState==="search"\?"
 assert.match(main,/enemyCountEl\.textContent=active\+" ENEM"\+\(active===1\?"Y":"IES"\)\+" NEARBY"/,"Nearby gang/enemy count must not be mislabeled as the police threat level");
 assert.match(main,/let policeVisionCacheUntil=0,policeVisionCache=false/,"Police line-of-sight results must be cached between short perception ticks");
 assert.match(main,/policeVisionCacheUntil=now\+110/,"Police perception checks must be throttled to reduce repeated LOS scans");
-assert.match(main,/policeUnits\.forEach\(cop=>\{if\(cop\.health>0&&cop\.x>=camera\.x-40&&cop\.y>=camera\.y-40&&cop\.x<=camera\.x\+width\+40&&cop\.y<=camera\.y\+height\/CAMERA_PITCH\+40\)queue\.push/,"Offscreen police must be excluded from the actor render queue");
+assert.match(main,/policeUnits\.forEach\(cop=>\{if\(cop\.health>0&&visible\(cop\)\)queue\.push/,"Offscreen police must be excluded from the actor render queue");
 assert.match(main,/function ensureBuildingCollisionGrid\(\)/,"Static building geometry must use a reusable spatial collision index");
 assert.match(main,/function moveEnemy\(e,dx,dy\)[\s\S]*?const nearbyBuildings=buildingsNearBounds\([\s\S]*?for\(const building of nearbyBuildings\)/,"Moving police and enemies must reuse nearby building candidates instead of scanning every building at each movement substep");
 assert.match(main,/function buildingsNearBounds\(minX,minY,maxX,maxY\)/,"Collision and line-of-sight queries must retrieve local building candidates");
@@ -415,7 +415,7 @@ assert.match(main,/drawStreetNameSigns\(\);/,"Street-name signs must be part of 
 assert.doesNotMatch(main,/freewayRampPaths|rampDistance|rampPoint|onRamp|onFreeway|FREEWAY MERGE|OFF-RAMP COMPLETE/,"The main game must not retain the deferred freeway ramp system");
 assert.match(main,/attraction\|\|raisedDeck\|\|/,"Surface vehicles must be physically blocked by the isolated elevated freeway deck");
 assert.match(main,/const safe=nearestOpenGround\(v\.x,760,25\)/,"Saved vehicles from the retired ramp/deck access system must be returned to street level");
-assert.match(main,/vehicles\.forEach\(v=>queue\.push\(\{depth:v\.y\+14,draw:\(\)=>drawVehicle\(v\)\}\)\)/,"All player vehicles must remain in the surface-level actor depth queue");
+assert.match(main,/vehicles\.forEach\(v=>\{if\(visible\(v\)\)queue\.push\(\{depth:v\.y\+14,draw:\(\)=>drawVehicle\(v\)\}\);\}\)/,"Visible player vehicles must remain in the surface-level actor depth queue");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
 assert.match(main,/for\(let x=0;x<WORLD\.w;x\+=24\)/,"Railway sleepers must run along the track corridor");
