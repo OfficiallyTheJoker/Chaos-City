@@ -482,6 +482,34 @@ function drawRailCrossingSignals(data) {
     });
   }
 
+// Props are generated once with the city. Index their static positions so
+  // foreground depth passes visit only nearby props instead of every tree,
+  // lamp, bench and sign on every animation frame.
+  const PROP_SPATIAL_CELL=320;
+  let propSpatialSource=null,propSpatialLength=-1,propSpatialGrid=null;
+  function visiblePropsInBounds(props,left,top,right,bottom){
+    if(propSpatialSource!==props||propSpatialLength!==props.length||!propSpatialGrid){
+      const grid=new Map();
+      props.forEach(prop=>{
+        const gx=Math.floor(prop.x/PROP_SPATIAL_CELL),gy=Math.floor(prop.y/PROP_SPATIAL_CELL);
+        const key=gx+":"+gy;let bucket=grid.get(key);
+        if(!bucket){bucket=[];grid.set(key,bucket);}
+        bucket.push(prop);
+      });
+      propSpatialSource=props;propSpatialLength=props.length;propSpatialGrid=grid;
+    }
+    const found=new Set();
+    const gx0=Math.floor(left/PROP_SPATIAL_CELL),gx1=Math.floor(right/PROP_SPATIAL_CELL);
+    const gy0=Math.floor(top/PROP_SPATIAL_CELL),gy1=Math.floor(bottom/PROP_SPATIAL_CELL);
+    for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
+      const bucket=propSpatialGrid.get(gx+":"+gy);
+      if(bucket)bucket.forEach(prop=>{
+        if(prop.x+(prop.w||24)>=left&&prop.y+(prop.h||24)>=top&&prop.x<=right&&prop.y<=bottom)found.add(prop);
+      });
+    }
+    return found;
+  }
+
 let utilityPoleCacheKey="",utilityPoleCache=[];
   function drawStreetPropOcclusion(data) {
     const { ctx, activeVehicle, player, ACTOR_RADIUS, enemies, policeUnits, policeVehicles, vehicles, pedestrians, CIVILIAN_RADIUS, cityTraffic, freewayTraffic, WORLD, camera, width, height, props } = data;
@@ -531,8 +559,7 @@ let utilityPoleCacheKey="",utilityPoleCache=[];
       ctx.strokeStyle="#111b27";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+1,top+8);ctx.lineTo(x+9,top+14);ctx.stroke();
       ctx.restore();
     });
-    props.forEach(p=>{
-      if((p.x+(p.w||0)<left)||(p.y+(p.h||0)<top)||p.x>right||p.y>bottom)return;
+    visiblePropsInBounds(props,left,top,right,bottom).forEach(p=>{
       if(p.type==="lamp"){
         const behind=actors.some(a=>Math.abs(a.x-p.x-5)<(a.r||8)+8&&a.y<p.y+5&&a.y+(a.r||8)>p.y-22);
         if(!behind)return;
@@ -587,8 +614,8 @@ let utilityPoleCacheKey="",utilityPoleCache=[];
     vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)addActor({x:v.x,y:v.y,r:23});});
     pedestrians.forEach(p=>addActor({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
     cityTraffic.forEach(v=>addActor({x:v.x,y:v.y,r:17}));
-    props.forEach(p=>{
-      if(p.type!=="tree"||p.x<left||p.y<top||p.x>right||p.y>bottom)return;
+    visiblePropsInBounds(props,left,top,right,bottom).forEach(p=>{
+      if(p.type!=="tree")return;
       const overlapsBehind=actors.some(a=>Math.abs(a.x-p.x)<(a.r||8)+15&&a.y<p.y+2&&a.y+(a.r||8)>p.y-25);
       if(!overlapsBehind)return;
       ctx.save();
