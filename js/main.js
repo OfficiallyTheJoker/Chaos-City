@@ -1846,7 +1846,7 @@
       const d=Math.hypot(target.x-cop.x,target.y-cop.y);
       const reach=(activeVehicle?30:(player.r||ACTOR_RADIUS))+(cop.r||ACTOR_RADIUS)+8;
       cop.navTimer=(cop.navTimer||0)-dt;
-      const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>48;
+      const goalMoved=Math.hypot((cop.navGoalX??-9999)-target.x,(cop.navGoalY??-9999)-target.y)>120;
       if(d>reach){
         if(cop.navTimer<=0||goalMoved||!cop.navPath||cop.navIndex>=cop.navPath.length){
           setPoliceNavigation(cop,target.x,target.y);
