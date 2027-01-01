@@ -1139,6 +1139,11 @@
       {x:bx+WORLD.block-55,y:by+WORLD.block-55},{x:bx+55,y:by+WORLD.block-55}
     ].map(p=>nearestOpenGround(p.x,p.y,13));
   }
+  function makePoliceSearchRoute(x,y){
+    // Search teams sweep a wider six-point perimeter around the last confirmed sighting.
+    const offsets=[[-165,-85],[0,-210],[165,-85],[165,105],[0,215],[-165,105]];
+    return offsets.map(([dx,dy])=>nearestOpenGround(clamp(x+dx,30,WORLD.w-30),clamp(y+dy,30,WORLD.h-30),13));
+  }
   function smoothPolicePath(cop){
     const path=cop.navPath||[];
     if(path.length<3)return path;
@@ -1285,8 +1290,8 @@
   }
   function beginPoliceSearch(){
     wantedState="search";policeHeat=0;lostSightTimer=0;lastKnownPlayer={x:player.x,y:player.y};
-    policeUnits.forEach(cop=>{if(cop.responding&&cop.health>0){cop.searchCenterX=lastKnownPlayer.x;cop.searchCenterY=lastKnownPlayer.y;cop.route=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);cop.routeIndex=0;}});
-    policeVehicles.forEach(car=>{if(car.health>0&&car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceFootRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=0;}});
+    policeUnits.forEach((cop,index)=>{if(cop.responding&&cop.health>0){cop.searchCenterX=lastKnownPlayer.x;cop.searchCenterY=lastKnownPlayer.y;cop.route=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y);cop.routeIndex=index%cop.route.length;cop.navPath=[];cop.navIndex=0;cop.navTimer=0;}});
+    policeVehicles.forEach((car,index)=>{if(car.health>0&&car.responding){car.searchCenterX=lastKnownPlayer.x;car.searchCenterY=lastKnownPlayer.y;car.searchRoute=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y);car.searchRouteIndex=index%car.searchRoute.length;car.roadRoute=null;car.roadRouteIndex=0;car.roadRouteTimer=0;}});
     showToast("POLICE LOST VISUAL — SEARCHING LAST KNOWN AREA");
   }
   function releasePoliceToPatrol(){
@@ -1655,9 +1660,10 @@
       }else{
         policeHeat+=dt;if(policeHeat>=wantedCooldownSeconds[wantedLevel])endPoliceSearch();
       }
-      if(wantedState==="pursuit"&&policeUnits.filter(cop=>cop.responding&&cop.health>0).length<Math.min(5,wantedLevel+1)&&Math.random()<dt*.12){
-        const p=nearestOpenGround(clamp(lastKnownPlayer.x+rand(-280,280),30,WORLD.w-30),clamp(lastKnownPlayer.y+rand(-280,280),30,WORLD.h-30),18);
-        policeUnits.push({x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:true,facing:Math.atan2(player.y-p.y,player.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y});
+      if(wantedState==="pursuit"&&policeUnits.filter(cop=>cop.responding&&cop.health>0).length<Math.min(7,wantedLevel+2)&&Math.random()<dt*.24){
+        const p=nearestOpenGround(clamp(lastKnownPlayer.x+rand(-340,340),30,WORLD.w-30),clamp(lastKnownPlayer.y+rand(-340,340),30,WORLD.h-30),18);
+        const backup={x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:true,backup:true,facing:Math.atan2(lastKnownPlayer.y-p.y,lastKnownPlayer.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y,route:makePoliceFootRoute(p.x,p.y),routeIndex:0,navPath:[],navIndex:0,navTimer:0};
+        policeUnits.push(backup);
       }
     }
     policeUnits=policeUnits.filter(cop=>cop.health>0&&(cop.incidentTarget||!cop.responding||wantedState==="search"||Math.hypot(player.x-cop.x,player.y-cop.y)<560||policeHeat<12));
@@ -1691,8 +1697,10 @@
             car.attack=1.5;if(activeVehicle)damageVehicle(activeVehicle,10);else damagePlayer(7);
           }
         }else{
-          const target={x:car.searchCenterX??lastKnownPlayer.x,y:car.searchCenterY??lastKnownPlayer.y};
-          movePoliceCruiser(car,target,76,dt);
+          const route=car.searchRoute?.length?car.searchRoute:makePoliceSearchRoute(car.searchCenterX??lastKnownPlayer.x,car.searchCenterY??lastKnownPlayer.y);
+          const index=(car.searchRouteIndex||0)%route.length,target=route[index];
+          if(Math.hypot(target.x-car.x,target.y-car.y)<58){car.searchRouteIndex=(index+1)%route.length;car.roadRoute=null;car.roadRouteIndex=0;car.roadRouteTimer=0;}
+          else movePoliceCruiser(car,target,82,dt);
         }
       }else{
         const axis=car.vertical?"y":"x",limit=car.vertical?WORLD.h:WORLD.w;
