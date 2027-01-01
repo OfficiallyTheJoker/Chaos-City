@@ -119,7 +119,9 @@ assert.match(main, /vehicles\.filter\(v=>v\.health>0\)/, "Ambient traffic must a
 assert.match(main, /gap-76/, "Ambient traffic must maintain a safe following gap");
 assert.match(main,/waitingAtIntersection=v\.intersectionWaitNode===intersectionKey/,"Traffic must retain intersection stop state across simulation ticks");
 assert.match(main,/if\(!signalGreen\|\|occupied\)\{[\s\S]*?else step=0/,"Stopped traffic must continue waiting at the stop line until the signal is green and the junction is clear");
-assert.match(main,/o\.vertical!==v\.vertical&&Math\.hypot\(o\.x-nextIntersection,o\.y-nextIntersection\)<46/,"Intersection occupancy must include crossing traffic without counting off-map vehicles");
+assert.match(main,/const intersectionX=v\.vertical\?v\.roadIndex\*WORLD\.block:nextIntersection/,"Vertical traffic must resolve the correct horizontal junction coordinate");
+assert.match(main,/const intersectionY=v\.vertical\?nextIntersection:v\.roadIndex\*WORLD\.block/,"Horizontal traffic must resolve the correct vertical junction coordinate");
+assert.match(main,/Math\.hypot\(o\.x-intersectionX,o\.y-intersectionY\)<48/,"Every intersection must check perpendicular traffic against its actual center");
 
 console.log("PASS cruiser steering, collision avoidance, and shared road occupancy");
 assert.match(main, /const hostileAnchors=\[([\s\S]*?)\];/);
