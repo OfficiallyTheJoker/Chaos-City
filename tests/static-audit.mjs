@@ -110,6 +110,10 @@ assert.match(main,/enemyCountEl\.textContent=active\+" ENEM"\+\(active===1\?"Y":
 assert.match(main,/let policeVisionCacheUntil=0,policeVisionCache=false/,"Police line-of-sight results must be cached between short perception ticks");
 assert.match(main,/policeVisionCacheUntil=now\+110/,"Police perception checks must be throttled to reduce repeated LOS scans");
 assert.match(main,/policeUnits\.forEach\(cop=>\{if\(cop\.health>0&&cop\.x>=camera\.x-40&&cop\.y>=camera\.y-40&&cop\.x<=camera\.x\+width\+40&&cop\.y<=camera\.y\+height\/CAMERA_PITCH\+40\)queue\.push/,"Offscreen police must be excluded from the actor render queue");
+assert.match(main,/function ensureBuildingCollisionGrid\(\)/,"Static building geometry must use a reusable spatial collision index");
+assert.match(main,/function buildingsNearBounds\(minX,minY,maxX,maxY\)/,"Collision and line-of-sight queries must retrieve local building candidates");
+assert.match(main,/const candidates=buildingsNearBounds\(x-player\.r,y-player\.r,x\+player\.r,y\+player\.r\)/,"Player movement collision must avoid scanning every city building");
+assert.match(main,/const candidates=buildingsNearBounds\(Math\.min\(ax,bx\),Math\.min\(ay,by\),Math\.max\(ax,bx\),Math\.max\(ay,by\)\)/,"Police line-of-sight must use the same local building index");
 console.log("PASS police pursuit steering and corner-turn smoothing");
 const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
