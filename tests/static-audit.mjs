@@ -727,3 +727,6 @@ assert.ok(main.includes("function buildPoliceRoadPath(start,goal)"),"Vehicle nav
 assert.ok(main.includes("const directions=[[1,0],[-1,0],[0,1],[0,-1]]"),"Road graph movement must connect only orthogonal street segments");
 assert.ok(main.includes("const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection)"),"Emergency routes must use the connected road graph rather than diagonal building shortcuts");
 console.log("PASS emergency road graph finds alternate orthogonal routes around blocked segments");
+
+assert.ok(main.includes("const clearRoadAccess=car.roadRouteIndex===1"),"Emergency vehicles must be allowed to reach the nearest road from a clear station exit without being frozen off-road");
+console.log("PASS emergency vehicles can connect from a clear off-road station exit onto the road grid");

@@ -1287,7 +1287,9 @@
     const ny=car.y+(horizontal?0:direction*step);
     const onRoad=Math.abs(nx-Math.round(nx/WORLD.block)*WORLD.block)<=42||
       Math.abs(ny-Math.round(ny/WORLD.block)*WORLD.block)<=42;
-    if(onRoad&&!policeCruiserBlocked(car,nx,ny)){
+    const clearRoadAccess=car.roadRouteIndex===1&&
+      !onRoad&&policeRoadSegmentClear({x:car.x,y:car.y},waypoint,16);
+    if((onRoad||clearRoadAccess)&&!policeCruiserBlocked(car,nx,ny)){
       car.x=nx;car.y=ny;car.roadStuckTime=0;
       if(distance<=step+1)car.roadRouteIndex++;
       return true;
