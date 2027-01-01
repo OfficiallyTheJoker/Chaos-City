@@ -109,6 +109,8 @@ assert.match(main, /cop\.walking=followPoliceNavigation\(cop,dt,activeVehicle\?1
 assert.match(main,/const goalMoved=Math\.hypot\(\(cop\.navGoalX\?\?-9999\)-target\.x,\(cop\.navGoalY\?\?-9999\)-target\.y\)>150/,"Pursuit path updates must ignore small target movements");
 assert.match(main,/if\(cop\.navTimer<=0&&\(goalMoved\|\|!cop\.navPath\|\|cop\.navIndex>=cop\.navPath\.length\)\)/,"Pursuit A* recalculations must be cooldown-gated");
 assert.match(main,/cop\.navTimer=1\.15\+\(\(officerIndex%8\)\*\.13\)/,"Pursuit pathfinding must stagger officer recalculations by officer slot");
+assert.match(main,/policeUnits\.forEach\(\(cop,officerIndex\)=>/,"Police updates must capture the officer index once per loop");
+assert.doesNotMatch(main,/const officerIndex=officerIndex|policeUnits\.indexOf\(cop\)/,"Police updates must not shadow or repeatedly search for the current officer index");
 assert.match(main,/if\(!cop\.responding\)cop\.policeNavStaggered=false;\s*else if\(!cop\.policeNavStaggered\)/,"Newly responding officers must receive staggered first-path delays");
 assert.match(main,/cop\.navTimer=Math\.max\(cop\.navTimer\|\|0,\.06\+\(officerIndex%12\)\*\.09\)/,"First police navigation requests must be distributed across frames");
 assert.match(main,/cop\.navTimer<=0&&\(moved\|\|!cop\.navPath\|\|cop\.navIndex>=cop\.navPath\.length\)/,"Incident path rebuilds must respect per-officer cooldowns");
