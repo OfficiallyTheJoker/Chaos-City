@@ -1327,10 +1327,14 @@
     return d<64&&lineOfSight(car.x,car.y,target.x,target.y);
   }
   const wantedCooldownSeconds=[0,30,45,60,75,90];
+  let policeVisionCacheUntil=0,policeVisionCache=false;
   function policeCanSeePlayer(){
+    const now=performance.now();
+    if(now<policeVisionCacheUntil)return policeVisionCache;
     const foot=policeUnits.some(cop=>{if(cop.health<=0||!cop.responding)return false;const dx=player.x-cop.x,dy=player.y-cop.y,d=Math.hypot(dx,dy);const facing=Number.isFinite(cop.facing)?cop.facing:Math.atan2(dy,dx);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-facing),Math.cos(Math.atan2(dy,dx)-facing));return d<285&&Math.abs(diff)<.78&&lineOfSight(cop.x,cop.y,player.x,player.y);});
     const cruiser=policeVehicles.some(car=>{if(car.health<=0||!car.responding)return false;const dx=player.x-car.x,dy=player.y-car.y,d=Math.hypot(dx,dy);const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-car.angle),Math.cos(Math.atan2(dy,dx)-car.angle));return d<430&&Math.abs(diff)<.92&&lineOfSight(car.x,car.y,player.x,player.y);});
-    return foot||cruiser;
+    policeVisionCache=foot||cruiser;policeVisionCacheUntil=now+110;
+    return policeVisionCache;
   }
   function beginPoliceSearch(){
     // Preserve the last position actually seen; never let search AI track the hidden player's live coordinates.
@@ -4205,7 +4209,7 @@ function drawFreewaySupportPlots(){
     vehicles.forEach(v=>queue.push({depth:v.y+14,draw:()=>drawVehicle(v)}));
     pedestrians.forEach(p=>queue.push({depth:p.y+5,draw:()=>drawPedestrian(p)}));
     emergencyVehicles.forEach(unit=>queue.push({depth:unit.y+17,draw:()=>drawEmergencyVehicle(unit)}));
-    policeUnits.forEach(cop=>{if(cop.health>0)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
+    policeUnits.forEach(cop=>{if(cop.health>0&&cop.x>=camera.x-40&&cop.y>=camera.y-40&&cop.x<=camera.x+width+40&&cop.y<=camera.y+height/CAMERA_PITCH+40)queue.push({depth:cop.y+(cop.r||13),draw:()=>drawPoliceFootActor(cop)});});
     enemies.forEach(e=>{if(e.health>0)queue.push({depth:e.y+(e.r||13),draw:()=>drawEnemyFootActor(e)});});
     if(!activeVehicle&&window.ChaosArt)queue.push({depth:player.y+(player.r||ACTOR_RADIUS),draw:()=>window.ChaosArt.drawPlayer(ctx,player,performance.now())});
     window.ChaosRendering.drawDepthQueue(queue);
