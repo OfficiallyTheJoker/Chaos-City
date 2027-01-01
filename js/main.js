@@ -179,9 +179,10 @@
     healthFill.style.width=(combat.health/combat.maxHealth*100)+"%";
     healthFill.style.background=combat.health<30?"#f04444":combat.health<60?"#e6b94b":"#39d353";
     healthValue.textContent=Math.ceil(combat.health);
-    threatEl.textContent=combat.gameOver?"DOWN":enemies.some(e=>e.state==="chase"||e.state==="attack")?"HOSTILE":enemies.some(e=>e.state==="search")?"SEARCHING":"CLEAR";
+    const policeThreat=wantedLevel>0?(wantedState==="search"?"POLICE SEARCH":"PURSUIT"):null;
+    threatEl.textContent=combat.gameOver?"DOWN":policeThreat||(enemies.some(e=>e.state==="chase"||e.state==="attack")?"HOSTILE":enemies.some(e=>e.state==="search")?"SEARCHING":"CLEAR");
     const active=enemies.filter(e=>e.health>0 && Math.hypot(e.x-player.x,e.y-player.y)<520).length;
-    enemyCountEl.textContent=active+" HOSTILE"+(active===1?"":"S")+" IN RANGE";
+    enemyCountEl.textContent=active+" ENEM"+(active===1?"Y":"IES")+" NEARBY";
     combatCard.classList.toggle("alert",threatEl.textContent!=="CLEAR");
   }
   function damagePlayer(amount){
