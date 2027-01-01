@@ -679,9 +679,28 @@ assert.ok(main.includes("gasStations.some(g=>{const pump=gasStationPump(g);retur
 assert.ok(main.includes('buildings.some(b=>b.type==="shop"&&Math.hypot('),"Event endpoints must avoid market interaction zones");
 assert.ok(main.includes("findExclusiveEventPoint(900,600,112,205)"),"Fixer mission locations must be reserved away from other interactions");
 assert.ok(main.includes("findExclusiveEventPoint(2050,1450,112,205)"),"Race start must use an exclusive interaction location");
+assert.ok(main.includes("const raceRoutes=[findExclusiveEventPoint("),"Every race checkpoint must be allocated through the exclusive endpoint routine");
+assert.ok(main.includes("tournament.route=raceRoutes.slice()"),"A race must use the pre-reserved checkpoint route");
+assert.ok(main.includes("else if(activeVehicle&&Math.hypot(player.x-p.x,player.y-p.y)<48)advanceTournament();"),"Race checkpoints must advance only when the player is driving through the active checkpoint");
+assert.ok(main.includes("if(tournament.checkpoint>=tournament.route.length)"),"The race must finish only after every checkpoint is cleared");
+assert.ok(main.includes("tournament.active=false;"),"Race completion and failure paths must always release the active event state");
 assert.ok(main.includes("findExclusiveEventPoint(clamp(player.x+Math.cos(a)*d,30,WORLD.w-30),clamp(player.y+Math.sin(a)*d,30,WORLD.h-30),108,170,220,true)"),"Random street events must spawn at exclusive locations away from the player");
 const interactAt=main.indexOf("function interact()"),priorityAt=main.indexOf("Mission and event interactions always win",interactAt),marketAt=main.indexOf('buildings.filter(b=>b.type==="shop")',interactAt),garageAt=main.indexOf("const nearbyGarage=",interactAt);
 assert.ok(interactAt>=0&&priorityAt>interactAt&&marketAt>priorityAt&&garageAt>priorityAt,"Mission and event interaction handling must precede market and garage checks");
+const interactionStages=[
+  "if(activeContract&&contractCarrierDrop&&Math.hypot(player.x-contractCarrierDrop.x,player.y-contractCarrierDrop.y)<62)",
+  "if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58)",
+  "if(!activeContract&&Math.hypot(player.x-contractContact.x,player.y-contractContact.y)<72)",
+  "if(encounter&&Math.hypot(player.x-encounter.x,player.y-encounter.y)<62)",
+  "if(!tournament.active&&Math.hypot(player.x-raceStart.x,player.y-raceStart.y)<76)",
+  "if(!specialUnlocked && Math.hypot(player.x-packageDrop.x,player.y-packageDrop.y)<105)",
+  "const nearbyProperty=",
+  "const nearbyFuel=",
+  'buildings.filter(b=>b.type==="shop")',
+  "const nearbyGarage="
+].map(fragment=>main.indexOf(fragment,interactAt));
+assert.ok(interactionStages.every((position,index)=>position>interactAt&&(index===0||position>interactionStages[index-1])),
+  "Carrier recovery, fixer objectives, street encounters, race starts and pickups must all outrank property, fuel, market and garage interactions");
 assert.ok(main.includes("releaseEventPoint(encounter);credits+=reward;playerXP+=75;encounter=null;"),"Completed street events must release their reserved interaction location");
 assert.ok(main.includes('releaseEventPoint(encounter);encounter=null;worldEventMessage="STREET ENCOUNTER EXPIRED";'),"Expired street events must release their reserved interaction location");
 assert.ok(main.includes("findExclusiveEventPoint(e.x,e.y,82,145,0,false)"),"Recovered mission packages must be placed outside conflicting interactions");
