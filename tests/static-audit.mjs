@@ -114,6 +114,7 @@ assert.match(main,/let policeVisionCacheUntil=0,policeVisionCache=false/,"Police
 assert.match(main,/policeVisionCacheUntil=now\+110/,"Police perception checks must be throttled to reduce repeated LOS scans");
 assert.match(main,/policeUnits\.forEach\(cop=>\{if\(cop\.health>0&&cop\.x>=camera\.x-40&&cop\.y>=camera\.y-40&&cop\.x<=camera\.x\+width\+40&&cop\.y<=camera\.y\+height\/CAMERA_PITCH\+40\)queue\.push/,"Offscreen police must be excluded from the actor render queue");
 assert.match(main,/function ensureBuildingCollisionGrid\(\)/,"Static building geometry must use a reusable spatial collision index");
+assert.match(main,/function moveEnemy\(e,dx,dy\)[\s\S]*?const nearbyBuildings=buildingsNearBounds\([\s\S]*?for\(const building of nearbyBuildings\)/,"Moving police and enemies must reuse nearby building candidates instead of scanning every building at each movement substep");
 assert.match(main,/function buildingsNearBounds\(minX,minY,maxX,maxY\)/,"Collision and line-of-sight queries must retrieve local building candidates");
 assert.match(main,/const candidates=buildingsNearBounds\(x-player\.r,y-player\.r,x\+player\.r,y\+player\.r\)/,"Player movement collision must avoid scanning every city building");
 assert.match(main,/const candidates=buildingsNearBounds\(Math\.min\(ax,bx\),Math\.min\(ay,by\),Math\.max\(ax,bx\),Math\.max\(ay,by\)\)/,"Police line-of-sight must use the same local building index");
@@ -628,8 +629,8 @@ assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Anima
 assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
-assert.ok(html.includes("rendering.js?v=20261231-minimap-street-events-1"));
-assert.ok(html.includes("main.js?v=20270101-camera-culled-actor-occlusion-1"));
+assert.ok(html.includes("rendering.js?v=20270101-camera-culled-occlusion-1"));
+assert.ok(html.includes("main.js?v=20270101-pursuit-collision-grid-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
