@@ -1385,7 +1385,7 @@
     cityIncidents.push(incident);
     const stationIds=type==="fire"?["fire-central","fire-east"]:["hospital"];
     const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
-    const spawn=station?nearestOpenGround(station.x+station.w+34,station.y+station.h+24,18):nearestOpenGround(x+WORLD.block,y+WORLD.block,18);
+    const spawn=station?nearestOpenGround(station.x+station.w+54,station.y+station.h/2,36):nearestOpenGround(x+WORLD.block,y+WORLD.block,36);
     const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
     emergencyVehicles.push(unit);incident.unitId=unit.id;
     worldEventMessage=(type==="fire"?"STRUCTURE FIRE":"CIVILIAN INJURED")+" · "+(type==="fire"?"FIRE & RESCUE":"EMS")+" DISPATCHED";
