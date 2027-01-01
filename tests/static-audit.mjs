@@ -479,7 +479,7 @@ assert.match(main,/function startCityIncident\(type,x,y,source=null\)/,"Emergenc
 assert.match(main,/function nearestEmergencyRoadSpawn\(station\)/,"Fire engines and ambulances must spawn at a clear road lane outside their station");
 assert.match(main,/const spawn=nearestEmergencyRoadSpawn\(station\|\|\{x:x\+WORLD\.block,y:y\+WORLD\.block\}\)/,"All dispatched emergency vehicles must begin on the road network");
 assert.match(main,/if\(v\.offMap\)[\s\S]*?const entry=v\.dir>0\?-30:limit\+30[\s\S]*?!o\.offMap[\s\S]*?return;/,"Traffic must wait outside the map without blocking lanes and re-enter only when safe");
-assert.match(main,/if\(lead===v\|\|lead\.offMap\|\|lead\.laneKey!==v\.laneKey\)continue;/,"Off-map traffic must not obstruct vehicles still on city streets");
+assert.match(main,/for\(const lead of trafficByLane\.get\(v\.laneKey\)\|\|\[\]\)[\s\S]*?if\(lead===v\|\|lead\.offMap\)continue/,"Off-map traffic must not obstruct vehicles still on city streets or force cross-lane scans");
 assert.match(main,/v\.offMap=true;v\[currentAxis\]=v\.dir>0\?-150:currentLimit\+150/,"Traffic must clear the map edge instead of queueing at the boundary");
 assert.match(main,/pedestrians\.filter\(p=>!p\.dead&&!p\.injured&&!p\.evacuatingUntil&&Math\.hypot\(p\.x-x,p\.y-y\)<190\)[\s\S]*?slice\(0,6\)\.forEach/,"Nearby civilians must be selected for fire evacuation");
 assert.match(main,/if\(p\.evacuatingUntil\)[\s\S]*?p\.speed\*2\.7\*dt[\s\S]*?p\.evacuatingUntil=0/,"Evacuating civilians must move to safety and then resume their route");
