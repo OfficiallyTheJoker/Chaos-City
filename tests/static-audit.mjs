@@ -635,7 +635,7 @@ assert.match(rendering, /const rows=Math\.max\(2,Math\.floor\(height\/8\)\)/, "B
 assert.match(rendering, /const left=camera\.x-180,top=camera\.y-180,right=camera\.x\+width\+180,bottom=camera\.y\+height\+180/, "Building occlusion must be restricted to the visible camera region");
 assert.match(rendering, /b\.x\+b\.w\+180<left\|\|b\.y\+b\.h\+80<top\|\|b\.x>right\|\|b\.y>bottom/, "Offscreen buildings must skip expensive actor occlusion checks");
 assert.match(rendering, /const left=camera\.x-100,top=camera\.y-100,right=camera\.x\+width\+100,bottom=camera\.y\+height\+100/, "Tree occlusion must be restricted to visible scenery");
-assert.match(rendering, /p\.type!=="tree"\|\|p\.x<left\|\|p\.y<top\|\|p\.x>right\|\|p\.y>bottom/, "Offscreen trees must skip actor overlap checks");
+assert.match(rendering, /visiblePropsInBounds\(props,left,top,right,bottom\)\.forEach\(p=>\{[\s\S]*?if\(p\.type!=="tree"\)return;/, "Tree occlusion must query camera-local indexed props before actor overlap checks");
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20270101-full-performance-audit-14/);
