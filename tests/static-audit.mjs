@@ -227,7 +227,9 @@ assert.match(main,/const horizontalCandidates=\[1,2,5,7,9,11\]/,"The east-west t
 assert.match(main,/waitingAtIntersection=v\.intersectionWaitNode===intersectionKey/,"Vehicles must retain their stop-line wait state across simulation ticks");
 assert.match(main,/if\(\(distance>54&&distance<=82\)\|\|waitingAtIntersection\)/,"Red-light and occupied-junction checks must remain active after a vehicle reaches the stop line");
 assert.match(main,/if\(!signalGreen\|\|occupied\)\{[\s\S]*?else step=0/,"Vehicles must remain stopped until the signal is green and the crossing is clear");
-assert.match(main,/o!==v&&!o\.offMap&&o\.vertical!==v\.vertical&&Math\.hypot\(o\.x-nextIntersection,o\.y-nextIntersection\)<46/,"Only active perpendicular traffic inside the junction may block entry");
+assert.match(main,/const intersectionX=v\.vertical\?v\.roadIndex\*WORLD\.block:nextIntersection/,"Vertical traffic must resolve the correct horizontal junction coordinate");
+assert.match(main,/const intersectionY=v\.vertical\?nextIntersection:v\.roadIndex\*WORLD\.block/,"Horizontal traffic must resolve the correct vertical junction coordinate");
+assert.match(main,/Math\.hypot\(o\.x-intersectionX,o\.y-intersectionY\)<48/,"Every intersection must check perpendicular traffic against its actual center");
 assert.match(main,/Math\.max\(0,distance-54\)/,"The stop line must leave the intersection box clear");
 
 console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
