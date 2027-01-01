@@ -1085,11 +1085,37 @@
     clearContractSecurity();activeContract=null;renderContractHUD();saveGame();
     showToast("CONTRACT COMPLETE — +$"+done.reward+" · +"+done.xp+" XP");
   }
+  // Static building geometry is indexed once so player collision and police
+  // line-of-sight checks inspect only parcels near the tested position.
+  let buildingCollisionGrid=null;
+  const BUILDING_COLLISION_CELL=WORLD.block;
+  function ensureBuildingCollisionGrid(){
+    if(buildingCollisionGrid)return buildingCollisionGrid;
+    const grid=new Map();
+    buildings.forEach(building=>{
+      const minX=Math.floor(building.x/BUILDING_COLLISION_CELL),maxX=Math.floor((building.x+building.w)/BUILDING_COLLISION_CELL);
+      const minY=Math.floor(building.y/BUILDING_COLLISION_CELL),maxY=Math.floor((building.y+building.h)/BUILDING_COLLISION_CELL);
+      for(let gx=minX;gx<=maxX;gx++)for(let gy=minY;gy<=maxY;gy++){
+        const key=gx+":"+gy;let bucket=grid.get(key);if(!bucket){bucket=[];grid.set(key,bucket);}bucket.push(building);
+      }
+    });
+    buildingCollisionGrid=grid;return grid;
+  }
+  function buildingsNearBounds(minX,minY,maxX,maxY){
+    const grid=ensureBuildingCollisionGrid(),found=new Set();
+    const gx0=Math.floor(minX/BUILDING_COLLISION_CELL),gx1=Math.floor(maxX/BUILDING_COLLISION_CELL);
+    const gy0=Math.floor(minY/BUILDING_COLLISION_CELL),gy1=Math.floor(maxY/BUILDING_COLLISION_CELL);
+    for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
+      const bucket=grid.get(gx+":"+gy);if(bucket)bucket.forEach(building=>found.add(building));
+    }
+    return found;
+  }
   function lineOfSight(ax,ay,bx,by){
     const distance=Math.hypot(bx-ax,by-ay),steps=Math.ceil(distance/12);
+    const candidates=buildingsNearBounds(Math.min(ax,bx),Math.min(ay,by),Math.max(ax,bx),Math.max(ay,by));
     for(let i=1;i<steps;i++){
       const t=i/steps,x=ax+(bx-ax)*t,y=ay+(by-ay)*t;
-      if(buildings.some(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h))return false;
+      for(const b of candidates)if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return false;
     }
     return true;
   }
@@ -1097,7 +1123,9 @@
 
   function blocked(x, y) {
     if (x < player.r || y < player.r || x > WORLD.w - player.r || y > WORLD.h - player.r) return true;
-    return buildings.some(b => window.ChaosGeometry.circleRect(x, y, player.r, b)) || inCarnivalRide(x,y,player.r);
+    const candidates=buildingsNearBounds(x-player.r,y-player.r,x+player.r,y+player.r);
+    for(const building of candidates)if(window.ChaosGeometry.circleRect(x,y,player.r,building))return true;
+    return inCarnivalRide(x,y,player.r);
   }
   // If a saved position overlaps a newly sealed building, relocate to the nearest street.
   if (blocked(player.x,player.y)) {
