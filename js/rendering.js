@@ -167,19 +167,22 @@
   
   }
   function drawBuildingOcclusion(data) {
-    const { ctx, player, activeVehicle, enemies, policeUnits, policeVehicles, vehicles, pedestrians, cityTraffic, freewayTraffic, buildings, seeded } = data;
+    const { ctx, player, activeVehicle, enemies, policeUnits, policeVehicles, vehicles, pedestrians, cityTraffic, freewayTraffic, buildings, seeded, camera, width, height } = data;
+    const left=camera.x-180,top=camera.y-180,right=camera.x+width+180,bottom=camera.y+height+180;
 
     const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:18});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:28});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||14});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:25}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:25});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:7}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
-    freewayTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:18}));
+    const addActor=a=>{if(a.x>=left-40&&a.y>=top-40&&a.x<=right+40&&a.y<=bottom+40)actors.push(a);};
+    if(!activeVehicle)addActor({x:player.x,y:player.y,r:18});
+    else addActor({x:activeVehicle.x,y:activeVehicle.y,r:28});
+    enemies.forEach(e=>{if(e.health>0)addActor({x:e.x,y:e.y,r:e.r||14});});
+    policeUnits.forEach(c=>{if(c.health>0)addActor({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>addActor({x:v.x,y:v.y,r:25}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)addActor({x:v.x,y:v.y,r:25});});
+    pedestrians.forEach(p=>addActor({x:p.x,y:p.y,r:7}));
+    cityTraffic.forEach(v=>addActor({x:v.x,y:v.y,r:18}));
+    freewayTraffic.forEach(v=>addActor({x:v.x,y:v.y,r:18}));
     buildings.forEach(b=>{
+      if(b.x+b.w+180<left||b.y+b.h+80<top||b.x>right||b.y>bottom)return;
       const height=b.massHeight||(b.type==="tower"?44:b.type==="glass"?36:b.type==="industrial"?29:b.type==="club"||b.type==="stripClub"?33:25);
       const dx=Math.round(height*.62),dy=Math.round(height*.42);
       const frontY=b.y+b.h+dy;
@@ -567,18 +570,20 @@ function drawStreetPropOcclusion(data) {
   // while actors in front remain unobstructed. Visual-only; no collision changes.
 
   function drawTreeOcclusion(data) {
-    const { ctx, activeVehicle, player, enemies, policeUnits, policeVehicles, vehicles, pedestrians, CIVILIAN_RADIUS, cityTraffic, props } = data;
+    const { ctx, activeVehicle, player, enemies, policeUnits, policeVehicles, vehicles, pedestrians, CIVILIAN_RADIUS, cityTraffic, props, camera, width, height } = data;
+    const left=camera.x-100,top=camera.y-100,right=camera.x+width+100,bottom=camera.y+height+100;
     const actors=[];
-    if(!activeVehicle)actors.push({x:player.x,y:player.y,r:12});
-    else actors.push({x:activeVehicle.x,y:activeVehicle.y,r:25});
-    enemies.forEach(e=>{if(e.health>0)actors.push({x:e.x,y:e.y,r:e.r||13});});
-    policeUnits.forEach(c=>{if(c.health>0)actors.push({x:c.x,y:c.y,r:c.r||13});});
-    policeVehicles.forEach(v=>actors.push({x:v.x,y:v.y,r:24}));
-    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)actors.push({x:v.x,y:v.y,r:23});});
-    pedestrians.forEach(p=>actors.push({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
-    cityTraffic.forEach(v=>actors.push({x:v.x,y:v.y,r:17}));
+    const addActor=a=>{if(a.x>=left-32&&a.y>=top-32&&a.x<=right+32&&a.y<=bottom+32)actors.push(a);};
+    if(!activeVehicle)addActor({x:player.x,y:player.y,r:12});
+    else addActor({x:activeVehicle.x,y:activeVehicle.y,r:25});
+    enemies.forEach(e=>{if(e.health>0)addActor({x:e.x,y:e.y,r:e.r||13});});
+    policeUnits.forEach(c=>{if(c.health>0)addActor({x:c.x,y:c.y,r:c.r||13});});
+    policeVehicles.forEach(v=>addActor({x:v.x,y:v.y,r:24}));
+    vehicles.forEach(v=>{if(v.health>0&&v!==activeVehicle)addActor({x:v.x,y:v.y,r:23});});
+    pedestrians.forEach(p=>addActor({x:p.x,y:p.y,r:CIVILIAN_RADIUS}));
+    cityTraffic.forEach(v=>addActor({x:v.x,y:v.y,r:17}));
     props.forEach(p=>{
-      if(p.type!=="tree")return;
+      if(p.type!=="tree"||p.x<left||p.y<top||p.x>right||p.y>bottom)return;
       const overlapsBehind=actors.some(a=>Math.abs(a.x-p.x)<(a.r||8)+15&&a.y<p.y+2&&a.y+(a.r||8)>p.y-25);
       if(!overlapsBehind)return;
       ctx.save();
