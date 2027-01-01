@@ -772,6 +772,8 @@ assert.ok(main.includes('["fire-central","fire-east","fire-north","fire-west"]')
 assert.ok(main.includes('["hospital","hospital-west","hospital-north"]'),"EMS dispatch must choose from all city hospitals");
 assert.ok(main.includes("if(!b.onFire||b.x+b.w<viewLeft||b.x>viewRight||b.y+b.h<viewTop||b.y>viewBottom)return;"),"Fire animation must skip buildings outside the camera viewport");
 assert.ok(main.includes("for(let n=0;n<3;n++)"),"Fire animation must use a compact three-flame pass to reduce per-frame draw work");
-const fireDraw=main.slice(main.indexOf("function drawCityIncidents()"),main.indexOf("function drawEmergencyVehicle("));
+const fireDrawStart=main.indexOf("function drawCityIncidents()");
+const fireDrawEnd=main.indexOf("function drawEmergencyVehicle",fireDrawStart);
+const fireDraw=main.slice(fireDrawStart,fireDrawEnd);
 assert.ok(!fireDraw.includes("shadowBlur"),"Building fire particles must not stack expensive shadow blur effects");
 console.log("PASS expanded fire/medical coverage and viewport-limited lightweight fire rendering");
