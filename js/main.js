@@ -542,7 +542,11 @@
     {id:"police-south",name:"SOUTH PRECINCT",x:3660,y:2760,kind:"POLICE STATION",color:"#4da6ff",type:"glass"},
     {id:"grid-utility",name:"CITY ELECTRIC GRID OPERATIONS",x:3960,y:2760,kind:"ELECTRIC COMPANY",color:"#e6b94b",type:"industrial"},
     {id:"telecom",name:"CITY TELECOMMUNICATIONS EXCHANGE",x:3660,y:2460,kind:"PHONE COMPANY",color:"#b18aff",type:"glass"},
-    {id:"water-works",name:"MUNICIPAL SERVICES DEPOT",x:3960,y:2460,kind:"PUBLIC WORKS",color:"#54b987",type:"industrial"}
+    {id:"water-works",name:"MUNICIPAL SERVICES DEPOT",x:3960,y:2460,kind:"PUBLIC WORKS",color:"#54b987",type:"industrial"},
+    {id:"fire-north",name:"NORTHSIDE FIRE & RESCUE",x:660,y:360,kind:"FIRE DEPARTMENT",color:"#f06b4f",type:"industrial"},
+    {id:"fire-west",name:"WEST DISTRICT FIRE & RESCUE",x:660,y:2460,kind:"FIRE DEPARTMENT",color:"#f06b4f",type:"industrial"},
+    {id:"hospital-west",name:"WESTSIDE GENERAL HOSPITAL",x:1260,y:3060,kind:"HOSPITAL",color:"#65d9e8",type:"glass"},
+    {id:"hospital-north",name:"NORTH DISTRICT MEDICAL CENTER",x:2460,y:360,kind:"HOSPITAL",color:"#65d9e8",type:"glass"}
   ];
   const civicUsed=new Set();
   civicFacilities.forEach((facility,index)=>{
@@ -551,7 +555,7 @@
     if(!b)return;
     civicUsed.add(b);b.id=90000+index;b.type=facility.type;b.label=facility.kind;b.facilityId=facility.id;
     b.facilityName=facility.name;b.neon=facility.color;b.color=facility.type==="industrial"?"#252b35":"#1d2937";
-    b.roof=facility.type==="industrial"?"#3a414a":"#35475a";b.massHeight=facility.id==="hospital"?42:facility.id==="police-hq"?48:32;
+    b.roof=facility.type==="industrial"?"#3a414a":"#35475a";b.massHeight=facility.kind==="HOSPITAL"?42:facility.id==="police-hq"?48:32;
     b.civicFacility=true;
   });
 
@@ -1431,7 +1435,7 @@
     }
     if(patient){patient.injured=true;patient.walking=false;patient.injuryUntil=cityClock+36;}
     cityIncidents.push(incident);
-    const stationIds=type==="fire"?["fire-central","fire-east"]:["hospital"];
+    const stationIds=type==="fire"?["fire-central","fire-east","fire-north","fire-west"]:["hospital","hospital-west","hospital-north"];
     const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
     const spawn=nearestEmergencyRoadSpawn(station||{x:x+WORLD.block,y:y+WORLD.block});
     const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
@@ -1903,24 +1907,29 @@
     ctx.font="900 9px Inter";ctx.textAlign="center";ctx.fillText("HOME GARAGE",0,-32);ctx.restore();
   }
   function drawCityIncidents(){
+    const viewLeft=camera.x-90,viewTop=camera.y-90;
+    const viewRight=camera.x+width+90,viewBottom=camera.y+height/CAMERA_PITCH+90;
     cityIncidents.forEach(incident=>{
+      if(incident.x<viewLeft||incident.x>viewRight||incident.y<viewTop||incident.y>viewBottom)return;
       const pulse=1+Math.sin(cityClock*5)*.12;
       ctx.save();ctx.translate(incident.x,incident.y);
-      ctx.strokeStyle=incident.type==="fire"?"#ff633f":"#65d9e8";ctx.lineWidth=3;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;
+      ctx.strokeStyle=incident.type==="fire"?"#ff633f":"#65d9e8";ctx.lineWidth=3;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;
       ctx.beginPath();ctx.arc(0,0,18*pulse,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle=ctx.strokeStyle;ctx.font="900 9px Inter";ctx.textAlign="center";
       ctx.fillText(incident.type==="fire"?"FIRE":"EMS",0,-27);ctx.restore();
     });
+    // Only animate visible burning buildings. Compact flame shapes avoid stacking
+    // multiple expensive canvas shadow-blur passes when simultaneous fires occur.
     buildings.forEach(b=>{
-      if(!b.onFire)return;
+      if(!b.onFire||b.x+b.w<viewLeft||b.x>viewRight||b.y+b.h<viewTop||b.y>viewBottom)return;
       const x=b.x+b.w*.5,y=b.y+b.h*.5;
-      for(let n=0;n<4;n++){
+      for(let n=0;n<3;n++){
         const flicker=(cityClock*2.7+n*1.7)%1;
-        ctx.save();ctx.globalAlpha=1-flicker;ctx.fillStyle=n%2?"#ffb347":"#f04435";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=15;
-        ctx.beginPath();ctx.ellipse(x+(n-1.5)*9,y-10-flicker*30,5*(1-flicker*.5),9*(1-flicker*.55),Math.sin(cityClock*3+n)*.25,0,Math.PI*2);ctx.fill();ctx.restore();
+        ctx.globalAlpha=1-flicker;ctx.fillStyle=n%2?"#ffb347":"#f04435";
+        ctx.beginPath();ctx.ellipse(x+(n-1)*10,y-8-flicker*24,4*(1-flicker*.5),7*(1-flicker*.55),Math.sin(cityClock*3+n)*.2,0,Math.PI*2);ctx.fill();
       }
-      ctx.fillStyle="#b7b9c1";ctx.globalAlpha=.28;
-      ctx.beginPath();ctx.ellipse(x,y-28,18+Math.sin(cityClock*2)*4,12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+      ctx.globalAlpha=.22;ctx.fillStyle="#b7b9c1";
+      ctx.beginPath();ctx.ellipse(x,y-26,15+Math.sin(cityClock*2)*3,9,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
     });
   }
   function drawEmergencyVehicle(unit){
