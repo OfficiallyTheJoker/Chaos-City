@@ -609,7 +609,7 @@ assert.match(runtimeChecks, /has invalid dimensions/);
 assert.match(runtimeChecks, /missing its identity or type/);
 assert.match(runtimeChecks, /function sampleFrame\(dt, startedAt, canvas, sceneLoad = null\)/);
 assert.match(runtimeChecks, /frameTimes\.push\(state\.lastFrameMs\)/, "Runtime diagnostics must keep a rolling frame-time sample");
-assert.match(runtimeChecks, /state\.frameP95Ms\\s*=/, "Runtime diagnostics must calculate a rolling 95th-percentile frame time");
+assert.match(runtimeChecks, /state\.frameP95Ms\s*=/, "Runtime diagnostics must calculate a rolling 95th-percentile frame time");
 assert.match(runtimeChecks, /state\.slowFrames\+\+/, "Runtime diagnostics must count frames exceeding the 50 ms budget");
 assert.match(main, /activeIncidents:cityIncidents\.length,emergencyVehicles:emergencyVehicles\.length/, "Debug diagnostics must expose simultaneous incident and responder load");
 assert.match(main, /roadRageEvents:roadRageEvents\.length,trafficAccidents:trafficAccidents\.length/, "Debug diagnostics must expose ambient street-event load");
