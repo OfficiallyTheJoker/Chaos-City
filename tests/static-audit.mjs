@@ -607,7 +607,7 @@ assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles mu
 assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
 assert.match(main,/if\(!p\.route\|\|!p\.route\.length\)return;/,"Pedestrians must resume their normal route after completing evacuation");
-assert.match(html,/main\.js\?v=20270102-2.5d-locomotive-1/,"Natural-disaster code must refresh the browser cache");
+assert.match(html,/main\.js\?v=20270102-2\.5d-railway-1/,"Main game code must use the current railway cache version");
 assert.match(main,/function startNaturalDisaster\(type\)/,"Natural disasters must start as bounded city events");
 assert.match(main,/function updateNaturalDisasters\(dt\)/,"Natural disasters must progress and clear over time");
 assert.match(main,/type==="storm"[\s\S]*?nextLightningAt=cityClock\+rand\(8,14\)/,"Storms must produce spaced lightning events");
