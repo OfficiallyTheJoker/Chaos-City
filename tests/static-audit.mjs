@@ -53,6 +53,13 @@ for (const ch of css) {
 }
 assert.equal(balance, 0, "CSS braces are unbalanced");
 console.log("PASS CSS brace balance");
+assert.match(worldGeneration,/type:"alley"/,"City generator must create dedicated pedestrian alley corridors");
+assert.match(worldGeneration,/building\.accessible=true/,"Every generated active building must be marked accessible");
+assert.match(worldGeneration,/building\.locked=false/,"Generated buildings must not carry locked access state");
+assert.match(worldGeneration,/const pattern=Math\.floor\(seeded\(blockId\*73\.17\)\*3\)/,"City blocks must use varied deterministic parcel layouts");
+assert.match(main,/styleIndex===null\?id%styles\.length:styleIndex/,"Building styles must accept randomized adjacency-safe selections");
+assert.match(main,/p\.type!=="alley"/,"Alley corridors must be rendered as pedestrian-only city space");
+
 
 assert.match(art, /const playerSide=Math\.abs\(Math\.cos\(playerAngle\)\)>Math\.abs\(Math\.sin\(playerAngle\)\)/);
 assert.match(art, /const enemySide=Math\.abs\(Math\.cos\(enemyAngle\)\)>Math\.abs\(Math\.sin\(enemyAngle\)\)/);
