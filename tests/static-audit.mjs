@@ -108,7 +108,7 @@ assert.match(main,/const railwayStationBuilding=makeBuilding\(stationParcel\.x,s
 assert.match(main,/railwayStationBuilding\.railwayStation=true|railwayStation:true/,"Central station must carry its dedicated architecture identity");
 assert.match(main,/massHeight:56,railwayStation:true,accessible:false,locked:true/,"Central station must remain inaccessible");
 assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
-assert.match(rendering,/const vehicles=\[\{x:0,kind:"locomotive",length:108\},\{x:-116,kind:"coach",length:96\},\{x:-220,kind:"coach",length:96\}\]/,"Train must retain one locomotive and two passenger coaches");
+assert.match(rendering,/const vehicles=\[\s*\{x:0,kind:"locomotive",length:108\},\s*\{x:-116,kind:"coach",length:96\},\s*\{x:-220,kind:"coach",length:96\}\s*\]/,"Train must retain one locomotive and two passenger coaches");
 assert.match(rendering,/Raised roof slab and bright edge catch/,"Passenger coaches must have distinct raised 2.5D roof planes");
 assert.match(rendering,/function drawLocomotive\(x\)/,"Train must have a dedicated locomotive renderer");
 assert.match(rendering,/function drawCoach\(x,index\)/,"Locomotive must retain two separate passenger coaches");
