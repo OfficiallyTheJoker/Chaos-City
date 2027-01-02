@@ -524,7 +524,7 @@ assert.match(main,/const safe=nearestOpenGround\(v\.x,760,25\)/,"Saved vehicles 
 assert.match(main,/vehicles\.forEach\(v=>\{if\(visible\(v\)\)queue\.push\(\{depth:v\.y\+14,draw:\(\)=>drawVehicle\(v\)\}\);\}\)/,"Visible player vehicles must remain in the surface-level actor depth queue");
 assert.match(main,/CHAOS FREEWAY/,"The freeway needs visible route signage");
 assert.match(main,/function drawRailwayStation\(\)/,"The city needs a dedicated railway station and platform");
-assert.match(main,/for\(let x=0;x<WORLD\.w;x\+=24\)/,"Railway sleepers must run along the track corridor");
+assert.match(main,/for\(let x=trackLeft;x<trackRight;x\+=24\)/,"Raised timber sleepers must run along the visible railway corridor");
 assert.match(main,/function railCrossingActive\(x\)/,"Rail crossing warning state must account for the full train consist");
 assert.match(main,/reason="rail-crossing"/,"Ambient traffic must stop before an active rail crossing");
 assert.match(main,/function drawRailCrossingSignals\(\)/,"Rail crossings need visible warning lights and barrier arms");
