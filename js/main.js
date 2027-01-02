@@ -219,7 +219,11 @@
     policeVehicles.forEach(unit=>{
       if(unit.incidentTarget)return;
       unit.responding=selectedCars.includes(unit);
-      if(unit.responding){unit.lastKnownX=player.x;unit.lastKnownY=player.y;}
+      if(unit.responding){
+        unit.lastKnownX=player.x;unit.lastKnownY=player.y;
+        const responseIndex=selectedCars.indexOf(unit);
+        unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=.14+Math.max(0,responseIndex)*.24;
+      }
     });
   }
   function damagePoliceVehicle(car,amount){
@@ -1389,15 +1393,18 @@
     const roadTarget=policeRoadTarget(target.x,target.y);
     const targetShift=!Number.isFinite(car.roadRouteTargetX)||
       Math.hypot(roadTarget.x-car.roadRouteTargetX,roadTarget.y-car.roadRouteTargetY)>72;
+    const routeMissing=!car.roadRoute||!car.roadRoute.length;
     const routeFinished=!car.roadRoute||car.roadRouteIndex>=car.roadRoute.length;
     car.roadRouteTimer=Math.max(0,(car.roadRouteTimer||0)-dt);
-    if(!car.roadRoute||!car.roadRoute.length||
-       ((targetShift||routeFinished||car.roadStuckTime>.35)&&car.roadRouteTimer<=0)){
+    // Missing routes also respect the timer: simultaneous dispatches must not
+    // launch several full road-graph searches in the same animation frame.
+    if((routeMissing||((targetShift||routeFinished||car.roadStuckTime>.35)&&car.roadRouteTimer<=0))&&car.roadRouteTimer<=0){
       car.roadRoute=buildPoliceRoadRoute(car,roadTarget);
       car.roadRouteIndex=1;
       car.roadRouteTargetX=roadTarget.x;car.roadRouteTargetY=roadTarget.y;
       car.roadRouteTimer=.45;car.roadStuckTime=0;
     }
+    if(routeMissing&&(!car.roadRoute||!car.roadRoute.length))return false;
     let waypoint=car.roadRoute?.[car.roadRouteIndex];
     while(waypoint&&Math.hypot(waypoint.x-car.x,waypoint.y-car.y)<13){
       car.roadRouteIndex++;waypoint=car.roadRoute[car.roadRouteIndex];
@@ -1552,7 +1559,7 @@
     const stationIds=type==="fire"?["fire-central","fire-east","fire-north","fire-west"]:["hospital","hospital-west","hospital-north"];
     const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
     const spawn=nearestEmergencyRoadSpawn(station||{x:x+WORLD.block,y:y+WORLD.block});
-    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
+    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:((nextEmergencyVehicleId-1)%5)*.24,roadStuckTime:0,roadHeading:0};
     emergencyVehicles.push(unit);incident.unitId=unit.id;
     // Fire scenes receive a compact two-officer perimeter; medical calls get
     // one officer for traffic/crowd control. A shared cap prevents city-wide pileups.
@@ -1710,7 +1717,7 @@
     unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds};
     unit.responding=true;
     if(selected.kind==="foot"){unit.navPath=[];unit.navIndex=0;unit.navTimer=0;}
-    else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=0;unit.roadStuckTime=0;}
+    else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=.16+((unit.id||0)%5)*.2;unit.roadStuckTime=0;}
     worldEventMessage=(selected.kind==="cruiser"?"CRUISER":"OFFICER")+" DISPATCHED · "+reason;
     return unit;
   }
