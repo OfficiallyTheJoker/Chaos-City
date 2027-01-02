@@ -194,13 +194,38 @@
     if(combat.health<=0){combat.gameOver=true;gameOverOverlay.classList.remove("hidden");}
     updateHealthUI();
   }
+  function activatePoliceResponse(priorityFoot=null,priorityCar=null){
+    // Keep a compact tactical response instead of sending every city patrol
+    // directly into the player's position. Other units remain on their beats.
+    const foot=policeUnits.filter(unit=>unit.health>0&&!unit.incidentTarget)
+      .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));
+    const cars=policeVehicles.filter(unit=>unit.health>0&&!unit.incidentTarget)
+      .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));
+    const selectedFoot=foot.slice(0,4);
+    const selectedCars=cars.slice(0,2);
+    if(priorityFoot&&priorityFoot.health>0&&!priorityFoot.incidentTarget&&!selectedFoot.includes(priorityFoot)){
+      selectedFoot.pop();selectedFoot.push(priorityFoot);
+    }
+    if(priorityCar&&priorityCar.health>0&&!priorityCar.incidentTarget&&!selectedCars.includes(priorityCar)){
+      selectedCars.pop();selectedCars.push(priorityCar);
+    }
+    policeUnits.forEach(unit=>{
+      if(unit.incidentTarget)return;
+      unit.responding=selectedFoot.includes(unit);
+      if(unit.responding){unit.lastKnownX=player.x;unit.lastKnownY=player.y;}
+    });
+    policeVehicles.forEach(unit=>{
+      if(unit.incidentTarget)return;
+      unit.responding=selectedCars.includes(unit);
+      if(unit.responding){unit.lastKnownX=player.x;unit.lastKnownY=player.y;}
+    });
+  }
   function damagePoliceVehicle(car,amount){
     if(!car||car.health<=0)return;
     car.health=Math.max(0,car.health-amount);car.hitFlash=.14;
     if(wantedLevel===0){wantedLevel=1;showToast("CRUISER ASSAULT — POLICE RESPONSE");}
     policeHeat=0;lostSightTimer=0;wantedState="pursuit";lastKnownPlayer={x:player.x,y:player.y};lastCrimeReportAt=Date.now();
-    policeUnits.forEach(officer=>{if(officer.health>0){officer.responding=true;officer.lastKnownX=player.x;officer.lastKnownY=player.y;}});
-    policeVehicles.forEach(unit=>{if(unit.health>0){unit.responding=true;unit.lastKnownX=player.x;unit.lastKnownY=player.y;}});
+    activatePoliceResponse(null,car);
     worldEventMessage="CRUISER UNDER ATTACK · POLICE RESPONSE";
     if(car.health<=0){car.wreckedAt=Date.now();car.speed=0;car.responding=false;car.attack=0;showToast("POLICE CRUISER DISABLED — WRECKED");}
     else if(car.health<car.maxHealth*.35)showToast("CRUISER CRITICAL — "+Math.ceil(car.health)+" HULL");
@@ -209,10 +234,9 @@
     if(window.ChaosAudio)window.ChaosAudio.sfx("police");
     if(!cop||cop.health<=0)return;
     cop.health=Math.max(0,cop.health-amount);cop.hitFlash=.16;
-    cop.responding=true;
     if(wantedLevel===0){wantedLevel=1;showToast("OFFICER ASSAULT — POLICE RESPONSE");}
     policeHeat=0;lostSightTimer=0;wantedState="pursuit";lastKnownPlayer={x:player.x,y:player.y};lastCrimeReportAt=Date.now();
-    policeUnits.forEach(officer=>{if(officer.health>0){officer.responding=true;officer.lastKnownX=player.x;officer.lastKnownY=player.y;}});policeVehicles.forEach(car=>{car.responding=true;car.lastKnownX=player.x;car.lastKnownY=player.y;});
+    activatePoliceResponse(cop,null);
     worldEventMessage="POLICE ASSAULT · OFFICERS RESPONDING";
     if(cop.health<=0){showToast("ARMORED OFFICER DOWN");}
   }
@@ -1223,8 +1247,7 @@
     else if(now-lastCrimeReportAt>5000)wantedLevel=Math.min(5,wantedLevel+1);
     lastCrimeReportAt=now;
     policeHeat=0;lostSightTimer=0;wantedState="pursuit";lastKnownPlayer={x:player.x,y:player.y};
-    policeUnits.forEach(cop=>{if(cop.health>0){cop.responding=true;cop.lastKnownX=player.x;cop.lastKnownY=player.y;}});
-    policeVehicles.forEach(car=>{car.responding=true;car.lastKnownX=player.x;car.lastKnownY=player.y;});
+    activatePoliceResponse(footWitness,cruiserWitness);
     worldEventMessage="POLICE RESPONSE · "+reason;
     return true;
   }
@@ -1824,7 +1847,7 @@
       }else{
         policeHeat+=dt;if(policeHeat>=wantedCooldownSeconds[wantedLevel])endPoliceSearch();
       }
-      if(wantedState==="pursuit"&&policeUnits.filter(cop=>cop.responding&&cop.health>0).length<Math.min(7,wantedLevel+2)&&Math.random()<dt*.24){
+      if(wantedState==="pursuit"&&policeUnits.filter(cop=>cop.responding&&cop.health>0).length<4&&Math.random()<dt*.16){
         const p=nearestOpenGround(clamp(lastKnownPlayer.x+rand(-340,340),30,WORLD.w-30),clamp(lastKnownPlayer.y+rand(-340,340),30,WORLD.h-30),18);
         const backup={x:p.x,y:p.y,r:ACTOR_RADIUS,health:180,maxHealth:180,attack:0,responding:true,backup:true,facing:Math.atan2(lastKnownPlayer.y-p.y,lastKnownPlayer.x-p.x),lastKnownX:lastKnownPlayer.x,lastKnownY:lastKnownPlayer.y,route:makePoliceFootRoute(p.x,p.y),routeIndex:0,navPath:[],navIndex:0,navTimer:0};
         policeUnits.push(backup);
