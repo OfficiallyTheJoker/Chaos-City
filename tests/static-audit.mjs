@@ -128,6 +128,11 @@ assert.match(main,/const candidates=buildingsNearBounds\(Math\.min\(ax,bx\),Math
 console.log("PASS police pursuit steering and corner-turn smoothing");
 const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed,dt\)\{([\s\S]*?)\n  \}/)?.[1] || "";
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
+assert.match(cruiserMovement,/const routeMissing=!car\.roadRoute\|\|!car\.roadRoute\.length/,"Emergency cruisers must detect an uninitialized road route");
+assert.match(cruiserMovement,/if\(\(routeMissing\|\|\(\(targetShift\|\|routeFinished\|\|car\.roadStuckTime>\.35\)\&\&car\.roadRouteTimer<=0\)\)\&\&car\.roadRouteTimer<=0\)/,"Missing emergency routes must respect their stagger timer instead of pathfinding in one burst");
+assert.match(main,/roadRouteTimer:\(\(nextEmergencyVehicleId-1\)%5\)\*\.24/,"Simultaneous fire and EMS dispatches must stagger road-route searches");
+assert.match(main,/roadRouteTimer=\.16\+\(\(unit\.id\|\|0\)%5\)\*\.2/,"Incident cruisers must stagger route construction after dispatch");
+assert.match(main,/unit\.roadRouteTimer=\.14\+Math\.max\(0,responseIndex\)\*\.24/,"Pursuit cruisers must stagger their first road-graph searches");
 assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-5\.2\*dt,5\.2\*dt\)/, "Cruiser steering must be rate limited");
 assert.match(cruiserMovement, /const nx=car\.x\+\(horizontal\?direction\*step:0\)/, "Cruisers must move only along the current horizontal road segment");
 assert.match(cruiserMovement, /const ny=car\.y\+\(horizontal\?0:direction\*step\)/, "Cruisers must move only along the current vertical road segment");
