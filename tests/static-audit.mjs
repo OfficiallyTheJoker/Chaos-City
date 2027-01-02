@@ -888,7 +888,7 @@ const promptStages=[
   'const fuel=gasStations.map(g=>({g,p:gasStationPump(g)}))',
   'const market=flagGunFound&&!activeVehicle',
   'const garage=nearest(publicGarages,b=>garageEntrance(b),42)',
-  'const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,46)',
+  'const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,38)',
   'const parkRide=nearest(parkRides,r=>r,68)',
   'const midwayGame=nearest(carnivalGames,g=>g,54)',
   'const attraction=nearest(attractionZones,z=>z.entry,76)',
