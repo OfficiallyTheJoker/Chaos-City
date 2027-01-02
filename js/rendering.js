@@ -416,61 +416,94 @@ function drawRailCrossingSignals(data) {
     const { ctx, cityTrain, WORLD, camera, height, CAMERA_PITCH, cityClock = 0 } = data;
     const t=cityTrain;
     if(t.x<-300||t.x>WORLD.w+300||t.y<camera.y-110||t.y>camera.y+height/CAMERA_PITCH+110)return;
-    ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.direction,1);ctx.scale(1,1/CAMERA_PITCH);
+    ctx.save();
+    ctx.translate(t.x,t.y);
+    ctx.scale(t.direction,1);
+    ctx.scale(1,1/CAMERA_PITCH);
     const cars=[{x:0,engine:true},{x:-84,engine:false},{x:-168,engine:false}];
-    // Couplers and hoses visibly connect the three rolling-stock sections.
-    ctx.strokeStyle="#111923";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-40,2);ctx.lineTo(-44,2);ctx.moveTo(-124,2);ctx.lineTo(-128,2);ctx.stroke();
+    // The train is built from separate top, side and underframe planes so it
+    // reads as a solid rolling vehicle at the same low camera pitch as the city.
+    ctx.strokeStyle="#111923";ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-40,5);ctx.lineTo(-44,5);ctx.moveTo(-124,5);ctx.lineTo(-128,5);ctx.stroke();
+    ctx.strokeStyle="#9ba9b8";ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(-42,2);ctx.lineTo(-44,2);ctx.moveTo(-126,2);ctx.lineTo(-128,2);ctx.stroke();
     cars.forEach((car,index)=>{
       const x=car.x;
-      ctx.fillStyle="#020308c9";ctx.beginPath();ctx.ellipse(x,19,47,13,0,0,Math.PI*2);ctx.fill();
-      // Bogies, axles and steel wheel faces.
+      // Ground shadow and deep chassis are deliberately separate layers.
+      ctx.fillStyle="#020308b8";ctx.beginPath();ctx.ellipse(x,22,49,13,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#101923";ctx.beginPath();ctx.moveTo(x-34,9);ctx.lineTo(x+34,9);ctx.lineTo(x+38,17);ctx.lineTo(x-38,17);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#536474";ctx.fillRect(x-29,12,58,3);
+      // Two detailed bogies per carriage, with paired steel wheels and axle hubs.
       [-25,25].forEach(wx=>{
-        ctx.fillStyle="#080d14";ctx.fillRect(x+wx-10,12,20,10);
+        ctx.fillStyle="#080d14";ctx.fillRect(x+wx-11,11,22,10);
+        ctx.fillStyle="#273746";ctx.fillRect(x+wx-8,13,16,3);
         [-6,6].forEach(ox=>{
-          ctx.fillStyle="#090d13";ctx.beginPath();ctx.arc(x+wx+ox,19,6.2,0,Math.PI*2);ctx.fill();
-          ctx.strokeStyle="#9aa8b7";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x+wx+ox,19,3.7,0,Math.PI*2);ctx.stroke();
-          ctx.fillStyle="#b9c5d0";ctx.beginPath();ctx.arc(x+wx+ox,19,1.3,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#090d13";ctx.beginPath();ctx.arc(x+wx+ox,20,6.3,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle="#9aa8b7";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x+wx+ox,20,3.8,0,Math.PI*2);ctx.stroke();
+          ctx.fillStyle="#c4d0da";ctx.beginPath();ctx.arc(x+wx+ox,20,1.35,0,Math.PI*2);ctx.fill();
         });
       });
-      const body=ctx.createLinearGradient(0,-17,0,15);
-      body.addColorStop(0,car.engine?"#e1e9ef":"#aebdca");
-      body.addColorStop(.18,car.engine?"#aebdca":"#71869a");
+      // Lower side wall and end bevel create visible body thickness.
+      ctx.fillStyle="#101c29";
+      ctx.beginPath();ctx.moveTo(x-39,-15);ctx.lineTo(x+39,-15);ctx.lineTo(x+39,12);ctx.lineTo(x+34,17);ctx.lineTo(x-34,17);ctx.lineTo(x-39,12);ctx.closePath();ctx.fill();
+      const body=ctx.createLinearGradient(0,-19,0,14);
+      body.addColorStop(0,car.engine?"#e6edf2":"#c2ced8");
+      body.addColorStop(.2,car.engine?"#aebdca":"#8297a9");
       body.addColorStop(.72,car.engine?"#344b61":"#35495d");
-      body.addColorStop(1,"#111e2b");
-      ctx.fillStyle=body;ctx.strokeStyle="#d6e2ec";ctx.lineWidth=1.4;
-      ctx.beginPath();ctx.roundRect(x-39,-16,78,32,car.engine?9:5);ctx.fill();ctx.stroke();
-      // Continuous dark window band with separate illuminated passenger windows.
+      body.addColorStop(1,"#172536");
+      ctx.fillStyle=body;ctx.strokeStyle="#d6e2ec";ctx.lineWidth=1.35;
+      ctx.beginPath();ctx.roundRect(x-39,-17,78,32,car.engine?9:5);ctx.fill();ctx.stroke();
+      // Roof plane, raised roof lip and narrow reflected highlight.
+      ctx.fillStyle=car.engine?"#d2dce5":"#a9bac8";
+      ctx.beginPath();ctx.moveTo(x-31,-18);ctx.lineTo(x+25,-18);ctx.lineTo(x+34,-14);ctx.lineTo(x-36,-14);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#f4f7fa88";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x-29,-17);ctx.lineTo(x+24,-17);ctx.stroke();
+      // Recessed window band with individual panes, reflections and mullions.
       ctx.fillStyle="#071725";ctx.fillRect(x-29,-12,53,11);
       for(let w=0;w<5;w++){
         const wx=x-26+w*10.2;
         ctx.fillStyle=index===1?"#78d9f0":"#8fe6ff";
-        ctx.globalAlpha=.72+.12*Math.sin(cityClock*1.5+w+index);ctx.fillRect(wx,-10,7.5,7);
+        ctx.globalAlpha=.7+.13*Math.sin(cityClock*1.5+w+index);ctx.fillRect(wx,-10,7.5,7);
         ctx.fillStyle="#e8fbff88";ctx.fillRect(wx,-10,7.5,1);
+        ctx.fillStyle="#152b3b";ctx.fillRect(wx+7.6,-12,1.2,11);
+        ctx.globalAlpha=.18;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.moveTo(wx+1,-9);ctx.lineTo(wx+4,-9);ctx.lineTo(wx+2,-4);ctx.closePath();ctx.fill();
+        ctx.globalAlpha=1;
       }
-      ctx.globalAlpha=1;
-      ctx.fillStyle=car.engine?"#263b50":"#25394b";ctx.fillRect(x-8,-15,3,29);
-      // Lower safety stripe and door seams.
+      // Doors, recessed handles, lower safety stripe and service panels.
+      [-9,11].forEach(dx=>{
+        ctx.strokeStyle="#d5e0e977";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+dx,-12);ctx.lineTo(x+dx,8);ctx.stroke();
+        ctx.fillStyle="#101923";ctx.fillRect(x+dx-2,-1,3,1);
+      });
       ctx.fillStyle=car.engine?"#e6b94b":"#39a7c8";ctx.fillRect(x-36,8,70,3);
-      [-9,11].forEach(dx=>{ctx.strokeStyle="#d5e0e955";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+dx,-12);ctx.lineTo(x+dx,7);ctx.stroke();});
+      ctx.fillStyle="#111c28";ctx.fillRect(x-32,12,64,2);
+      ctx.fillStyle="#9cabb9";ctx.fillRect(x-33,13,66,1);
       if(car.engine){
-        // Raised cab, sloped nose, windshield and twin forward lamps.
-        ctx.fillStyle="#1a2b3c";ctx.beginPath();ctx.moveTo(x+13,-15);ctx.lineTo(x+35,-10);ctx.lineTo(x+39,0);ctx.lineTo(x+34,13);ctx.lineTo(x+13,15);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#10283a";ctx.beginPath();ctx.moveTo(x+21,-11);ctx.lineTo(x+33,-8);ctx.lineTo(x+35,-1);ctx.lineTo(x+21,-1);ctx.closePath();ctx.fill();
+        // Raised driving cab with a sloped nose, windscreen and paired lamps.
+        ctx.fillStyle="#1a2b3c";ctx.beginPath();
+        ctx.moveTo(x+13,-16);ctx.lineTo(x+35,-11);ctx.lineTo(x+40,-1);
+        ctx.lineTo(x+35,13);ctx.lineTo(x+13,15);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#10283a";ctx.beginPath();ctx.moveTo(x+21,-12);ctx.lineTo(x+33,-9);ctx.lineTo(x+36,-2);ctx.lineTo(x+21,-2);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#a9d8e9";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+22,-11);ctx.lineTo(x+32,-8);ctx.stroke();
         ctx.fillStyle="#f6d995";ctx.shadowColor="#ffe5a1";ctx.shadowBlur=13;
-        [-8,8].forEach(ly=>{ctx.beginPath();ctx.arc(x+36,ly,3.1,0,Math.PI*2);ctx.fill();});
+        [-8,8].forEach(ly=>{ctx.beginPath();ctx.arc(x+37,ly,3.1,0,Math.PI*2);ctx.fill();});
         ctx.shadowBlur=0;
         ctx.fillStyle="#f04444";ctx.fillRect(x-39,-8,2.5,5);ctx.fillRect(x-39,4,2.5,5);
-        ctx.fillStyle="#111a26";ctx.fillRect(x-4,-18,11,4);ctx.fillStyle="#aebbc8";ctx.fillRect(x-1,-21,5,4);
+        ctx.fillStyle="#111a26";ctx.fillRect(x-4,-20,11,4);ctx.fillStyle="#aebbc8";ctx.fillRect(x-1,-23,5,4);
+        // Destination board and roof equipment establish the locomotive silhouette.
+        ctx.fillStyle="#07131d";ctx.fillRect(x-17,-22,25,4);
+        ctx.fillStyle="#e6b94b";ctx.font="900 3.8px Inter";ctx.textAlign="center";ctx.fillText("CC EXPRESS",x-4,-19);
+        ctx.fillStyle="#263b50";ctx.fillRect(x-29,-22,7,3);ctx.fillRect(x+12,-22,8,3);
       }else{
-        ctx.fillStyle="#0a111a";ctx.fillRect(x-3,-17,6,3);
-        ctx.fillStyle="#dbe8f1";ctx.fillRect(x-2,-19,4,2);
+        ctx.fillStyle="#0a111a";ctx.fillRect(x-3,-19,6,3);
+        ctx.fillStyle="#dbe8f1";ctx.fillRect(x-2,-21,4,2);
       }
       ctx.fillStyle="#e4edf5";ctx.font="900 5px Inter";ctx.textAlign="center";
       ctx.fillText(car.engine?"CC EXPRESS":"CHAOS CITY",x-7,6);
+      // A thin roof seam and end cap make each carriage read as a distinct module.
+      ctx.strokeStyle="#07111c";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-37,-15);ctx.lineTo(x-37,9);ctx.moveTo(x+37,-15);ctx.lineTo(x+37,9);ctx.stroke();
     });
     ctx.restore();
   }
-
   function drawFreewaySupportPlots(data) {
     const { ctx, freewayPierPlots, camera, width, height, CAMERA_PITCH } = data;
     freewayPierPlots.forEach(p=>{
