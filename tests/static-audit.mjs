@@ -535,6 +535,7 @@ assert.match(main,/function dispatchPoliceToIncident\(x,y,reason=/,"Police must 
 assert.match(main,/const candidates=\[[\s\S]*?policeVehicles\.filter\(unit=>unit\.health>0&&!unit\.incidentTarget&&!unit\.responding\)/,"Marked cruisers must be eligible for independent incident dispatch");
 assert.match(main,/unit\.incidentTarget=\{x,y,reason,arriveAt:0,kind:selected\.kind,holdSeconds\}/,"Police incident assignments must distinguish foot officers and cruisers and use reason-specific scene holds");
 assert.match(main,/function dispatchEmergencySceneSupport\(x,y,type\)/,"Fire and EMS incidents must coordinate a police scene response");
+assert.match(main,/cityIncidents\.filter\(i=>i\.status!==\"resolved\"\)\.length>=5/,"Simultaneous fire and medical incidents must stay within the five-call city cap");
 assert.match(main,/const citySceneCap=4,requested=type==="fire"\?2:1/,"Police scene support must scale fire incidents while keeping a shared four-unit cap");
 assert.match(main,/dispatchEmergencySceneSupport\(x,y,type\)/,"Every fire or medical dispatch must request coordinated police scene support");
 assert.match(main,/if\(car\.incidentTarget\)[\s\S]*?movePoliceCruiser\(car,call,118,dt\)[\s\S]*?car\.incidentTarget=null;car\.responding=false/,"Dispatched cruisers must drive to civilian incidents, hold on scene, and return to patrol");
@@ -799,11 +800,32 @@ const promptStages=[
   'else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)',
   'else if(encounter&&distance(encounter.x,encounter.y)<62)',
   'else if(!tournament.active&&distance(raceStart.x,raceStart.y)<76)',
-  'else if(!specialUnlocked&&distance(packageDrop.x,packageDrop.y)<105)'
+  'else if(!specialUnlocked&&distance(packageDrop.x,packageDrop.y)<105)',
+  'const property=nearest(properties,p=>houseEntrance(p),48)',
+  'const fuel=gasStations.map(g=>({g,p:gasStationPump(g)}))',
+  'const market=flagGunFound&&!activeVehicle',
+  'const garage=nearest(publicGarages,b=>garageEntrance(b),42)',
+  'const parkRide=nearest(parkRides,r=>r,68)',
+  'const midwayGame=nearest(carnivalGames,g=>g,54)',
+  'const attraction=nearest(attractionZones,z=>z.entry,76)',
+  'const vehicle=vehicles.filter(v=>v.health>0)',
+  'if(property)action=activeVehicle?"PARK OUTSIDE":property.item.owned?"ENTER":"BUY"',
+  'else if(fuel)action=activeVehicle?"FUEL":"PULL UP"',
+  'else if(market)action="MARKET"',
+  'else if(garage)action=activeVehicle?"PARK OUTSIDE":"ENTER"',
+  'else if(activeVehicle)action=Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92?"STORE":"EXIT"',
+  'else if(parkRide)action=parkRide.item.type==="circus"?"SHOW":"RIDE"',
+  'else if(midwayGame)action=midwayGame.item.prompt',
+  'else if(attraction)action=attraction.item.type==="carnival"?"RIDE":"SHOW"',
+  'else if(distance(safehouse.x,safehouse.y)<76)action="SAFEHOUSE"',
+  'else if(distance(homeGarage.x,homeGarage.y)<82)action="GARAGE"',
+  'else if(vehicle)action="ENTER"'
 ].map(fragment=>prompt.indexOf(fragment));
 assert.ok(promptStages.every((position,index)=>position>=0&&(index===0||position>promptStages[index-1])),"Mobile interaction prompts must mirror mission, event, race, pickup and exit priority");
 assert.match(prompt,/const fuel=gasStations\.map\(g=>\(\{g,p:gasStationPump\(g\)\}\)\)[\s\S]*?Math\.hypot\(\(activeVehicle\|\|player\)\.x-entry\.p\.x/,"Fuel prompts must measure from the active vehicle when driving");
 assert.match(prompt,/const market=flagGunFound&&!activeVehicle/,"Market prompts must only appear when the player can actually use the market");
+assert.match(prompt,/activeVehicle\.x-homeGarage\.x,activeVehicle\.y-homeGarage\.y/,"Vehicle storage prompts must measure the actual vehicle position just like interact()");
+assert.match(main,/Math\.hypot\(activeVehicle\.x-homeGarage\.x,activeVehicle\.y-homeGarage\.y\)<92/,"Vehicle storage interaction must use the active vehicle position");
 console.log("PASS exclusive mission and event endpoints, interaction priority, reservation cleanup, and city-wide safe fallback");
 
 // Fixed world collectibles and spontaneous road-rage scenes use the same reserved safe-point system.
