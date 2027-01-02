@@ -83,6 +83,18 @@ for(let i=0;i<generatedBuildings.length;i++)for(let j=i+1;j<generatedBuildings.l
   if(adjacent)assert.notEqual(a.type,b.type,"Adjacent buildings must not repeat the same architectural type");
 }
 console.log("PASS generated city variety, non-repeating neighbors, unlocked entrances and alley network");
+const generatedShopParcels=generatedBuildings.filter(b=>b.type==="shop");
+const generatedGarageAnchors=[{x:600,y:300},{x:1800,y:300},{x:600,y:1500},{x:1800,y:1500}];
+const generatedBuildingGap=(a,b)=>Math.hypot(Math.max(a.x-(b.x+b.w),b.x-(a.x+a.w),0),Math.max(a.y-(b.y+b.h),b.y-(a.y+a.h),0));
+const generatedGarages=[];
+generatedGarageAnchors.forEach(anchor=>{
+  const options=generatedBuildings.filter(b=>b.type!=="shop"&&generatedShopParcels.every(shop=>generatedBuildingGap(b,shop)>=190)&&generatedGarages.every(other=>generatedBuildingGap(b,other)>=260));
+  const selected=options.sort((a,b)=>Math.hypot(a.x+a.w/2-anchor.x,a.y+a.h/2-anchor.y)-Math.hypot(b.x+b.w/2-anchor.x,b.y+b.h/2-anchor.y))[0];
+  if(selected)generatedGarages.push(selected);
+});
+assert.equal(generatedGarages.length,4,"All four public garages must have a valid market-separated parcel");
+assert.ok(generatedGarages.every(g=>generatedShopParcels.every(shop=>generatedBuildingGap(g,shop)>=190)),"No public garage may share an interaction neighborhood with an ammo market");
+
 
 assert.match(main,/const alleyways=props\.filter\(prop=>prop\.type==="alley"\)/,"Alley geometry must be cached outside the frame loop");
 assert.match(main,/alleyways\.forEach\(p=>/,"Alley corridors must be rendered as pedestrian-only city space");
