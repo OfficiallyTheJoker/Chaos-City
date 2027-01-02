@@ -533,6 +533,13 @@ assert.match(main,/if\(car\.incidentTarget\)[\s\S]*?movePoliceCruiser\(car,call,
 
 assert.match(main,/const footWitness=policeUnits\.find[\s\S]*?const cruiserWitness=policeVehicles\.find[\s\S]*?if\(!footWitness&&!cruiserWitness\)return false/,"Foot patrols and marked cruisers must both be able to witness player crime");
 assert.match(main,/function startRoadRageEvent\(\)/,"Ambient traffic must occasionally trigger road rage");
+assert.match(main,/function startTrafficAccident\(\)/,"Ambient traffic must occasionally produce autonomous road accidents");
+assert.match(main,/car\.accidentUntil=cityClock\+12/,"Accident vehicles must remain stopped only for a bounded scene window");
+assert.match(main,/startCityIncident\("medical",patient\.x,patient\.y,\{patient,reason:"TRAFFIC ACCIDENT"\}\)/,"Traffic accident injuries must use the shared EMS incident system");
+assert.match(main,/dispatchPoliceToIncident\(x,y,"TRAFFIC ACCIDENT"\)/,"Police must be dispatched to ambient traffic accidents");
+assert.match(main,/p\.evacuationTarget=nearestOpenGround[\s\S]*?p\.evacuatingUntil=cityClock\+8/,"Nearby civilians must clear active accident scenes");
+assert.match(main,/updateTrafficAccidents\(\)/,"Traffic accident events must be updated and cleaned up");
+assert.match(main,/if\(v\.accidentUntil\)[\s\S]*?v\.currentSpeed=0;v\.braking=true;return/,"Accident vehicles must safely hold position during scene response");
 assert.match(main,/function updateRoadRageEvents\(dt\)/,"Road rage events must progress and clear");
 assert.match(main,/health:100,maxHealth:100,brawlCooldown:rand\([\s\S]*?target\.health=Math\.max\(0,\(target\.health\?\?100\)-rand\(15,22\)\)/,"Road-rage drivers must exchange real melee damage");
 assert.match(main,/target\.health<=0\)[\s\S]*?startCityIncident\("medical",target\.x,target\.y,\{patient:target\}\)/,"A defeated road-rage driver must request an ambulance");
@@ -651,7 +658,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20270101-compact-police-response-1"));
-assert.ok(html.includes("main.js?v=20270102-coordinated-emergency-scene-1"));
+assert.ok(html.includes("main.js?v=20270102-ambient-traffic-accidents-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
