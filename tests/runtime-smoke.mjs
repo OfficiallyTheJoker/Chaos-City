@@ -399,6 +399,13 @@ try {
   assertMobileLayout(landscapeLayout, "landscape");
   const portraitLayout = await inspectMobileLayout(390, 844);
   assertMobileLayout(portraitLayout, "portrait");
+  // Orientation/layout inspection can finish before the mobile emulation has
+  // produced a meaningful frame sample. Wait for the renderer itself rather
+  // than relying on a fixed sleep that flakes on slower CI runners.
+  await mobilePage.waitForFunction(
+    () => (window.ChaosRuntimeChecks?.getState().frames || 0) >= 45,
+    { timeout: 10000 }
+  );
   const mobilePerformance = await mobilePage.evaluate(() => {
     const state = window.ChaosRuntimeChecks?.getState();
     return { frames: state?.frames || 0, p95: state?.frameP95Ms ?? null, max: state?.frameMaxMs ?? null };
