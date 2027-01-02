@@ -54,7 +54,7 @@
             const building=makeBuilding(lot.x,lot.y,lot.w,lot.h,blockId*10+index,style);
             building.accessible=true;
             building.locked=false;
-            building.alleyAccess=lots.length>2||pattern!==2;
+            building.alleyAccess=true;
             building.entryPoint={x:lot.x+lot.w*.5,y:lot.y+lot.h+22};
             buildings.push(building);
           });
