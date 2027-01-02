@@ -108,6 +108,11 @@ assert.match(main,/const railwayStationBuilding=makeBuilding\(stationParcel\.x,s
 assert.match(main,/railwayStationBuilding\.railwayStation=true|railwayStation:true/,"Central station must carry its dedicated architecture identity");
 assert.match(main,/massHeight:56,railwayStation:true,accessible:false,locked:true/,"Central station must remain inaccessible");
 assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
+assert.match(rendering,/const cars=\[\{x:0,engine:true\},\{x:-84,engine:false\},\{x:-168,engine:false\}\]/,"Train must retain its three connected rolling-stock sections");
+assert.match(rendering,/Roof plane, raised roof lip and narrow reflected highlight/,"Train carriages must have a distinct 2.5D roof plane");
+assert.match(rendering,/Two detailed bogies per carriage/,"Train carriages must show detailed wheel bogies and axles");
+assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
+assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
 assert.match(main,/buildings\.filter\(b=>b\.type==="shop"\)\.forEach\(b=>\{\s*b\.marketOpen=true;b\.accessible=true;b\.locked=false/,"Every ammo market must be visibly open and unlocked");
 assert.match(main,/marketBuildings\.every\(shop=>buildingGap\(b,shop\)>=190\)/,"Public garages must be at least 190 world units clear of every ammo market");
 assert.match(main,/function blocked\(x, y\)[\s\S]*?circleRect\(x,y,player\.r,building\)/,"Player movement must collide with solid building footprints");
