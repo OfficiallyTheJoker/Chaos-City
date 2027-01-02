@@ -88,6 +88,12 @@ assert.match(main,/const alleyways=props\.filter\(prop=>prop\.type==="alley"\)/,
 assert.match(main,/alleyways\.forEach\(p=>/,"Alley corridors must be rendered as pedestrian-only city space");
 assert.match(main,/let interiorGarage=null,interiorHome=null,interiorBuilding=null/,"All active buildings must have a supported interior state");
 assert.match(main,/buildings\.filter\(b=>b\.accessible&&!b\.locked&&b\.entryPoint\)/,"Only unlocked, accessible buildings may be entered");
+assert.match(main,/const railwayStationBuilding=makeBuilding\(stationParcel\.x,stationParcel\.y,stationParcel\.w,stationParcel\.h,91001,1\)/,"Central station must be a real 2.5D building parcel");
+assert.match(main,/railwayStationBuilding\.railwayStation=true|railwayStation:true/,"Central station must carry its dedicated architecture identity");
+assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
+assert.match(main,/buildings\.filter\(b=>b\.type==="shop"\)\.forEach\(b=>\{\s*b\.marketOpen=true;b\.accessible=true;b\.locked=false/,"Every ammo market must be visibly open and unlocked");
+assert.match(main,/marketBuildings\.every\(shop=>buildingGap\(b,shop\)>=190\)/,"Public garages must be at least 190 world units clear of every ammo market");
+assert.match(main,/function blocked\(x, y\)[\s\S]*?circleRect\(x,y,player\.r,building\)/,"Player movement must collide with solid building footprints");
 assert.match(main,/function drawBuildingInterior\(\)/,"Unlocked buildings must have a visible interior");
 assert.match(main,/if\(interiorBuilding\)\{const building=interiorBuilding;interiorBuilding=null/,"Every unlocked building interior must have a working exit");
 
