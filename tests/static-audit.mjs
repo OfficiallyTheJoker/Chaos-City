@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -58,6 +59,31 @@ assert.match(worldGeneration,/building\.accessible=true/,"Every generated active
 assert.match(worldGeneration,/building\.locked=false/,"Generated buildings must not carry locked access state");
 assert.match(worldGeneration,/const pattern=Math\.floor\(seeded\(blockId\*73\.17\)\*3\)/,"City blocks must use varied deterministic parcel layouts");
 assert.match(main,/styleIndex===null\?id%styles\.length:styleIndex/,"Building styles must accept randomized adjacency-safe selections");
+const worldContext={window:{}};
+vm.runInNewContext(worldGeneration,worldContext);
+const generatedBuildings=[],generatedProps=[];
+const styleTypes=["tower","glass","industrial","shop","club"];
+const stableSeed=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+worldContext.window.ChaosWorldGeneration.generateBaseCityGeometry({
+  WORLD:{w:4200,h:3600,block:300,road:144,sidewalk:24},
+  buildings:generatedBuildings,props:generatedProps,
+  makeBuilding:(x,y,w,h,id,styleIndex)=>({x,y,w,h,id,type:styleTypes[styleIndex??id%styleTypes.length]}),
+  clamp:(v,min,max)=>Math.max(min,Math.min(max,v)),seeded:stableSeed
+});
+assert.ok(generatedBuildings.length>250,"Mixed city generation must populate the city with varied building parcels");
+assert.ok(generatedProps.filter(p=>p.type==="alley").length>100,"Mixed city generation must create a substantial alley network");
+assert.ok(generatedBuildings.every(b=>b.accessible===true&&b.locked===false&&b.entryPoint),"Every active generated building must be unlocked and have an entrance");
+for(let i=0;i<generatedBuildings.length;i++)for(let j=i+1;j<generatedBuildings.length;j++){
+  const a=generatedBuildings[i],b=generatedBuildings[j];
+  const overlapY=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+  const overlapX=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+  const gapX=Math.max(0,Math.max(a.x-b.x-b.w,b.x-a.x-a.w));
+  const gapY=Math.max(0,Math.max(a.y-b.y-b.h,b.y-a.y-a.h));
+  const adjacent=(gapX<=28&&overlapY>0)||(gapY<=28&&overlapX>0);
+  if(adjacent)assert.notEqual(a.type,b.type,"Adjacent buildings must not repeat the same architectural type");
+}
+console.log("PASS generated city variety, non-repeating neighbors, unlocked entrances and alley network");
+
 assert.match(main,/p\.type!=="alley"/,"Alley corridors must be rendered as pedestrian-only city space");
 assert.match(main,/let interiorGarage=null,interiorHome=null,interiorBuilding=null/,"All active buildings must have a supported interior state");
 assert.match(main,/buildings\.filter\(b=>b\.accessible&&!b\.locked&&b\.entryPoint\)/,"Only unlocked, accessible buildings may be entered");
