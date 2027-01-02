@@ -539,11 +539,15 @@ assert.match(main,/const disasterRadius=activeNaturalDisaster\?\(activeNaturalDi
 assert.match(main,/if\(insideDisaster\)\{v\.currentSpeed=0;v\.braking=true;v\.disasterYielding=true;return;\}\s*v\.disasterYielding=false/,"Traffic must resume after the disaster perimeter clears");
 assert.match(main,/function dispatchPoliceToIncident\(x,y,reason=/,"Police must independently dispatch to civilian incidents");
 assert.match(main,/const candidates=\[[\s\S]*?policeVehicles\.filter\(unit=>unit\.health>0&&!unit\.incidentTarget&&!unit\.responding\)/,"Marked cruisers must be eligible for independent incident dispatch");
-assert.match(main,/unit\.incidentTarget=\{x,y,reason,arriveAt:0,kind:selected\.kind,holdSeconds\}/,"Police incident assignments must distinguish foot officers and cruisers and use reason-specific scene holds");
-assert.match(main,/function dispatchEmergencySceneSupport\(x,y,type\)/,"Fire and EMS incidents must coordinate a police scene response");
+assert.match(main,/unit\.incidentTarget=\{x,y,reason,arriveAt:0,kind:selected\.kind,holdSeconds,sceneIncidentId\}/,"Police incident assignments must retain their linked fire or medical call");
+assert.match(main,/function dispatchEmergencySceneSupport\(x,y,type,incidentId=null\)/,"Fire and EMS incidents must coordinate a police scene response linked to the active call");
 assert.match(main,/cityIncidents\.filter\(i=>i\.status!==\"resolved\"\)\.length>=5/,"Simultaneous fire and medical incidents must stay within the five-call city cap");
 assert.match(main,/const citySceneCap=4,requested=type==="fire"\?2:1/,"Police scene support must scale fire incidents while keeping a shared four-unit cap");
-assert.match(main,/dispatchEmergencySceneSupport\(x,y,type\)/,"Every fire or medical dispatch must request coordinated police scene support");
+assert.match(main,/dispatchEmergencySceneSupport\(x,y,type,incident\.id\)/,"Every fire or medical dispatch must link its police scene support to that exact call");
+assert.match(main,/sceneIncident=sceneCall\?cityIncidents\.find\(incident=>incident\.id===cop\.incidentTarget\.sceneIncidentId\):null/,"Foot officers must track the exact fire or EMS call they are protecting");
+assert.match(main,/sceneCall&&\(!sceneIncident\|\|sceneIncident\.status==="resolved"\)\)\{cop\.incidentTarget=null;cop\.responding=false;cop\.route=makePoliceFootRoute/,"Foot officers must return to their patrol loop as soon as fire or EMS marks the call resolved");
+assert.match(main,/sceneIncident=sceneCall\?cityIncidents\.find\(incident=>incident\.id===car\.incidentTarget\.sceneIncidentId\):null/,"Cruisers must track the exact fire or EMS call they are protecting");
+assert.match(main,/sceneCall&&\(!sceneIncident\|\|sceneIncident\.status==="resolved"\)\)\{car\.incidentTarget=null;car\.responding=false;delete car\.roadRoute/,"Cruisers must clear their scene assignment and resume patrol when fire or EMS clears the call");
 assert.match(main,/if\(car\.incidentTarget\)[\s\S]*?movePoliceCruiser\(car,call,118,dt\)[\s\S]*?car\.incidentTarget=null;car\.responding=false/,"Dispatched cruisers must drive to civilian incidents, hold on scene, and return to patrol");
 
 assert.match(main,/const footWitness=policeUnits\.find[\s\S]*?const cruiserWitness=policeVehicles\.find[\s\S]*?if\(!footWitness&&!cruiserWitness\)return false/,"Foot patrols and marked cruisers must both be able to witness player crime");
