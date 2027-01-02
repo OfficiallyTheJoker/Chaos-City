@@ -142,7 +142,7 @@
     updateCameraFollow();
     if(notify)showToast(cameraMode==="shoulder"?"OVER-THE-SHOULDER CAMERA":"CITY CAMERA");
   }
-  let interiorGarage=null,interiorHome=null,selectedProperty=null,selectedGasStation=null,homePropertyId=null;
+  let interiorGarage=null,interiorHome=null,interiorBuilding=null,selectedProperty=null,selectedGasStation=null,homePropertyId=null;
   let nextVehicleId=20;
   const carCatalog=[{name:"CITY SEDAN",style:"sedan",color:"#477f91",price:650,health:110},{name:"NIGHT MUSCLE",style:"muscle",color:"#9b3f54",price:1400,health:135},{name:"VIPER SPORT",style:"sport",color:"#7a5bb2",price:2400,health:105},{name:"STREET HATCH",style:"hatch",color:"#8a7b45",price:900,health:115}];
   let vehicleFireCooldown=0;
@@ -2085,6 +2085,24 @@
   function drawTerritories(){
     territories.forEach(t=>{ctx.save();ctx.strokeStyle=t.color+"55";ctx.fillStyle=t.color+"0a";ctx.lineWidth=3;ctx.setLineDash([16,14]);ctx.strokeRect(t.x+8,t.y+8,t.w-16,t.h-16);ctx.setLineDash([]);ctx.fillStyle=t.color;ctx.font="900 13px Inter";ctx.textAlign="left";ctx.shadowColor=t.color;ctx.shadowBlur=10;ctx.fillText(t.gang+" · "+Math.round(t.control)+"% CONTROL",t.x+34,t.y+WORLD.road/2+30);ctx.restore();});
   }
+  function drawBuildingInterior(){
+    const b=interiorBuilding;if(!b)return;
+    ctx.fillStyle="#080b12";ctx.fillRect(0,0,width,height);
+    const roomW=Math.min(width*.78,760),roomH=Math.min(height*.68,480),x=(width-roomW)/2,y=(height-roomH)/2;
+    const wall=b.type==="industrial"?"#35302b":b.type==="glass"?"#1c3540":b.type==="shop"?"#26382f":b.type==="club"||b.type==="stripClub"?"#38213b":"#302b3b";
+    ctx.fillStyle=wall;ctx.fillRect(x,y,roomW,roomH);
+    ctx.fillStyle="#111722";ctx.fillRect(x+12,y+12,roomW-24,roomH-24);
+    ctx.fillStyle="#202a36";ctx.fillRect(x+22,y+22,roomW-44,roomH-44);
+    ctx.strokeStyle=b.neon||"#39d353";ctx.lineWidth=4;ctx.strokeRect(x+12,y+12,roomW-24,roomH-24);
+    ctx.fillStyle="#0a1018";ctx.fillRect(x+roomW*.12,y+roomH*.22,roomW*.28,roomH*.22);
+    ctx.strokeStyle="#71869b";ctx.lineWidth=3;ctx.strokeRect(x+roomW*.12,y+roomH*.22,roomW*.28,roomH*.22);
+    ctx.fillStyle=b.neon||"#39d353";ctx.globalAlpha=.8;ctx.fillRect(x+roomW*.55,y+roomH*.25,roomW*.3,8);ctx.globalAlpha=1;
+    ctx.fillStyle="#151d29";ctx.fillRect(x+roomW*.18,y+roomH*.66,roomW*.64,roomH*.1);
+    ctx.fillStyle="#384454";ctx.fillRect(x+roomW*.2,y+roomH*.64,roomW*.6,roomH*.04);
+    ctx.fillStyle="#dce6ef";ctx.font="900 18px Inter, sans-serif";ctx.textAlign="center";ctx.fillText(b.label,x+roomW/2,y+roomH*.16);
+    ctx.fillStyle="#9caebe";ctx.font="12px Inter, sans-serif";ctx.fillText("OPEN TO THE PUBLIC · NO KEY REQUIRED",x+roomW/2,y+roomH*.9);
+    ctx.fillStyle="#fff";ctx.font="bold 14px Inter, sans-serif";ctx.fillText("PRESS E / INTERACT TO EXIT",width/2,height-24);
+  }
   function drawHomeInterior(){
     const home=interiorHome;if(!home)return;ctx.fillStyle="#080b12";ctx.fillRect(0,0,width,height);
     const pad=Math.min(28,width*.055),x=pad,y=pad+12,w=width-pad*2,h=height-pad*2-24;
@@ -3160,6 +3178,7 @@ function drawFreewaySupportPlots(){
   function drawWorld() {
     if(interiorHome){drawHomeInterior();return;}
     if(interiorGarage){drawGarageInterior();return;}
+    if(interiorBuilding){drawBuildingInterior();return;}
     ctx.fillStyle = "#101319"; ctx.fillRect(0, 0, width, height);
     ctx.save();
     // Pitch the ground plane before translating the camera; camera.y stays in world coordinates.
@@ -4648,6 +4667,7 @@ function drawFreewaySupportPlots(){
     if(!flagGunFound && Math.hypot(player.x-flagGunDrop.x,player.y-flagGunDrop.y)<82){collectFlagGun();return;}
     if(interiorHome){const home=interiorHome,door=houseEntrance(home);interiorHome=null;player.x=door.x;player.y=door.y+12;player.moving=false;saveGame();showToast("EXITED "+home.name+" · STREET ACCESS RESTORED");return;}
     if(interiorGarage){interiorGarage=null;showToast("EXITED GARAGE BUILDING");return;}
+    if(interiorBuilding){const building=interiorBuilding;interiorBuilding=null;player.x=building.entryPoint.x;player.y=building.entryPoint.y+8;player.moving=false;showToast("EXITED "+building.label+" · STREET ACCESS RESTORED");return;}
     // Mission and event interactions always win over shops, fuel pumps, properties and garages.
     if(activeContract&&contractCarrierDrop&&Math.hypot(player.x-contractCarrierDrop.x,player.y-contractCarrierDrop.y)<62){completeContract();return;}
     if(activeContract&&Math.hypot(player.x-activeContract.x,player.y-activeContract.y)<58){completeContract();return;}
@@ -4680,6 +4700,8 @@ function drawFreewaySupportPlots(){
       showToast("ENTERED "+nearbyGarage.b.label+" · DEALERSHIP OPEN");
       openProgressionPanel("garage");return;
     }
+    const nearbyBuilding=buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint).map(b=>({b,d:Math.hypot(player.x-b.entryPoint.x,player.y-b.entryPoint.y)})).filter(v=>v.d<38).sort((a,b)=>a.d-b.d)[0];
+    if(nearbyBuilding){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}interiorBuilding=nearbyBuilding.b;player.moving=false;showToast("ENTERED "+nearbyBuilding.b.label+" · BUILDING OPEN");return;}
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
     const nearbyParkRide=parkRides.map(r=>({r,d:Math.hypot(player.x-r.x,player.y-r.y)})).filter(v=>v.d<68).sort((a,b)=>a.d-b.d)[0];
     if(nearbyParkRide){
@@ -5091,7 +5113,7 @@ function drawFreewaySupportPlots(){
     // that the button will actually perform at overlapping locations.
     if(progressionPanelOpen)action="CLOSE";
     else if(!flagGunFound&&distance(flagGunDrop.x,flagGunDrop.y)<82)action="COLLECT";
-    else if(interiorHome||interiorGarage)action="EXIT";
+    else if(interiorHome||interiorGarage||interiorBuilding)action="EXIT";
     else if(activeContract&&contractCarrierDrop&&distance(contractCarrierDrop.x,contractCarrierDrop.y)<62)action="RECOVER";
     else if(activeContract&&distance(activeContract.x,activeContract.y)<58)action="CLAIM";
     else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)action="JOB";
@@ -5109,6 +5131,7 @@ function drawFreewaySupportPlots(){
         return {b,d:Math.hypot(dx,dy)};
       }).filter(entry=>entry.d<64).sort((a,b)=>a.d-b.d)[0]:null;
       const garage=nearest(publicGarages,b=>garageEntrance(b),42);
+      const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,38);
       const parkRide=nearest(parkRides,r=>r,68);
       const midwayGame=nearest(carnivalGames,g=>g,54);
       const attraction=nearest(attractionZones,z=>z.entry,76);
@@ -5118,6 +5141,7 @@ function drawFreewaySupportPlots(){
       else if(fuel)action=activeVehicle?"FUEL":"PULL UP";
       else if(market)action="MARKET";
       else if(garage)action=activeVehicle?"PARK OUTSIDE":"ENTER";
+      else if(building)action=activeVehicle?"PARK OUTSIDE":"ENTER";
       else if(activeVehicle)action=Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92?"STORE":"EXIT";
       else if(parkRide)action=parkRide.item.type==="circus"?"SHOW":"RIDE";
       else if(midwayGame)action=midwayGame.item.prompt;
