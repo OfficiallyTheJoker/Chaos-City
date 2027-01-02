@@ -116,7 +116,15 @@ assert.match(rendering,/Cab is raised above the long hood with a separate roof a
 assert.match(rendering,/drawBogie\(x-31\);drawBogie\(x\+31\)/,"Locomotive must have two detailed wheel bogies");
 assert.match(rendering,/Front pilot \/ plow and central knuckle coupler/,"Locomotive must have a heavy front pilot and coupler");
 assert.match(rendering,/Hood roof panels, raised fan housings and exhaust stacks/,"Locomotive must show roof machinery and exhaust details");
-assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
+assert.match(main,/Dedicated 2\.5D railway right-of-way: raised ballast, timber sleepers/,"Rail corridor must have a dedicated raised 2.5D track bed");
+assert.match(main,/Near-side ballast fascia gives the track bed a visible raised edge/,"Rail bed must have a visible extruded near-side face");
+assert.match(main,/Twin steel rails: dark shadow, deep web, broad foot and polished raised head/,"Railway must render paired raised steel rails with distinct rail heads");
+assert.match(main,/function isRailTrackRoad\(vertical,roadIndex\)[\s\S]*?return !vertical&&roadIndex===5/,"The former trolley row must be reserved exclusively for the railway");
+assert.match(main,/horizontalCandidates=\[1,2,5,7,9,11\]\.filter\(n=>n\*WORLD\.block<WORLD\.h-90&&!isRailTrackRoad\(false,n\)/,"Ambient traffic must not spawn along the railway row");
+assert.match(main,/const horizontal=\[1,2,5,7,9,11\]\.filter\(n=>n\*WORLD\.block<WORLD\.h-90&&!isRailTrackRoad\(false,n\)/,"Police patrol cruisers must not patrol along the railway row");
+assert.match(main,/if\(dy===0&&isRailTrackRoad\(false,current\.y\)\)return/,"Police road routing must cross the rails only on perpendicular streets");
+assert.match(main,/!isRailTrackRoad\(turnVertical,turnRoadIndex\)/,"Ambient traffic must never turn onto the railway row");
+assert.doesNotMatch(main,/roadIndex===5\?\(dir>0\?58:-58\)/,"The old offset trolley-road traffic lanes must be removed");
 assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
 assert.match(main,/buildings\.filter\(b=>b\.type==="shop"\)\.forEach\(b=>\{\s*b\.marketOpen=true;b\.accessible=true;b\.locked=false/,"Every ammo market must be visibly open and unlocked");
 assert.match(main,/marketBuildings\.every\(shop=>buildingGap\(b,shop\)>=190\)/,"Public garages must be at least 190 world units clear of every ammo market");
