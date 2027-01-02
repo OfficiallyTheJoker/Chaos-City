@@ -16,7 +16,7 @@ const worldGeneration = read("js/world-generation.js");
 const rendering = read("js/rendering.js");
 const geometry = read("js/geometry.js");
 
-assert.ok(html.includes('<div class="build-tag"><b>2.5D</b> FOUNDATION</div>'), "The displayed build tag must identify the completed 2.5D foundation");
+assert.ok(html.includes('<div class="build-tag"><b>2.5D</b></div>'), "The displayed build tag must identify the completed 2.5D foundation in a compact mobile-safe form");
 assert.ok(html.includes('aria-label="2.5D neon-noir open-city action game"'), "The game canvas must have an accurate accessible description");
 assert.ok(main.includes("const WORLD = { w: 4200, h: 3600, block: 300, road: 144, sidewalk: 24 };"), "The documented city scale must match the live world configuration");
 assert.ok(main.includes("const CAMERA_PITCH=window.ChaosRendering.CAMERA_PITCH"), "The game must use the shared 2.5D camera projection");
