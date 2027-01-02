@@ -74,6 +74,7 @@
       ];
       fixtures.forEach(p=>{if(seeded(p.id*13.7)>.24)props.push(p);});
     }
+    // Street signs are retained at block corners for consistent city wayfinding.
     for(let y=0;y<WORLD.h;y+=WORLD.block)for(let x=0;x<WORLD.w;x+=WORLD.block){
       const signSeed=seeded((y*WORLD.w+x+17)*5.3);
       if(signSeed<=.72)props.push({x:x+WORLD.road/2+WORLD.sidewalk/2,y:y+WORLD.road/2+WORLD.sidewalk/2,type:"streetSign",id:y*WORLD.w+x+17,variant:Math.floor(signSeed*4)});
