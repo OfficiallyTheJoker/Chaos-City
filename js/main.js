@@ -3180,41 +3180,57 @@ function drawTreeOcclusion(){
     ctx.restore();
   }
   function drawRailwayStation(){
-    const y=1500;if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
-    // Raised passenger platform sits between the station entrance and the rail corridor.
-    ctx.fillStyle="#050a11";ctx.fillRect(1038,y-43,324,25);
-    ctx.fillStyle="#283442";ctx.fillRect(1040,y-46,320,23);
-    ctx.fillStyle="#8392a1";ctx.fillRect(1040,y-46,320,2);
-    ctx.fillStyle="#e6b94b";ctx.fillRect(1040,y-26,320,3);
-    ctx.fillStyle="#101923";ctx.fillRect(1047,y-42,306,13);
+    const y=1500;if(y<camera.y-110||y>camera.y+height/CAMERA_PITCH+110)return;
+    // Platform foundation, raised curb and tactile warning strip.
+    ctx.fillStyle="#050a11";ctx.fillRect(1034,y-48,332,31);
+    ctx.fillStyle="#172330";ctx.fillRect(1038,y-49,324,27);
+    ctx.fillStyle="#344454";ctx.fillRect(1040,y-47,320,22);
+    ctx.fillStyle="#9aa8b6";ctx.fillRect(1040,y-47,320,2);
+    ctx.fillStyle="#e6b94b";ctx.fillRect(1040,y-27,320,3);
+    ctx.fillStyle="#101923";ctx.fillRect(1047,y-43,306,13);
     for(let x=1056;x<1348;x+=36){
-      ctx.fillStyle="#536474";ctx.fillRect(x,y-42,2,13);
-      ctx.fillStyle="#d6e1e9";ctx.fillRect(x+2,y-42,1,13);
+      ctx.fillStyle="#536474";ctx.fillRect(x,y-43,2,13);
+      ctx.fillStyle="#d6e1e9";ctx.fillRect(x+2,y-43,1,13);
     }
-    // Platform lamps and a small shelter canopy complete the station grounds.
+    // Raised lamp columns and a shelter with a roof plane, fascia and supports.
     [1060,1340].forEach(x=>{
-      ctx.fillStyle="#172330";ctx.fillRect(x-3,y-82,6,38);
+      ctx.fillStyle="#0b111a";ctx.fillRect(x-4,y-83,8,39);
       ctx.fillStyle="#8797a7";ctx.fillRect(x-1,y-82,2,35);
       ctx.fillStyle="#f4d995";ctx.shadowColor="#f4d995";ctx.shadowBlur=9;
-      ctx.beginPath();ctx.arc(x,y-84,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.beginPath();ctx.arc(x,y-85,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
     });
-    ctx.fillStyle="#101923";ctx.fillRect(1120,y-65,160,5);
-    ctx.fillStyle="#536579";ctx.fillRect(1123,y-63,154,2);
-    // Twin-track corridor: ballast, timber sleepers, steel rails and reflective edges.
-    ctx.fillStyle="#171d26";ctx.fillRect(0,y-23,WORLD.w,46);
-    ctx.fillStyle="#090e15";ctx.fillRect(0,y-18,WORLD.w,36);
+    ctx.fillStyle="#080d15";ctx.beginPath();ctx.moveTo(1115,y-68);ctx.lineTo(1285,y-68);ctx.lineTo(1293,y-61);ctx.lineTo(1123,y-61);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#536579";ctx.fillRect(1120,y-68,160,4);
+    ctx.fillStyle="#aebbc8";ctx.fillRect(1122,y-68,156,1.5);
+    [1126,1274].forEach(x=>{ctx.fillStyle="#253746";ctx.fillRect(x,y-62,3,17);ctx.fillStyle="#9aa9b8";ctx.fillRect(x+1,y-62,1,17);});
+    // Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers.
+    ctx.fillStyle="#080d14";ctx.fillRect(0,y-27,WORLD.w,54);
+    ctx.fillStyle="#242a31";ctx.beginPath();ctx.moveTo(0,y-24);ctx.lineTo(WORLD.w,y-24);ctx.lineTo(WORLD.w,y+24);ctx.lineTo(0,y+24);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#343a40";ctx.fillRect(0,y-21,WORLD.w,42);
+    ctx.fillStyle="#171d26";ctx.fillRect(0,y-18,WORLD.w,36);
+    ctx.strokeStyle="#66727d";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y-24);ctx.lineTo(WORLD.w,y-24);ctx.moveTo(0,y+24);ctx.lineTo(WORLD.w,y+24);ctx.stroke();
     for(let x=0;x<WORLD.w;x+=24){
-      ctx.fillStyle="#755d46";ctx.fillRect(x,y-17,13,34);
-      ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-15,2,30);
+      ctx.fillStyle="#3b3028";ctx.fillRect(x+2,y-18,15,36);
+      ctx.fillStyle="#755d46";ctx.fillRect(x,y-17,14,34);
+      ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-16,2,32);
+      ctx.fillStyle="#4a3a2d";ctx.fillRect(x+1,y+15,13,2);
+      // Small fastening plates and bolts are repeated on both rails.
+      [-10,10].forEach(offset=>{
+        ctx.fillStyle="#29343f";ctx.fillRect(x+3,y+offset-4,8,5);
+        ctx.fillStyle="#b5c1cb";ctx.fillRect(x+5,y+offset-3,2,1);
+      });
     }
     [-10,10].forEach(offset=>{
-      ctx.fillStyle="#171f2a";ctx.fillRect(0,y+offset-4,WORLD.w,8);
-      ctx.fillStyle="#aebbc7";ctx.fillRect(0,y+offset-2,WORLD.w,2);
-      ctx.fillStyle="#e0e7ed";ctx.fillRect(0,y+offset-1,WORLD.w,1);
-      ctx.fillStyle="#080d14";ctx.fillRect(0,y+offset+2,WORLD.w,2);
+      const railY=y+offset;
+      ctx.fillStyle="#080d14";ctx.fillRect(0,railY-4,WORLD.w,9);
+      ctx.fillStyle="#687887";ctx.fillRect(0,railY-3,WORLD.w,6);
+      ctx.fillStyle="#c4d0da";ctx.fillRect(0,railY-3,WORLD.w,2);
+      ctx.fillStyle="#eef4f8";ctx.fillRect(0,railY-3,WORLD.w,1);
+      ctx.fillStyle="#303e4b";ctx.fillRect(0,railY+2,WORLD.w,2);
+      ctx.fillStyle="#080d14";ctx.fillRect(0,railY+4,WORLD.w,1);
     });
     ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;
-    ctx.fillRect(0,y-22,WORLD.w,2);ctx.fillRect(0,y+20,WORLD.w,2);ctx.globalAlpha=1;
+    ctx.fillRect(0,y-26,WORLD.w,1.5);ctx.fillRect(0,y+25,WORLD.w,1.5);ctx.globalAlpha=1;
   }
   function drawRailCrossingSignals(){
     window.ChaosRendering.drawRailCrossingSignals({ctx,WORLD,cityClock,railCrossingActive});
