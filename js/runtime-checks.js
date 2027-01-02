@@ -4,7 +4,8 @@
   const params = new URLSearchParams(window.location.search);
   let enabled = params.get("debug") === "1";
   try { enabled = enabled || localStorage.getItem("chaosCityDiagnostics") === "1"; } catch (_) {}
-  const state = { enabled, frames: 0, lastSampleAt: 0, lastFrameMs: 0, issues: [], events: [], fatal: null, worldChecked: false };
+  const state = { enabled, frames: 0, lastSampleAt: 0, lastFrameMs: 0, frameAverageMs: 0, frameP95Ms: 0, frameMaxMs: 0, slowFrames: 0, sceneLoad: null, issues: [], events: [], fatal: null, worldChecked: false };
+  const frameTimes = [];
   let panel = null;
 
   function ensurePanel() {
@@ -46,6 +47,8 @@
       "CHAOS CITY · RUNTIME CHECKS",
       "Frames sampled: " + state.frames,
       "Last frame: " + state.lastFrameMs.toFixed(1) + " ms",
+      "P95 / max: " + state.frameP95Ms.toFixed(1) + " / " + state.frameMaxMs.toFixed(1) + " ms",
+      "Slow frames (>50 ms): " + state.slowFrames,
       "Issues: " + state.issues.length,
       state.fatal ? "HALTED: " + state.fatal : "STATUS: " + (state.issues.length ? "CHECK LOG" : "HEALTHY"),
       "RECENT LOG:",
@@ -136,9 +139,19 @@
     return issues;
   }
 
-  function sampleFrame(dt, startedAt, canvas) {
+  function sampleFrame(dt, startedAt, canvas, sceneLoad = null) {
     state.frames++;
     state.lastFrameMs = Math.max(0, performance.now() - startedAt);
+    frameTimes.push(state.lastFrameMs);
+    if (frameTimes.length > 120) frameTimes.shift();
+    if (state.lastFrameMs > 50) state.slowFrames++;
+    if (sceneLoad) state.sceneLoad = sceneLoad;
+    if (state.frames % 30 === 0 && frameTimes.length) {
+      const ordered = frameTimes.slice().sort((a, b) => a - b);
+      state.frameAverageMs = ordered.reduce((sum, value) => sum + value, 0) / ordered.length;
+      state.frameP95Ms = ordered[Math.min(ordered.length - 1, Math.ceil(ordered.length * .95) - 1)];
+      state.frameMaxMs = ordered[ordered.length - 1];
+    }
     const now = performance.now();
     if (!enabled && now - state.lastSampleAt < 5000) return;
     state.lastSampleAt = now;
