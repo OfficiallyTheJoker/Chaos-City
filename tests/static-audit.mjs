@@ -108,11 +108,11 @@ assert.match(main,/const railwayStationBuilding=makeBuilding\(stationParcel\.x,s
 assert.match(main,/railwayStationBuilding\.railwayStation=true|railwayStation:true/,"Central station must carry its dedicated architecture identity");
 assert.match(main,/massHeight:56,railwayStation:true,accessible:false,locked:true/,"Central station must remain inaccessible");
 assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
-assert.match(rendering,/const cars=\[\{x:0,engine:true\},\{x:-84,engine:false\},\{x:-168,engine:false\}\]/,"Train must retain its three connected rolling-stock sections");
-assert.match(rendering,/Roof plane, raised roof lip and narrow reflected highlight/,"Train carriages must have a distinct 2.5D roof plane");
+assert.match(rendering,/const vehicles=\[\{x:0,kind:"locomotive",length:108\},\{x:-116,kind:"coach",length:96\},\{x:-220,kind:"coach",length:96\}\]/,"Train must retain one locomotive and two passenger coaches");
+assert.match(rendering,/Raised roof slab and bright edge catch/,"Passenger coaches must have distinct raised 2.5D roof planes");
 assert.match(rendering,/function drawLocomotive\(x\)/,"Train must have a dedicated locomotive renderer");
 assert.match(rendering,/function drawCoach\(x,index\)/,"Locomotive must retain two separate passenger coaches");
-assert.match(rendering,/Raised cab is raised above the long hood/,"Locomotive must have a raised cab distinct from its engine hood");
+assert.match(rendering,/Cab is raised above the long hood with a separate roof and front glazing/,"Locomotive must have a raised cab distinct from its engine hood");
 assert.match(rendering,/drawBogie\(x-31\);drawBogie\(x\+31\)/,"Locomotive must have two detailed wheel bogies");
 assert.match(rendering,/Front pilot \/ plow and central knuckle coupler/,"Locomotive must have a heavy front pilot and coupler");
 assert.match(rendering,/Roof panels, raised fan housings and exhaust stacks/,"Locomotive must show roof machinery and exhaust details");
