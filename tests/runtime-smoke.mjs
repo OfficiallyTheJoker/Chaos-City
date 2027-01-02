@@ -70,11 +70,18 @@ try {
     const a = window.ChaosRendering.visiblePropsInBounds(first, 0, 0, 100, 100).map(item => item.id);
     const b = window.ChaosRendering.visiblePropsInBounds(second, 0, 0, 100, 100).map(item => item.id);
     const aAgain = window.ChaosRendering.visiblePropsInBounds(first, 0, 0, 100, 100).map(item => item.id);
-    return { a, b, aAgain };
+    const crowded = Array.from({ length: 5000 }, (_, id) => ({
+      id, x: 1200 + (id % 100) * 320, y: 1200 + Math.floor(id / 100) * 320
+    }));
+    crowded.push({ id: "camera-local", x: 20, y: 20 });
+    const crowdedVisible = window.ChaosRendering.visiblePropsInBounds(crowded, 0, 0, 100, 100);
+    return { a, b, aAgain, crowdedCount: crowdedVisible.length, crowdedIds: crowdedVisible.map(item => item.id) };
   });
   assert.deepEqual(propIndexProbe.a, ["near-a", "near-b"], "Camera-local prop index included offscreen objects or changed painter order");
   assert.deepEqual(propIndexProbe.b, ["other-near"], "Independent prop collections must keep separate spatial indexes");
   assert.deepEqual(propIndexProbe.aAgain, propIndexProbe.a, "Querying another collection must not invalidate the first spatial index");
+  assert.equal(propIndexProbe.crowdedCount, 1, "Camera-local rendering must cull 5,000 offscreen props in a crowded city");
+  assert.deepEqual(propIndexProbe.crowdedIds, ["camera-local"], "Crowded prop culling must preserve the one visible item");
 
   const depthProbe = await page.evaluate(() => {
     const render = window.ChaosRendering;
@@ -230,6 +237,11 @@ try {
       canvasWidth: canvas?.width || 0,
       canvasHeight: canvas?.height || 0,
       frameSamples: checks?.frames || 0,
+      frameAverageMs: checks?.frameAverageMs ?? null,
+      frameP95Ms: checks?.frameP95Ms ?? null,
+      frameMaxMs: checks?.frameMaxMs ?? null,
+      slowFrames: checks?.slowFrames ?? null,
+      sceneLoad: checks?.sceneLoad ?? null,
       worldChecked: checks?.worldChecked || false,
       issues: checks?.issues || [],
       sampledPixel: sample ? Array.from(sample) : null,
@@ -256,6 +268,10 @@ try {
   assert.equal(result.worldChecked, true, "World integrity checks did not execute");
   assert.ok(result.canvasWidth > 0 && result.canvasHeight > 0, "Game canvas has no drawable size");
   assert.ok(result.frameSamples >= 30, "Game loop did not continue rendering for the smoke-test window");
+  assert.ok(Number.isFinite(result.frameAverageMs) && Number.isFinite(result.frameP95Ms) &&
+    Number.isFinite(result.frameMaxMs), "Rolling frame-time diagnostics did not produce usable metrics");
+  assert.ok(result.frameP95Ms < 120 && result.frameMaxMs < 500,
+    "Baseline desktop rendering exceeded the generous frame-time regression budget");
   assert.equal(result.diagnosticsVisible, true, "Debug diagnostics panel did not render");
   assert.ok(result.guardProbe.some(issue => issue.includes("city block grid")), "Runtime guard missed invalid block-grid geometry");
   assert.ok(result.guardProbe.some(issue => issue.includes("extends beyond world bounds")), "Runtime guard missed out-of-bounds building geometry");
@@ -350,6 +366,15 @@ try {
   assertMobileLayout(landscapeLayout, "landscape");
   const portraitLayout = await inspectMobileLayout(390, 844);
   assertMobileLayout(portraitLayout, "portrait");
+  const mobilePerformance = await mobilePage.evaluate(() => {
+    const state = window.ChaosRuntimeChecks?.getState();
+    return { frames: state?.frames || 0, p95: state?.frameP95Ms ?? null, max: state?.frameMaxMs ?? null };
+  });
+  assert.ok(mobilePerformance.frames >= 30, "Mobile viewport did not sustain enough rendered frames for a performance sample");
+  assert.ok(Number.isFinite(mobilePerformance.p95) && Number.isFinite(mobilePerformance.max),
+    "Mobile rendering did not expose rolling frame-time metrics");
+  assert.ok(mobilePerformance.p95 < 150 && mobilePerformance.max < 500,
+    "Emulated mobile rendering exceeded the generous frame-time regression budget");
   assert.deepEqual(pageErrors, [], "Desktop resize raised an uncaught JavaScript exception");
   assert.deepEqual(mobilePageErrors, [], "Touch-device orientation changes raised an uncaught JavaScript exception");
   console.log("PASS browser runtime smoke test:", JSON.stringify({
@@ -357,6 +382,9 @@ try {
     canvas: [result.canvasWidth, result.canvasHeight],
     mobileCanvas: [mobileCanvas.width, mobileCanvas.height],
     mobileTargets: ["landscape", "portrait"],
+    desktopFrameP95Ms: Number(result.frameP95Ms.toFixed(1)),
+    mobileFrameP95Ms: Number(mobilePerformance.p95.toFixed(1)),
+    crowdedPropsVisible: propIndexProbe.crowdedCount,
     runtimeIssues: result.issues.length
   }));
 } finally {
