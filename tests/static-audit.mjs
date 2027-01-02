@@ -55,8 +55,8 @@ for (const ch of css) {
 assert.equal(balance, 0, "CSS braces are unbalanced");
 console.log("PASS CSS brace balance");
 assert.match(worldGeneration,/type:"alley"/,"City generator must create dedicated pedestrian alley corridors");
-assert.match(worldGeneration,/building\.accessible=true/,"Every generated active building must be marked accessible");
-assert.match(worldGeneration,/building\.locked=false/,"Generated buildings must not carry locked access state");
+assert.match(worldGeneration,/building\.accessible=false/,"Generated buildings must default to inaccessible");
+assert.match(worldGeneration,/building\.locked=true/,"Generated buildings must default to locked access state");
 assert.match(worldGeneration,/const pattern=Math\.floor\(seeded\(blockId\*73\.17\)\*3\)/,"City blocks must use varied deterministic parcel layouts");
 assert.match(main,/styleIndex===null\?id%styles\.length:styleIndex/,"Building styles must accept randomized adjacency-safe selections");
 const worldContext={window:{}};
@@ -72,7 +72,7 @@ worldContext.window.ChaosWorldGeneration.generateBaseCityGeometry({
 });
 assert.ok(generatedBuildings.length>250,"Mixed city generation must populate the city with varied building parcels");
 assert.ok(generatedProps.filter(p=>p.type==="alley").length>100,"Mixed city generation must create a substantial alley network");
-assert.ok(generatedBuildings.every(b=>b.accessible===true&&b.locked===false&&b.entryPoint),"Every active generated building must be unlocked and have an entrance");
+assert.ok(generatedBuildings.every(b=>b.accessible===false&&b.locked===true&&b.entryPoint),"Every generated building must default to locked while retaining its exterior entry marker");
 for(let i=0;i<generatedBuildings.length;i++)for(let j=i+1;j<generatedBuildings.length;j++){
   const a=generatedBuildings[i],b=generatedBuildings[j];
   const overlapY=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
@@ -100,8 +100,12 @@ assert.match(main,/const alleyways=props\.filter\(prop=>prop\.type==="alley"\)/,
 assert.match(main,/alleyways\.forEach\(p=>/,"Alley corridors must be rendered as pedestrian-only city space");
 assert.match(main,/let interiorGarage=null,interiorHome=null,interiorBuilding=null/,"All active buildings must have a supported interior state");
 assert.match(main,/buildings\.filter\(b=>b\.accessible&&!b\.locked&&b\.entryPoint\)/,"Only unlocked, accessible buildings may be entered");
+assert.match(main,/const publicInterior=!!b\.publicDealership\|\|b\.type==="shop"\|\|b\.type==="stripClub"/,"Only garages, ammo markets and strip clubs may be accessible");
+assert.match(main,/b\.accessible=publicInterior;\s*b\.locked=!publicInterior/,"All other building types must be sealed by the access whitelist");
+assert.match(main,/if\(b\.type==="stripClub"\)[\s\S]*?LIVE STAGE/,"Strip club interiors must show clothed stage performers");
 assert.match(main,/const railwayStationBuilding=makeBuilding\(stationParcel\.x,stationParcel\.y,stationParcel\.w,stationParcel\.h,91001,1\)/,"Central station must be a real 2.5D building parcel");
 assert.match(main,/railwayStationBuilding\.railwayStation=true|railwayStation:true/,"Central station must carry its dedicated architecture identity");
+assert.match(main,/massHeight:56,railwayStation:true,accessible:false,locked:true/,"Central station must remain inaccessible");
 assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
 assert.match(main,/buildings\.filter\(b=>b\.type==="shop"\)\.forEach\(b=>\{\s*b\.marketOpen=true;b\.accessible=true;b\.locked=false/,"Every ammo market must be visibly open and unlocked");
 assert.match(main,/marketBuildings\.every\(shop=>buildingGap\(b,shop\)>=190\)/,"Public garages must be at least 190 world units clear of every ammo market");
