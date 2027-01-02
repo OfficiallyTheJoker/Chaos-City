@@ -5192,7 +5192,7 @@ function drawFreewaySupportPlots(){
         return {b,d:Math.hypot(dx,dy)};
       }).filter(entry=>entry.d<64).sort((a,b)=>a.d-b.d)[0]:null;
       const garage=nearest(publicGarages,b=>garageEntrance(b),42);
-      const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,46);
+      const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,38);
       const parkRide=nearest(parkRides,r=>r,68);
       const midwayGame=nearest(carnivalGames,g=>g,54);
       const attraction=nearest(attractionZones,z=>z.entry,76);
