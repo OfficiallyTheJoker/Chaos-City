@@ -5050,28 +5050,48 @@ function drawFreewaySupportPlots(){
     if(!button)return;
     let action="";
     const distance=(x,y)=>Math.hypot(player.x-x,player.y-y);
+    const nearest=(items,getPoint,range)=>{
+      return items.map(item=>({item,d:distance(getPoint(item).x,getPoint(item).y)}))
+        .filter(entry=>entry.d<range).sort((a,b)=>a.d-b.d)[0];
+    };
+    // Mirror interact() priority so the mobile label always names the action
+    // that the button will actually perform at overlapping locations.
     if(progressionPanelOpen)action="CLOSE";
+    else if(!flagGunFound&&distance(flagGunDrop.x,flagGunDrop.y)<82)action="COLLECT";
     else if(interiorHome||interiorGarage)action="EXIT";
-    else if(activeVehicle){
-      action=distance(homeGarage.x,homeGarage.y)<100?"STORE":"EXIT";
-      if(gasStations.some(g=>{const p=gasStationPump(g);return Math.hypot(activeVehicle.x-p.x,activeVehicle.y-p.y)<105;}))action="FUEL";
-    }else{
-      const property=properties.map(p=>({p,d:distance(houseEntrance(p).x,houseEntrance(p).y)})).filter(v=>v.d<48).sort((a,b)=>a.d-b.d)[0];
-      const garage=publicGarages.map(b=>({b,d:distance(garageEntrance(b).x,garageEntrance(b).y)})).filter(v=>v.d<42).sort((a,b)=>a.d-b.d)[0];
-      const attraction=attractionZones.map(z=>({z,d:distance(z.entry.x,z.entry.y)})).filter(v=>v.d<92).sort((a,b)=>a.d-b.d)[0];
-      const midwayGame=carnivalGames.map(g=>({g,d:distance(g.x,g.y)})).filter(v=>v.d<54).sort((a,b)=>a.d-b.d)[0];
-      const parkRide=parkRides.map(r=>({r,d:distance(r.x,r.y)})).filter(v=>v.d<68).sort((a,b)=>a.d-b.d)[0];
-      const vehicle=vehicles.filter(v=>v.health>0&&distance(v.x,v.y)<76).sort((a,b)=>distance(a.x,a.y)-distance(b.x,b.y))[0];
-      if(midwayGame)action=midwayGame.g.prompt;
-      else if(parkRide)action=parkRide.r.type==="circus"?"SHOW":"RIDE";
-      else if(property)action=property.p.owned?"ENTER":"BUY";
-      else if(garage)action="ENTER";
-      else if(attraction)action=attraction.z.type==="carnival"?"RIDE":"SHOW";
-      else if(distance(safehouse.x,safehouse.y)<76)action="SAFE";
+    else if(activeContract&&contractCarrierDrop&&distance(contractCarrierDrop.x,contractCarrierDrop.y)<62)action="RECOVER";
+    else if(activeContract&&distance(activeContract.x,activeContract.y)<58)action="CLAIM";
+    else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)action="JOB";
+    else if(encounter&&distance(encounter.x,encounter.y)<62)action="EVENT";
+    else if(!tournament.active&&distance(raceStart.x,raceStart.y)<76)action="RACE";
+    else if(!specialUnlocked&&distance(packageDrop.x,packageDrop.y)<105)action="PICKUP";
+    else{
+      const property=nearest(properties,p=>houseEntrance(p),48);
+      const fuel=gasStations.map(g=>({g,p:gasStationPump(g)}))
+        .map(entry=>({item:entry.g,d:distance(activeVehicle||player,entry.p)}))
+        .filter(entry=>entry.d<76).sort((a,b)=>a.d-b.d)[0];
+      const market=flagGunFound&&!activeVehicle?buildings.filter(b=>b.type==="shop").map(b=>{
+        const dx=Math.max(b.x-player.x,0,player.x-(b.x+b.w));
+        const dy=Math.max(b.y-player.y,0,player.y-(b.y+b.h));
+        return {b,d:Math.hypot(dx,dy)};
+      }).filter(entry=>entry.d<64).sort((a,b)=>a.d-b.d)[0]:null;
+      const garage=nearest(publicGarages,b=>garageEntrance(b),42);
+      const parkRide=nearest(parkRides,r=>r,68);
+      const midwayGame=nearest(carnivalGames,g=>g,54);
+      const attraction=nearest(attractionZones,z=>z.entry,76);
+      const vehicle=vehicles.filter(v=>v.health>0).map(v=>({v,d:distance(v.x,v.y)}))
+        .filter(entry=>entry.d<58).sort((a,b)=>a.d-b.d)[0];
+      if(property)action=activeVehicle?"PARK OUTSIDE":property.item.owned?"ENTER":"BUY";
+      else if(fuel)action=activeVehicle?"FUEL":"PULL UP";
+      else if(market)action="MARKET";
+      else if(garage)action=activeVehicle?"PARK OUTSIDE":"ENTER";
+      else if(activeVehicle)action=distance(homeGarage.x,homeGarage.y)<92?"STORE":"EXIT";
+      else if(parkRide)action=parkRide.item.type==="circus"?"SHOW":"RIDE";
+      else if(midwayGame)action=midwayGame.item.prompt;
+      else if(attraction)action=attraction.item.type==="carnival"?"RIDE":"SHOW";
+      else if(distance(safehouse.x,safehouse.y)<76)action="SAFEHOUSE";
       else if(distance(homeGarage.x,homeGarage.y)<82)action="GARAGE";
       else if(vehicle)action="ENTER";
-      else if(activeContract&&distance(activeContract.x,activeContract.y)<58)action="CLAIM";
-      else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)action="JOB";
     }
     button.textContent=action||"INTERACT";
     button.classList.toggle("interaction-ready",!!action);
