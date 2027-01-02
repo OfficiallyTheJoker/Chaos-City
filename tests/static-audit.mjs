@@ -280,7 +280,7 @@ assert.match(main,/Math\.max\(0,distance-54\)/,"The stop line must leave the int
 
 console.log("PASS deterministic traffic reset, spaced lanes, signal phases, and safe following");
 
-assert.match(worldGeneration,/Deterministic sidewalk furniture: paired curbside benches, waste bins and utility cabinets/);
+assert.match(worldGeneration,/Deterministic street furniture remains on sidewalks, clear of alley corridors/);
 assert.match(worldGeneration,/type:"bench"/);
 assert.match(worldGeneration,/type:"bin"/);
 assert.match(worldGeneration,/type:"utility"/);
