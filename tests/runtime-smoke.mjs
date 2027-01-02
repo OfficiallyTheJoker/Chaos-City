@@ -228,6 +228,33 @@ try {
   }
   console.log("PASS foreground tree and building occlusion respect player, vehicle, pedestrian and traffic depth");
 
+  const busyCityScenario = await page.evaluate(() =>
+    window.ChaosCityDiagnostics?.triggerBusyCityRegressionScenario() || null
+  );
+  assert.ok(busyCityScenario, "Debug-only busy-city scenario hook did not initialize");
+  assert.equal(busyCityScenario.created, 5, "Busy-city fixture must create three fires and two medical calls");
+  assert.equal(busyCityScenario.activeIncidents, 5, "Busy-city fixture must reach the five-incident dispatch cap");
+  assert.ok(busyCityScenario.emergencyVehicles >= 5, "Simultaneous calls must dispatch fire and medical vehicles");
+  assert.ok(busyCityScenario.sceneSupport <= 4, "Fire and medical calls must share the four-officer scene-support cap");
+  assert.ok(busyCityScenario.pursuitFoot <= 4 && busyCityScenario.pursuitCruisers <= 2,
+    "A simultaneous pursuit must remain within the four-officer/two-cruiser response cap");
+  await page.waitForTimeout(2200);
+  const busyCityPerformance = await page.evaluate(() => {
+    const state = window.ChaosRuntimeChecks?.getState();
+    return {
+      frames: state?.frames || 0, p95: state?.frameP95Ms ?? null, max: state?.frameMaxMs ?? null,
+      sceneLoad: state?.sceneLoad ?? null
+    };
+  });
+  assert.ok(busyCityPerformance.frames >= 150, "Busy-city scenario did not continue rendering");
+  assert.ok(Number.isFinite(busyCityPerformance.p95) && Number.isFinite(busyCityPerformance.max),
+    "Busy-city scenario did not produce frame-time metrics");
+  assert.ok(busyCityPerformance.p95 < 120 && busyCityPerformance.max < 500,
+    "Simultaneous incidents and pursuit exceeded the desktop frame-time regression budget");
+  assert.ok(busyCityPerformance.sceneLoad?.activeIncidents >= 5 &&
+    busyCityPerformance.sceneLoad?.emergencyVehicles >= 5,
+    "Runtime load telemetry did not capture the simultaneous emergency scene");
+
   const result = await page.evaluate(() => {
     const canvas = document.getElementById("game");
     const checks = window.ChaosRuntimeChecks?.getState();
@@ -385,6 +412,9 @@ try {
     desktopFrameP95Ms: Number(result.frameP95Ms.toFixed(1)),
     mobileFrameP95Ms: Number(mobilePerformance.p95.toFixed(1)),
     crowdedPropsVisible: propIndexProbe.crowdedCount,
+    busyCityIncidents: busyCityScenario.activeIncidents,
+    busyCityPursuitUnits: [busyCityScenario.pursuitFoot, busyCityScenario.pursuitCruisers],
+    busyCityFrameP95Ms: Number(busyCityPerformance.p95.toFixed(1)),
     runtimeIssues: result.issues.length
   }));
 } finally {
