@@ -130,9 +130,9 @@ const cruiserMovement = main.match(/function movePoliceCruiser\(car,target,speed
 assert.ok(cruiserMovement, "Police cruiser road navigation must exist");
 assert.match(cruiserMovement,/const routeMissing=!car\.roadRoute\|\|!car\.roadRoute\.length/,"Emergency cruisers must detect an uninitialized road route");
 assert.match(cruiserMovement,/if\(\(routeMissing\|\|\(\(targetShift\|\|routeFinished\|\|car\.roadStuckTime>\.35\)\&\&car\.roadRouteTimer<=0\)\)\&\&car\.roadRouteTimer<=0\)/,"Missing emergency routes must respect their stagger timer instead of pathfinding in one burst");
-assert.match(main,/roadRouteTimer:\(\(nextEmergencyVehicleId-1\)%5\)\*\.24/,"Simultaneous fire and EMS dispatches must stagger road-route searches");
-assert.match(main,/roadRouteTimer=\.16\+\(\(unit\.id\|\|0\)%5\)\*\.2/,"Incident cruisers must stagger route construction after dispatch");
-assert.match(main,/unit\.roadRouteTimer=\.14\+Math\.max\(0,responseIndex\)\*\.24/,"Pursuit cruisers must stagger their first road-graph searches");
+assert.match(main,/roadRouteTimer:\(\+\+roadRouteDispatchSequence%8\)\*\.22/,"Emergency dispatches must stagger road-route searches");
+assert.match(main,/roadRouteTimer=\(\+\+roadRouteDispatchSequence%8\)\*\.22/,"Incident cruisers must stagger route construction after dispatch");
+assert.match(main,/unit\.roadRouteTimer=\(\+\+roadRouteDispatchSequence%8\)\*\.22/,"Pursuit cruisers must stagger their first road-graph searches");
 assert.match(cruiserMovement, /car\.roadHeading\+=clamp\(delta,-5\.2\*dt,5\.2\*dt\)/, "Cruiser steering must be rate limited");
 assert.match(cruiserMovement, /const nx=car\.x\+\(horizontal\?direction\*step:0\)/, "Cruisers must move only along the current horizontal road segment");
 assert.match(cruiserMovement, /const ny=car\.y\+\(horizontal\?0:direction\*step\)/, "Cruisers must move only along the current vertical road segment");
@@ -906,6 +906,8 @@ assert.ok(main.includes("Math.hypot(unit.x-incident.x,unit.y-incident.y)<175"),"
 assert.ok(main.includes("function buildPoliceRoadPath(start,goal)"),"Vehicle navigation must use a road-intersection graph for alternate routes around blocked streets");
 assert.ok(main.includes("const directions=[[1,0],[-1,0],[0,1],[0,-1]]"),"Road graph movement must connect only orthogonal street segments");
 assert.ok(main.includes("const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection)"),"Emergency routes must use the connected road graph rather than diagonal building shortcuts");
+assert.match(main,/\.sort\(\(a,b\)=>Math\.hypot\(a\.x-target\.x,a\.y-target\.y\)-Math\.hypot\(b\.x-target\.x,b\.y-target\.y\)\)/,"Emergency road routing must try the closest connector first");
+assert.match(main,/for\(const connector of startOptions\)[\s\S]*?return clean;[\s\S]*?return \[start\]/,"Emergency road routing must stop after its first valid route and use the alternate connector only as fallback");
 console.log("PASS emergency road graph finds alternate orthogonal routes around blocked segments");
 
 assert.ok(main.includes("const clearRoadAccess=car.roadRouteIndex===1"),"Emergency vehicles must be allowed to reach the nearest road from a clear station exit without being frozen off-road");
