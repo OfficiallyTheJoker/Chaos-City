@@ -4761,7 +4761,7 @@ function drawFreewaySupportPlots(){
       showToast("ENTERED "+nearbyGarage.b.label+" · DEALERSHIP OPEN");
       openProgressionPanel("garage");return;
     }
-    const nearbyBuilding=buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint).map(b=>({b,d:Math.hypot(player.x-b.entryPoint.x,player.y-b.entryPoint.y)})).filter(v=>v.d<(v.b.railwayStation?46:38)).sort((a,b)=>a.d-b.d)[0];
+    const nearbyBuilding=buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint).map(b=>({b,d:Math.hypot(player.x-b.entryPoint.x,player.y-b.entryPoint.y)})).filter(v=>v.d<38).sort((a,b)=>a.d-b.d)[0];
     if(nearbyBuilding){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}interiorBuilding=nearbyBuilding.b;player.moving=false;showToast("ENTERED "+nearbyBuilding.b.label+" · BUILDING OPEN");return;}
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
     const nearbyParkRide=parkRides.map(r=>({r,d:Math.hypot(player.x-r.x,player.y-r.y)})).filter(v=>v.d<68).sort((a,b)=>a.d-b.d)[0];
