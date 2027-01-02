@@ -511,7 +511,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const seeded = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-  function makeBuilding(x, y, w, h, id) {
+  function makeBuilding(x, y, w, h, id, styleIndex=null) {
     const styles = [
       { color:"#21192a", roof:"#383044", neon:"#8529cf", label:"HOTEL", type:"tower" },
       { color:"#1b2029", roof:"#343d4b", neon:"#39d353", label:"ARCADE", type:"glass" },
@@ -519,7 +519,7 @@
       { color:"#1a2427", roof:"#30423e", neon:"#39d353", label:"MARKET", type:"shop" },
       { color:"#211b29", roof:"#3d2d4b", neon:"#d56cff", label:"CLUB", type:"club" }
     ];
-    const selected={...styles[id%styles.length]};
+    const selected={...styles[styleIndex===null?id%styles.length:styleIndex]};
     // Some nightlife venues are adult-only strip clubs; the rest remain regular clubs.
     if(selected.type==="club" && id%10===4){
       selected.label="STRIP CLUB";
@@ -3165,6 +3165,14 @@ function drawFreewaySupportPlots(){
     // Pitch the ground plane before translating the camera; camera.y stays in world coordinates.
     // This keeps the player anchored while travelling north or south.
     ctx.translate(0,cameraOffsetY());ctx.scale(1,CAMERA_PITCH);ctx.translate(-camera.x,-camera.y);
+    // Pedestrian-only alley cuts between mixed-use parcels; kept clear of road lanes.
+    props.forEach(p=>{
+      if(p.type!=="alley"||p.x+p.w<camera.x-40||p.y+p.h<camera.y-40||p.x>camera.x+width+40||p.y>camera.y+height/CAMERA_PITCH+40)return;
+      ctx.fillStyle="#171c22";ctx.fillRect(p.x,p.y,p.w,p.h);
+      ctx.fillStyle="#2b3038";ctx.fillRect(p.x+2,p.y+2,Math.max(0,p.w-4),Math.max(0,p.h-4));
+      ctx.strokeStyle="#8b929d35";ctx.lineWidth=1;ctx.setLineDash([5,7]);ctx.strokeRect(p.x+4,p.y+4,Math.max(0,p.w-8),Math.max(0,p.h-8));ctx.setLineDash([]);
+      ctx.fillStyle="#0a0e13";ctx.fillRect(p.x,p.y,Math.min(3,p.w),p.h);ctx.fillRect(p.x,p.y, p.w,Math.min(3,p.h));
+    });
     // PASS 1 · Ground plane, road grid, intersections and street markings.
     // Asphalt, sidewalks, curb seams and detailed lane markings.
     ctx.fillStyle="#11161b";ctx.fillRect(0,0,WORLD.w,WORLD.h);
