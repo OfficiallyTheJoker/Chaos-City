@@ -615,7 +615,7 @@ assert.match(main, /activeIncidents:cityIncidents\.length,emergencyVehicles:emer
 assert.match(main, /roadRageEvents:roadRageEvents\.length,trafficAccidents:trafficAccidents\.length/, "Debug diagnostics must expose ambient street-event load");
 assert.match(main, /window\.ChaosCityDiagnostics=Object\.freeze\(/, "Busy-city regression hooks must be available only through the diagnostics-enabled test surface");
 assert.match(main, /triggerBusyCityRegressionScenario\(\)/, "Browser smoke test must be able to trigger a real simultaneous incident and pursuit scenario");
-assert.match(main, /const fireTargets=buildings\.filter\(b=>!b\.onFire&&!b\.facilityId/, "Busy-city test fixture must use real eligible city buildings");
+assert.match(main, /const fireTargets=\[\];[\s\S]*?fireTargets\.every\(other=>Math\.hypot\(center\.x-\(other\.x\+other\.w\/2\),center\.y-\(other\.y\+other\.h\/2\)\)>=180\)/, "Busy-city fixture must choose separated eligible fire scenes so dispatch does not merge them");
 assert.match(main, /const medicalTargets=pedestrians\.filter\(p=>!p\.dead&&!p\.injured/, "Busy-city test fixture must use real eligible civilians");
 assert.match(runtimeSmoke, /busyCityScenario\.activeIncidents, 5/, "Browser smoke test must verify five simultaneous emergency incidents");
 assert.match(runtimeSmoke, /busyCityScenario\.pursuitFoot <= 4 && busyCityScenario\.pursuitCruisers <= 2/, "Browser smoke test must verify compact police pursuit limits");
