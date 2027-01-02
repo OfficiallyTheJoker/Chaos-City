@@ -787,8 +787,8 @@ assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be
 assert.match(rendering,/CAMERA_PITCH, cityClock = 0/,"Train renderer must receive its animation clock explicitly");
 assert.match(main,/drawCityTrain\(\{ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock\}\)/,"Train animation clock must be passed into the renderer");
 assert.match(rendering,/ctx\.moveTo\(-52,8\);ctx\.lineTo\(-61,8\);ctx\.moveTo\(-162,8\);ctx\.lineTo\(-171,8\);ctx\.stroke\(\)/,"Locomotive and passenger coaches must remain visibly coupled");
-assert.match(rendering,/const cars=\[\{x:0,engine:true\},\{x:-84,engine:false\},\{x:-168,engine:false\}\]/,"Train must retain its three connected rolling-stock sections");
-assert.match(rendering,/Roof plane, raised roof lip and narrow reflected highlight/,"Train carriages must have a distinct 2.5D roof plane");
+assert.match(rendering,/const vehicles=\[\{x:0,kind:"locomotive",length:108\},\{x:-116,kind:"coach",length:96\},\{x:-220,kind:"coach",length:96\}\]/,"Train must retain one locomotive and two passenger coaches");
+assert.match(rendering,/Raised roof slab and bright edge catch/,"Passenger coaches must have distinct raised 2.5D roof planes");
 assert.match(rendering,/drawBogie\(x-27\);drawBogie\(x\+27\)/,"Passenger coaches must retain detailed bogies and axles");
 assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
 assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
