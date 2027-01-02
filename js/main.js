@@ -1552,6 +1552,9 @@
     const spawn=nearestEmergencyRoadSpawn(station||{x:x+WORLD.block,y:y+WORLD.block});
     const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:0,roadStuckTime:0,roadHeading:0};
     emergencyVehicles.push(unit);incident.unitId=unit.id;
+    // Fire scenes receive a compact two-officer perimeter; medical calls get
+    // one officer for traffic/crowd control. A shared cap prevents city-wide pileups.
+    dispatchEmergencySceneSupport(x,y,type);
     worldEventMessage=(type==="fire"?"STRUCTURE FIRE":"CIVILIAN INJURED")+" · "+(type==="fire"?"FIRE & RESCUE":"EMS")+" DISPATCHED";
     return incident;
   }
@@ -1700,12 +1703,31 @@
     const selected=candidates[0];
     if(!selected)return null;
     const unit=selected.unit;
-    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds:reason==="NATURAL DISASTER PERIMETER"?14:5};
+    const holdSeconds=reason==="NATURAL DISASTER PERIMETER"?14:
+      reason==="FIRE SCENE"?12:reason==="MEDICAL SCENE"?9:5;
+    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds};
     unit.responding=true;
     if(selected.kind==="foot"){unit.navPath=[];unit.navIndex=0;unit.navTimer=0;}
     else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=0;unit.roadStuckTime=0;}
     worldEventMessage=(selected.kind==="cruiser"?"CRUISER":"OFFICER")+" DISPATCHED · "+reason;
     return unit;
+  }
+  function dispatchEmergencySceneSupport(x,y,type){
+    const reason=type==="fire"?"FIRE SCENE":"MEDICAL SCENE";
+    const activeSceneResponders=[...policeUnits,...policeVehicles]
+      .filter(unit=>unit.health>0&&unit.incidentTarget&&
+        (unit.incidentTarget.reason==="FIRE SCENE"||unit.incidentTarget.reason==="MEDICAL SCENE")).length;
+    const citySceneCap=4,requested=type==="fire"?2:1;
+    const available=Math.max(0,citySceneCap-activeSceneResponders);
+    const count=Math.min(requested,available);
+    const radius=type==="fire"?68:48;
+    const dispatched=[];
+    for(let i=0;i<count;i++){
+      const angle=(i/count)*Math.PI*2+(type==="fire"?Math.PI/2:0);
+      const unit=dispatchPoliceToIncident(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,reason);
+      if(unit)dispatched.push(unit);
+    }
+    return dispatched;
   }
   function startRoadRageEvent(){
     const candidates=cityTraffic.filter(v=>!v.roadRageUntil&&Math.abs(v.currentSpeed??v.speed??60)>12);
