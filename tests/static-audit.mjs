@@ -110,12 +110,12 @@ assert.match(main,/massHeight:56,railwayStation:true,accessible:false,locked:tru
 assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
 assert.match(rendering,/const vehicles=\[\s*\{x:0,kind:"locomotive",length:108\},\s*\{x:-116,kind:"coach",length:96\},\s*\{x:-220,kind:"coach",length:96\}\s*\]/,"Train must retain one locomotive and two passenger coaches");
 assert.match(rendering,/Raised roof slab and bright edge catch/,"Passenger coaches must have distinct raised 2.5D roof planes");
-assert.match(rendering,/function drawLocomotive\(x\)/,"Train must have a dedicated locomotive renderer");
-assert.match(rendering,/function drawCoach\(x,index\)/,"Locomotive must retain two separate passenger coaches");
+assert.match(rendering,/const drawLocomotive=\(x\)=>/,"Train must have a dedicated locomotive renderer");
+assert.match(rendering,/const drawCoach=\(x,index\)=>/,"Locomotive must retain two separate passenger coaches");
 assert.match(rendering,/Cab is raised above the long hood with a separate roof and front glazing/,"Locomotive must have a raised cab distinct from its engine hood");
 assert.match(rendering,/drawBogie\(x-31\);drawBogie\(x\+31\)/,"Locomotive must have two detailed wheel bogies");
 assert.match(rendering,/Front pilot \/ plow and central knuckle coupler/,"Locomotive must have a heavy front pilot and coupler");
-assert.match(rendering,/Roof panels, raised fan housings and exhaust stacks/,"Locomotive must show roof machinery and exhaust details");
+assert.match(rendering,/Hood roof panels, raised fan housings and exhaust stacks/,"Locomotive must show roof machinery and exhaust details");
 assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
 assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
 assert.match(main,/buildings\.filter\(b=>b\.type==="shop"\)\.forEach\(b=>\{\s*b\.marketOpen=true;b\.accessible=true;b\.locked=false/,"Every ammo market must be visibly open and unlocked");
