@@ -5068,7 +5068,7 @@ function drawFreewaySupportPlots(){
     else{
       const property=nearest(properties,p=>houseEntrance(p),48);
       const fuel=gasStations.map(g=>({g,p:gasStationPump(g)}))
-        .map(entry=>({item:entry.g,d:distance(activeVehicle||player,entry.p)}))
+        .map(entry=>({item:entry.g,d:Math.hypot((activeVehicle||player).x-entry.p.x,(activeVehicle||player).y-entry.p.y)}))
         .filter(entry=>entry.d<76).sort((a,b)=>a.d-b.d)[0];
       const market=flagGunFound&&!activeVehicle?buildings.filter(b=>b.type==="shop").map(b=>{
         const dx=Math.max(b.x-player.x,0,player.x-(b.x+b.w));
