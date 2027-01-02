@@ -604,6 +604,31 @@
     b.civicFacility=true;
   });
 
+  // The central railway terminal is a real solid building parcel, not a flat sign.
+  // Clear its footprint first so the station has an unobstructed platform and a reliable collision hull.
+  const stationParcel={x:1080,y:1348,w:240,h:102};
+  for(let i=buildings.length-1;i>=0;i--)if(
+    buildings[i].x<stationParcel.x+stationParcel.w+10&&buildings[i].x+buildings[i].w>stationParcel.x-10&&
+    buildings[i].y<stationParcel.y+stationParcel.h+10&&buildings[i].y+buildings[i].h>stationParcel.y-10
+  )buildings.splice(i,1);
+  for(let i=props.length-1;i>=0;i--){const p=props[i],pw=p.w||0,ph=p.h||0;
+    if(p.x<stationParcel.x+stationParcel.w+14&&p.x+pw>stationParcel.x-14&&p.y<stationParcel.y+stationParcel.h+14&&p.y+ph>stationParcel.y-14)props.splice(i,1);
+  }
+  const railwayStationBuilding=makeBuilding(stationParcel.x,stationParcel.y,stationParcel.w,stationParcel.h,91001,1);
+  Object.assign(railwayStationBuilding,{
+    type:"glass",label:"CENTRAL STATION",neon:"#e6b94b",color:"#1c2a38",roof:"#526579",
+    massHeight:56,railwayStation:true,accessible:true,locked:false,
+    entryPoint:{x:1200,y:1476},alleyAccess:false
+  });
+  buildings.push(railwayStationBuilding);
+
+  // Every ammo market is visibly open and remains an unlocked public storefront.
+  buildings.filter(b=>b.type==="shop").forEach(b=>{
+    b.marketOpen=true;b.accessible=true;b.locked=false;
+    b.label="AMMO MARKET";
+    if(!b.entryPoint)b.entryPoint={x:b.x+b.w*.5,y:b.y+b.h+22};
+  });
+
   // Buildings stay sealed during this alpha. Enemy spawns and patrol nodes
   // are snapped to open streets/sidewalks after the city geometry is generated.
   function openGround(x,y,r=15) {
@@ -900,12 +925,17 @@
     freewayTraffic.push({id:n,x:160+n*((WORLD.w-320)/8),y:620+laneOffset,laneOffset,dir,speed:92+(n%3)*9,color:["#647b91","#9d5364","#477f91","#9a8148"][n%4],style:"sedan",vertical:false});
   }
   safehouse=nearestOpenGround(260,260,player.r);
-  // Public dealerships are real buildings, deliberately distributed across all four districts.
-  // Promote the nearest existing building at each district anchor so garage access is guaranteed.
+  // Public dealerships are selected from non-market parcels and kept well clear of every ammo-market frontage.
   const garageAnchors=[{x:600,y:300},{x:1800,y:300},{x:600,y:1500},{x:1800,y:1500}];
+  const buildingGap=(a,b)=>Math.hypot(Math.max(a.x-(b.x+b.w),b.x-(a.x+a.w),0),Math.max(a.y-(b.y+b.h),b.y-(a.y+a.h),0));
+  const marketBuildings=buildings.filter(b=>b.type==="shop");
+  const selectedGarageBuildings=[];
   garageAnchors.forEach((p,i)=>{
-    const b=buildings.slice().sort((a,b)=>Math.hypot(a.x+a.w/2-p.x,a.y+a.h/2-p.y)-Math.hypot(b.x+b.w/2-p.x,b.y+b.h/2-p.y))[0];
-    if(b){b.label="GARAGE";b.type="industrial";b.neon=i%2?"#39d353":"#e6b94b";b.roof="#40304b";b.color="#251b30";b.publicDealership=true;}
+    const candidates=buildings.filter(b=>b.type!=="shop"&&!b.publicHome&&!b.gasStation&&!b.civicFacility&&!b.publicDealership
+      &&marketBuildings.every(shop=>buildingGap(b,shop)>=190)
+      &&selectedGarageBuildings.every(other=>buildingGap(b,other)>=260));
+    const b=candidates.sort((a,b)=>Math.hypot(a.x+a.w/2-p.x,a.y+a.h/2-p.y)-Math.hypot(b.x+b.w/2-p.x,b.y+b.h/2-p.y))[0];
+    if(b){b.label="GARAGE";b.type="industrial";b.neon=i%2?"#39d353":"#e6b94b";b.roof="#40304b";b.color="#251b30";b.publicDealership=true;selectedGarageBuildings.push(b);}
   });
   const homeGarage=nearestOpenGround(390,260,player.r);
   const publicGarages=buildings.filter(b=>b.publicDealership);
@@ -3129,26 +3159,40 @@ function drawTreeOcclusion(){
   }
   function drawRailwayStation(){
     const y=1500;if(y<camera.y-100||y>camera.y+height/CAMERA_PITCH+100)return;
-    ctx.fillStyle="#171d26";ctx.fillRect(0,y-23,WORLD.w,46);ctx.fillStyle="#090e15";ctx.fillRect(0,y-18,WORLD.w,36);
-    for(let x=0;x<WORLD.w;x+=24){ctx.fillStyle="#755d46";ctx.fillRect(x,y-17,13,34);ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-15,2,30);}
-    [-10,10].forEach(o=>{ctx.fillStyle="#424b56";ctx.fillRect(0,y+o-2,WORLD.w,4);ctx.fillStyle="#b7c3cc";ctx.fillRect(0,y+o-1,WORLD.w,1.4);ctx.fillStyle="#101720";ctx.fillRect(0,y+o+1,WORLD.w,1);});
-    ctx.fillStyle="#02050a99";ctx.fillRect(1030,y-57,340,25);ctx.fillStyle="#4b5662";ctx.fillRect(1030,y-62,340,22);ctx.fillStyle="#9da8b3";ctx.fillRect(1030,y-62,340,3);ctx.fillStyle="#e6b94b";ctx.fillRect(1034,y-43,332,3);
-    ctx.fillStyle="#202a37";ctx.fillRect(1082,y-116,236,48);ctx.fillStyle="#526173";ctx.fillRect(1088,y-112,224,39);ctx.fillStyle="#0e1928";ctx.fillRect(1097,y-105,206,26);ctx.fillStyle="#162c3d";ctx.fillRect(1104,y-101,192,19);
-    ctx.fillStyle="#8edcff";ctx.globalAlpha=.65;for(let x=1110;x<1295;x+=31)ctx.fillRect(x,y-98,19,13);ctx.globalAlpha=1;
-    ctx.fillStyle="#e6b94b";ctx.font="900 12px Inter";ctx.textAlign="center";ctx.shadowColor="#e6b94b";ctx.shadowBlur=9;ctx.fillText("CHAOS CITY  ·  CENTRAL STATION",1200,y-121);ctx.shadowBlur=0;
-    ctx.fillStyle="#111a26";ctx.fillRect(1064,y-70,272,5);ctx.fillStyle="#8293a5";ctx.fillRect(1064,y-72,272,2);
-    [1072,1135,1265,1328].forEach(x=>{ctx.fillStyle="#687889";ctx.fillRect(x,y-70,4,24);ctx.fillStyle="#c5d0d8";ctx.fillRect(x,y-70,1,24);});
-    ctx.fillStyle="#f4d995";ctx.shadowColor="#f4d995";ctx.shadowBlur=8;[1080,1320].forEach(x=>{ctx.beginPath();ctx.arc(x,y-65,3,0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;
-    // Shared street corridor: paired trolley rails, dark ballast bed, sleepers and warning plates.
-    ctx.fillStyle="#0a1018";ctx.fillRect(0,y-19,WORLD.w,38);
-    for(let x=0;x<WORLD.w;x+=28){ctx.fillStyle="#705a43";ctx.fillRect(x,y-16,17,32);ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-14,2,28);}
+    // Raised passenger platform sits between the station entrance and the rail corridor.
+    ctx.fillStyle="#050a11";ctx.fillRect(1038,y-43,324,25);
+    ctx.fillStyle="#283442";ctx.fillRect(1040,y-46,320,23);
+    ctx.fillStyle="#8392a1";ctx.fillRect(1040,y-46,320,2);
+    ctx.fillStyle="#e6b94b";ctx.fillRect(1040,y-26,320,3);
+    ctx.fillStyle="#101923";ctx.fillRect(1047,y-42,306,13);
+    for(let x=1056;x<1348;x+=36){
+      ctx.fillStyle="#536474";ctx.fillRect(x,y-42,2,13);
+      ctx.fillStyle="#d6e1e9";ctx.fillRect(x+2,y-42,1,13);
+    }
+    // Platform lamps and a small shelter canopy complete the station grounds.
+    [1060,1340].forEach(x=>{
+      ctx.fillStyle="#172330";ctx.fillRect(x-3,y-82,6,38);
+      ctx.fillStyle="#8797a7";ctx.fillRect(x-1,y-82,2,35);
+      ctx.fillStyle="#f4d995";ctx.shadowColor="#f4d995";ctx.shadowBlur=9;
+      ctx.beginPath();ctx.arc(x,y-84,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    });
+    ctx.fillStyle="#101923";ctx.fillRect(1120,y-65,160,5);
+    ctx.fillStyle="#536579";ctx.fillRect(1123,y-63,154,2);
+    // Twin-track corridor: ballast, timber sleepers, steel rails and reflective edges.
+    ctx.fillStyle="#171d26";ctx.fillRect(0,y-23,WORLD.w,46);
+    ctx.fillStyle="#090e15";ctx.fillRect(0,y-18,WORLD.w,36);
+    for(let x=0;x<WORLD.w;x+=24){
+      ctx.fillStyle="#755d46";ctx.fillRect(x,y-17,13,34);
+      ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-15,2,30);
+    }
     [-10,10].forEach(offset=>{
       ctx.fillStyle="#171f2a";ctx.fillRect(0,y+offset-4,WORLD.w,8);
       ctx.fillStyle="#aebbc7";ctx.fillRect(0,y+offset-2,WORLD.w,2);
       ctx.fillStyle="#e0e7ed";ctx.fillRect(0,y+offset-1,WORLD.w,1);
       ctx.fillStyle="#080d14";ctx.fillRect(0,y+offset+2,WORLD.w,2);
     });
-    ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;ctx.fillRect(0,y-22,WORLD.w,2);ctx.fillRect(0,y+20,WORLD.w,2);ctx.globalAlpha=1;
+    ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;
+    ctx.fillRect(0,y-22,WORLD.w,2);ctx.fillRect(0,y+20,WORLD.w,2);ctx.globalAlpha=1;
   }
   function drawRailCrossingSignals(){
     window.ChaosRendering.drawRailCrossingSignals({ctx,WORLD,cityClock,railCrossingActive});
@@ -4154,6 +4198,21 @@ function drawFreewaySupportPlots(){
       ctx.fillStyle=b.neon;ctx.shadowColor=b.neon;ctx.shadowBlur=12;
       ctx.font=b.type==="stripClub"?"900 7px Inter":"900 9px Inter";
       ctx.textAlign="center";ctx.fillText(b.label,b.x+b.w/2,signY+15);ctx.shadowBlur=0;
+      if(b.marketOpen){
+        ctx.fillStyle="#39d353";ctx.fillRect(signX+signWidth-34,signY-9,32,9);
+        ctx.fillStyle="#06100a";ctx.font="900 6px Inter";ctx.fillText("OPEN",signX+signWidth-18,signY-2);
+      }
+      if(b.railwayStation){
+        // Illuminated terminal clock and platform wayfinding are mounted to the main facade.
+        const clockX=b.x+b.w*.5,clockY=b.y+b.h*.23;
+        ctx.fillStyle="#0a1420";ctx.beginPath();ctx.arc(clockX,clockY,13,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#e6b94b";ctx.lineWidth=2;ctx.stroke();
+        ctx.strokeStyle="#f4e5bd";ctx.lineWidth=1.5;ctx.beginPath();
+        ctx.moveTo(clockX,clockY);ctx.lineTo(clockX,clockY-7);ctx.moveTo(clockX,clockY);ctx.lineTo(clockX+6,clockY+3);ctx.stroke();
+        ctx.fillStyle="#dce8f0";ctx.font="900 7px Inter";ctx.textAlign="center";
+        ctx.fillText("PLATFORM 01",clockX,b.y+b.h*.69);
+        ctx.fillStyle="#e6b94b";ctx.fillRect(b.x+18,b.y+b.h-7,b.w-36,2);
+      }
       // Recessed entry portal, projecting canopy and shallow landing step.
       const entryX=b.x+b.w*.30,entryW=b.w*.40,entryY=b.y+b.h-21;
       ctx.fillStyle="#03060b";ctx.fillRect(entryX-3,entryY-3,entryW+6,21);
@@ -4174,8 +4233,9 @@ function drawFreewaySupportPlots(){
       ctx.fillStyle="#aeb9c633";ctx.fillRect(entryX-3,entryY-1,2,14);
       ctx.fillStyle="#00000055";ctx.fillRect(entryX+entryW+1,entryY-1,2,14);
       ctx.fillStyle=b.label==="GARAGE"?"#090e16":"#0a0d13";ctx.fillRect(b.x+b.w*.30,b.y+b.h-21,b.w*.40,16);
-      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#e6b94b";ctx.fillRect(b.x+b.w*.30,b.y+b.h-22,b.w*.40,2);
-      ctx.fillStyle=b.label==="GARAGE"?"#39d353":"#ff9a9e";ctx.font="bold 6px Inter";ctx.fillText(b.label==="GARAGE"?"PRESS E · OPEN":"LOCKED",b.x+b.w/2,b.y+b.h-26);
+      ctx.fillStyle=b.label==="GARAGE"||b.railwayStation?"#39d353":"#e6b94b";ctx.fillRect(b.x+b.w*.30,b.y+b.h-22,b.w*.40,2);
+      ctx.fillStyle=b.label==="GARAGE"||b.railwayStation?"#39d353":"#ff9a9e";ctx.font="bold 6px Inter";
+      ctx.fillText(b.railwayStation?"ENTER STATION":b.label==="GARAGE"?"PRESS E · OPEN":b.marketOpen?"OPEN · AMMO":"LOCKED",b.x+b.w/2,b.y+b.h-26);
       // Entrance lamps and corner beacon housings.
       [[b.x+7,b.y+7],[b.x+b.w-7,b.y+7],[b.x+7,b.y+b.h-7],[b.x+b.w-7,b.y+b.h-7]].forEach(([px,py])=>{
         ctx.fillStyle="#080b12";ctx.fillRect(px-3,py-3,6,6);
@@ -4701,7 +4761,7 @@ function drawFreewaySupportPlots(){
       showToast("ENTERED "+nearbyGarage.b.label+" · DEALERSHIP OPEN");
       openProgressionPanel("garage");return;
     }
-    const nearbyBuilding=buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint).map(b=>({b,d:Math.hypot(player.x-b.entryPoint.x,player.y-b.entryPoint.y)})).filter(v=>v.d<38).sort((a,b)=>a.d-b.d)[0];
+    const nearbyBuilding=buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint).map(b=>({b,d:Math.hypot(player.x-b.entryPoint.x,player.y-b.entryPoint.y)})).filter(v=>v.d<(v.b.railwayStation?46:38)).sort((a,b)=>a.d-b.d)[0];
     if(nearbyBuilding){if(activeVehicle){showToast("PARK OUTSIDE AND EXIT YOUR VEHICLE TO ENTER");return;}interiorBuilding=nearbyBuilding.b;player.moving=false;showToast("ENTERED "+nearbyBuilding.b.label+" · BUILDING OPEN");return;}
     if(activeVehicle){if(Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92){activeVehicle.owned=true;activeVehicle.stolen=false;activeVehicle.parkedAtHome=true;activeVehicle.occupied=false;activeVehicle.speed=0;showToast("VEHICLE STORED IN PERSONAL GARAGE");saveGame();activeVehicle=null;updateVehicleButton();return;}exitVehicle();return;}
     const nearbyParkRide=parkRides.map(r=>({r,d:Math.hypot(player.x-r.x,player.y-r.y)})).filter(v=>v.d<68).sort((a,b)=>a.d-b.d)[0];
@@ -5132,7 +5192,7 @@ function drawFreewaySupportPlots(){
         return {b,d:Math.hypot(dx,dy)};
       }).filter(entry=>entry.d<64).sort((a,b)=>a.d-b.d)[0]:null;
       const garage=nearest(publicGarages,b=>garageEntrance(b),42);
-      const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,38);
+      const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,46);
       const parkRide=nearest(parkRides,r=>r,68);
       const midwayGame=nearest(carnivalGames,g=>g,54);
       const attraction=nearest(attractionZones,z=>z.entry,76);
