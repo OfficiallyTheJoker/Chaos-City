@@ -613,6 +613,13 @@ assert.match(runtimeChecks, /state\.frameP95Ms\s*=/, "Runtime diagnostics must c
 assert.match(runtimeChecks, /state\.slowFrames\+\+/, "Runtime diagnostics must count frames exceeding the 50 ms budget");
 assert.match(main, /activeIncidents:cityIncidents\.length,emergencyVehicles:emergencyVehicles\.length/, "Debug diagnostics must expose simultaneous incident and responder load");
 assert.match(main, /roadRageEvents:roadRageEvents\.length,trafficAccidents:trafficAccidents\.length/, "Debug diagnostics must expose ambient street-event load");
+assert.match(main, /window\.ChaosCityDiagnostics=Object\.freeze\(/, "Busy-city regression hooks must be available only through the diagnostics-enabled test surface");
+assert.match(main, /triggerBusyCityRegressionScenario\(\)/, "Browser smoke test must be able to trigger a real simultaneous incident and pursuit scenario");
+assert.match(main, /const fireTargets=buildings\.filter\(b=>!b\.onFire&&!b\.facilityId/, "Busy-city test fixture must use real eligible city buildings");
+assert.match(main, /const medicalTargets=pedestrians\.filter\(p=>!p\.dead&&!p\.injured/, "Busy-city test fixture must use real eligible civilians");
+assert.match(runtimeSmoke, /busyCityScenario\.activeIncidents, 5/, "Browser smoke test must verify five simultaneous emergency incidents");
+assert.match(runtimeSmoke, /busyCityScenario\.pursuitFoot <= 4 && busyCityScenario\.pursuitCruisers <= 2/, "Browser smoke test must verify compact police pursuit limits");
+assert.match(runtimeSmoke, /busyCityPerformance\.p95 < 120 && busyCityPerformance\.max < 500/, "Busy-city browser test must enforce frame-time regression limits");
 assert.match(runtimeSmoke, /crowdedCount: crowdedVisible\.length/, "Browser smoke test must exercise camera culling with a crowded 5,000-prop scene");
 assert.match(runtimeSmoke, /result\.frameP95Ms < 120 && result\.frameMaxMs < 500/, "Desktop smoke test must enforce a generous frame-time regression budget");
 assert.match(runtimeSmoke, /mobilePerformance\.p95 < 150 && mobilePerformance\.max < 500/, "Mobile smoke test must enforce a generous frame-time regression budget");
