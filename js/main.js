@@ -2357,12 +2357,16 @@
       v.disasterYielding=false;
       // Civilians stop and yield when a siren-equipped responder approaches, then
       // resume their route once the emergency vehicle has passed.
-      let responder=null,responderDistance=108;
+      let responder=null,responderDistance=132;
+      const lateralAxis=v.vertical?"x":"y",roadCenter=v.roadIndex*WORLD.block;
       for(const unit of emergencyResponders){
+        // Only yield to a responder sharing this road corridor; a siren on a
+        // perpendicular street should not freeze an unrelated traffic lane.
+        const lateralDistance=Math.abs((v.vertical?unit.x:unit.y)-roadCenter);
+        if(lateralDistance>70)continue;
         const distance=Math.hypot(unit.x-v.x,unit.y-v.y);
         if(distance<responderDistance){responder=unit;responderDistance=distance;}
       }
-      const lateralAxis=v.vertical?"x":"y",roadCenter=v.roadIndex*WORLD.block;
       const originalLane=roadCenter+(Number.isFinite(v.lane)?v.lane:0);
       if(responder&&v.passing){
         v.lane=v.passing.originalLane;
