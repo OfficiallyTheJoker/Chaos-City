@@ -897,6 +897,7 @@ const promptStages=[
   'else if(fuel)action=activeVehicle?"FUEL":"PULL UP"',
   'else if(market)action="MARKET"',
   'else if(garage)action=activeVehicle?"PARK OUTSIDE":"ENTER"',
+  'else if(building)action=activeVehicle?"PARK OUTSIDE":"ENTER"',
   'else if(activeVehicle)action=Math.hypot(activeVehicle.x-homeGarage.x,activeVehicle.y-homeGarage.y)<92?"STORE":"EXIT"',
   'else if(parkRide)action=parkRide.item.type==="circus"?"SHOW":"RIDE"',
   'else if(midwayGame)action=midwayGame.item.prompt',
