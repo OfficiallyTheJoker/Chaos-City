@@ -101,6 +101,7 @@ assert.match(main,/alleyways\.forEach\(p=>/,"Alley corridors must be rendered as
 assert.match(main,/let interiorGarage=null,interiorHome=null,interiorBuilding=null/,"All active buildings must have a supported interior state");
 assert.match(main,/buildings\.filter\(b=>b\.accessible&&!b\.locked&&b\.entryPoint\)/,"Only unlocked, accessible buildings may be entered");
 assert.match(main,/const publicInterior=!!b\.publicDealership\|\|b\.type==="shop"\|\|b\.type==="stripClub"/,"Only garages, ammo markets and strip clubs may be accessible");
+assert.match(main,/selected\\.type==="club" && Math\\.floor\\(id\\/10\\)%4===1/,"Strip clubs must be assigned using the generated block ID scheme");
 assert.match(main,/b\.accessible=publicInterior;\s*b\.locked=!publicInterior/,"All other building types must be sealed by the access whitelist");
 assert.match(main,/if\(b\.type==="stripClub"\)[\s\S]*?LIVE STAGE/,"Strip club interiors must show clothed stage performers");
 assert.match(main,/const railwayStationBuilding=makeBuilding\(stationParcel\.x,stationParcel\.y,stationParcel\.w,stationParcel\.h,91001,1\)/,"Central station must be a real 2.5D building parcel");
