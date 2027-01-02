@@ -402,19 +402,41 @@ try {
   // Orientation/layout inspection can finish before the mobile emulation has
   // produced a meaningful frame sample. Wait for the renderer itself rather
   // than relying on a fixed sleep that flakes on slower CI runners.
+  const mobileBusyScenario = await mobilePage.evaluate(() =>
+    window.ChaosCityDiagnostics?.triggerBusyCityRegressionScenario() || null
+  );
+  assert.ok(mobileBusyScenario, "Mobile busy-city scenario hook did not initialize");
+  assert.equal(mobileBusyScenario.created, 5, "Mobile stress fixture must create three fires and two medical calls");
+  assert.equal(mobileBusyScenario.activeIncidents, 5, "Mobile stress fixture must reach five simultaneous incidents");
+  assert.ok(mobileBusyScenario.emergencyVehicles >= 5, "Mobile simultaneous calls must dispatch emergency vehicles");
+  assert.ok(mobileBusyScenario.sceneSupport <= 4, "Mobile scene support exceeded the shared officer cap");
+  assert.ok(mobileBusyScenario.pursuitFoot <= 4 && mobileBusyScenario.pursuitCruisers <= 2,
+    "Mobile pursuit exceeded the police response cap");
+  // Exercise the combined scene load on the emulated touch device, not just
+  // an idle mobile canvas, so rendering regressions surface under real AI load.
+  await mobilePage.waitForTimeout(2200);
   await mobilePage.waitForFunction(
     () => (window.ChaosRuntimeChecks?.getState().frames || 0) >= 45,
     { timeout: 10000 }
   );
   const mobilePerformance = await mobilePage.evaluate(() => {
     const state = window.ChaosRuntimeChecks?.getState();
-    return { frames: state?.frames || 0, p95: state?.frameP95Ms ?? null, max: state?.frameMaxMs ?? null };
+    return {
+      frames: state?.frames || 0, p95: state?.frameP95Ms ?? null, max: state?.frameMaxMs ?? null,
+      fatal: state?.fatal ?? null, issues: state?.issues?.length ?? 0,
+      sceneLoad: state?.sceneLoad ?? null
+    };
   });
-  assert.ok(mobilePerformance.frames >= 30, "Mobile viewport did not sustain enough rendered frames for a performance sample");
+  assert.ok(mobilePerformance.frames >= 45, "Mobile busy-city scenario did not sustain enough rendered frames");
   assert.ok(Number.isFinite(mobilePerformance.p95) && Number.isFinite(mobilePerformance.max),
-    "Mobile rendering did not expose rolling frame-time metrics");
+    "Mobile busy-city rendering did not expose rolling frame-time metrics");
   assert.ok(mobilePerformance.p95 < 150 && mobilePerformance.max < 500,
-    "Emulated mobile rendering exceeded the generous frame-time regression budget");
+    "Emulated mobile busy-city rendering exceeded the frame-time regression budget: " + JSON.stringify(mobilePerformance));
+  assert.equal(mobilePerformance.fatal, null, "Mobile busy-city scenario triggered a fatal game-loop error");
+  assert.equal(mobilePerformance.issues, 0, "Mobile busy-city scenario recorded runtime issues");
+  assert.ok(mobilePerformance.sceneLoad?.activeIncidents >= 5 &&
+    mobilePerformance.sceneLoad?.emergencyVehicles >= 5,
+    "Mobile runtime telemetry did not capture the simultaneous emergency scene");
   assert.deepEqual(pageErrors, [], "Desktop resize raised an uncaught JavaScript exception");
   assert.deepEqual(mobilePageErrors, [], "Touch-device orientation changes raised an uncaught JavaScript exception");
   console.log("PASS browser runtime smoke test:", JSON.stringify({
@@ -424,6 +446,8 @@ try {
     mobileTargets: ["landscape", "portrait"],
     desktopFrameP95Ms: Number(result.frameP95Ms.toFixed(1)),
     mobileFrameP95Ms: Number(mobilePerformance.p95.toFixed(1)),
+    mobileBusyCityIncidents: mobileBusyScenario.activeIncidents,
+    mobileBusyCityFrameP95Ms: Number(mobilePerformance.p95.toFixed(1)),
     crowdedPropsVisible: propIndexProbe.crowdedCount,
     busyCityIncidents: busyCityScenario.activeIncidents,
     busyCityPursuitUnits: [busyCityScenario.pursuitFoot, busyCityScenario.pursuitCruisers],
