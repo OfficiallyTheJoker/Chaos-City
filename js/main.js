@@ -5240,14 +5240,24 @@ function drawFreewaySupportPlots(){
   if(window.ChaosRuntimeChecks?.enabled){
     window.ChaosCityDiagnostics=Object.freeze({
       triggerBusyCityRegressionScenario(){
-        const fireTargets=buildings.filter(b=>!b.onFire&&!b.facilityId&&Number.isFinite(b.x)&&Number.isFinite(b.y)).slice(0,3);
+        const fireTargets=[];
+        for(const building of buildings){
+          if(building.onFire||building.facilityId||!Number.isFinite(building.x)||!Number.isFinite(building.y))continue;
+          const center={x:building.x+building.w/2,y:building.y+building.h/2};
+          if(fireTargets.every(other=>Math.hypot(center.x-(other.x+other.w/2),center.y-(other.y+other.h/2))>=180))fireTargets.push(building);
+          if(fireTargets.length===3)break;
+        }
         const medicalTargets=pedestrians.filter(p=>!p.dead&&!p.injured&&!p.evacuatingUntil&&!p.roadRageId).slice(0,2);
         let created=0;
         fireTargets.forEach(building=>{
-          if(startCityIncident("fire",building.x+building.w/2,building.y+building.h/2,{building}))created++;
+          const before=cityIncidents.length;
+          startCityIncident("fire",building.x+building.w/2,building.y+building.h/2,{building});
+          if(cityIncidents.length>before)created++;
         });
         medicalTargets.forEach(patient=>{
-          if(startCityIncident("medical",patient.x,patient.y,{patient,reason:"BUSY-CITY REGRESSION TEST"}))created++;
+          const before=cityIncidents.length;
+          startCityIncident("medical",patient.x,patient.y,{patient,reason:"BUSY-CITY REGRESSION TEST"});
+          if(cityIncidents.length>before)created++;
         });
         wantedLevel=Math.max(wantedLevel,3);policeHeat=0;wantedState="pursuit";lostSightTimer=0;
         lastKnownPlayer={x:player.x,y:player.y};activatePoliceResponse();
