@@ -2326,6 +2326,17 @@
       ? x>=t.x-207&&x<=t.x+260
       : x<=t.x+207&&x>=t.x-260;
   }
+  function trafficPassLaneClear(v,targetLane){
+    const axis=v.vertical?"y":"x",lateralAxis=v.vertical?"x":"y",position=v[axis],lanePosition=v.roadIndex*WORLD.block+targetLane;
+    const trafficBlocked=cityTraffic.some(other=>{
+      if(other===v||other.offMap||other.vertical!==v.vertical||other.roadIndex!==v.roadIndex||Math.abs(other[lateralAxis]-lanePosition)>22)return false;
+      const gap=(other[axis]-position)*v.dir;
+      return other.dir!==v.dir?gap>-55&&gap<245:gap>-85&&gap<125;
+    });
+    if(trafficBlocked)return false;
+    return !vehicles.some(other=>other.health>0&&Math.abs(other[lateralAxis]-lanePosition)<27&&Math.abs(other[axis]-position)<105)
+      &&!policeVehicles.some(other=>other.health>0&&Math.abs((v.vertical?other.x:other.y)-lanePosition)<30&&Math.abs((v.vertical?other.y:other.x)-position)<115);
+  }
   function updateCityTraffic(dt){
     const cars=cityTraffic.slice().sort((a,b)=>{
       if(a.laneKey!==b.laneKey)return a.laneKey.localeCompare(b.laneKey);
@@ -2353,6 +2364,11 @@
       }
       const lateralAxis=v.vertical?"x":"y",roadCenter=v.roadIndex*WORLD.block;
       const originalLane=roadCenter+(Number.isFinite(v.lane)?v.lane:0);
+      if(responder&&v.passing){
+        v.lane=v.passing.originalLane;
+        v.laneKey=(v.vertical?"v":"h")+v.roadIndex+":"+v.lane+":"+v.dir;
+        v.passing=null;
+      }
       if(responder){
         const responderSide=(v.vertical?responder.x:responder.y)-roadCenter;
         const currentSide=v[lateralAxis]-roadCenter;
@@ -2376,10 +2392,14 @@
       let step=v.dir*cruise*dt,reason="cruise";
       // Same-lane ordering is already established by the traffic sort;
       // avoid rescanning every vehicle in the city for each follower.
+      let blockingLead=null,blockingGap=Infinity;
       for(const lead of trafficByLane.get(v.laneKey)||[]){
         if(lead===v||lead.offMap)continue;
         const gap=(lead[axis]-pos)*v.dir;
-        if(gap>0&&gap<96){step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));reason="following";}
+        if(gap>0&&gap<96){
+          if(gap<blockingGap){blockingGap=gap;blockingLead=lead;}
+          step=v.dir*Math.min(Math.abs(step),Math.max(0,gap-76));reason="following";
+        }
       }
       for(const other of obstacles){
         const lateral=Math.abs((v.vertical?other.x:other.y)-(v.vertical?v.x:v.y));
@@ -2411,6 +2431,21 @@
           }else if(waitingAtIntersection)v.intersectionWaitNode=null;
         }
       }
+      const blockedByLead=!!blockingLead&&blockingGap<78&&reason==="following";
+      v.congestionTimer=blockedByLead?(v.congestionTimer||0)+dt:Math.max(0,(v.congestionTimer||0)-dt*2);
+      // Overtake only on a clear opposing lane, well away from junctions.
+      // The car returns to its own lane as soon as it clears the slower vehicle.
+      if(blockedByLead&&v.congestionTimer>=1.05&&distance>190&&!v.passing&&cityClock>=(v.passCooldownUntil||0)){
+        const targetLane=-(Number.isFinite(v.lane)?v.lane:0);
+        if(Math.abs(targetLane)>0&&trafficPassLaneClear(v,targetLane)){
+          v.passing={originalLane:v.lane,targetLane,leaderId:blockingLead.id,startedAt:cityClock,phase:"outbound"};
+          v.lane=targetLane;
+          v.laneKey=(v.vertical?"v":"h")+v.roadIndex+":"+v.lane+":"+v.dir;
+          v.congestionTimer=0;
+          step=v.dir*Math.min(cruise*.55*dt,Math.max(0,blockingGap-44));
+          reason="lane-change";
+        }
+      }
       // Vertical traffic must stop before the trolley/train corridor. Cars
       // already committed to the crossing are allowed to clear instead of
       // freezing on the rails.
@@ -2419,6 +2454,26 @@
         if(crossingDistance>58&&crossingDistance<=130){
           step=v.dir*Math.min(Math.abs(step),Math.max(0,crossingDistance-58));
           reason="rail-crossing";
+        }
+      }
+      if(v.passing){
+        const pass=v.passing;
+        const leader=cityTraffic.find(other=>other!==v&&other.id===pass.leaderId);
+        const oncoming=cityTraffic.some(other=>{
+          if(other===v||other.offMap||other.vertical!==v.vertical||other.roadIndex!==v.roadIndex||other.dir===v.dir)return false;
+          if(Math.abs(other[lateralAxis]-(roadCenter+pass.targetLane))>22)return false;
+          const gap=(other[axis]-pos)*v.dir;
+          return gap>-45&&gap<205;
+        });
+        if(pass.phase==="outbound"&&(!leader||((pos-leader[axis])*v.dir)>54||oncoming||cityClock-pass.startedAt>2.8))pass.phase="return";
+        const desiredLane=pass.phase==="outbound"?pass.targetLane:pass.originalLane;
+        v[lateralAxis]+=clamp((roadCenter+desiredLane)-v[lateralAxis],-92*dt,92*dt);
+        if(pass.phase==="return"&&Math.abs(v[lateralAxis]-(roadCenter+pass.originalLane))<2){
+          v[lateralAxis]=roadCenter+pass.originalLane;
+          v.lane=pass.originalLane;
+          v.laneKey=(v.vertical?"v":"h")+v.roadIndex+":"+v.lane+":"+v.dir;
+          v.passing=null;
+          v.passCooldownUntil=cityClock+8;
         }
       }
       if(reason!=="blocked"){
@@ -2434,7 +2489,8 @@
         if(v.lastTurnNode!==key){
           v.lastTurnNode=key;
           const roll=Math.abs(Math.sin(v.id*91.7+ix*.017+iy*.031)*10000)%1;
-          if(roll<.24){
+          const turnChance=(v.congestionTimer||0)>2.5?.62:.24;
+          if(roll<turnChance){
             const turnVertical=!v.vertical;
             const turnRoadIndex=Math.round((v.vertical?iy:ix)/WORLD.block);
             const newDir=roll<.12?v.dir:-v.dir;
@@ -2446,6 +2502,7 @@
               v.x=ix+(newDir>0?-17:17);v.y=iy;v.lane=newDir>0?-17:17;
             }
             v.laneKey=(v.vertical?"v":"h")+v.roadIndex+":"+v.lane+":"+v.dir;
+            v.congestionTimer=0;v.passing=null;
             v.lastTurnNode=null;
           }
         }
