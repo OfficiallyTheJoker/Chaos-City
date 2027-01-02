@@ -628,7 +628,7 @@ assert.match(rendering, /const flicker=\.88\+\.12\*Math\.sin\(now\*3\.1/, "Lamp 
 assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must be preserved");
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20270102-coordinated-emergency-scene-1/);
+assert.match(html, /rendering\.js\?v=20270101-compact-police-response-1/);
 assert.match(html, /main\.js\?v=20270102-coordinated-emergency-scene-1/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
@@ -641,7 +641,7 @@ assert.match(rendering, /const left=camera\.x-100,top=camera\.y-100,right=camera
 assert.match(rendering, /visiblePropsInBounds\(props,left,top,right,bottom\)\.forEach\(p=>\{[\s\S]*?if\(p\.type!=="tree"\)return;/, "Tree occlusion must query camera-local indexed props before actor overlap checks");
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20270102-coordinated-emergency-scene-1/);
+assert.match(html, /rendering\.js\?v=20270101-compact-police-response-1/);
 assert.match(html, /main\.js\?v=20270102-coordinated-emergency-scene-1/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
@@ -662,7 +662,7 @@ assert.match(rendering, /function drawOverheadUtilityCables\(data\)/, "Utility i
 assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\)\*5/);
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20270102-coordinated-emergency-scene-1/);
+assert.match(html, /rendering\.js\?v=20270101-compact-police-response-1/);
 assert.match(html, /main\.js\?v=20270102-coordinated-emergency-scene-1/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
@@ -676,7 +676,7 @@ assert.match(rendering,/Couplers and hoses visibly connect the three rolling-sto
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
 assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
 assert.match(main,/ChaosRendering\.drawFreewaySupportPlots\(\{ctx,freewayPierPlots,camera,width,height,CAMERA_PITCH\}\)/);
-assert.match(html,/rendering\.js\?v=20270102-coordinated-emergency-scene-1/);
+assert.match(html,/rendering\.js\?v=20270101-compact-police-response-1/);
 console.log("PASS extracted rail crossing, train and freeway support renderers");
 
 assert.match(rendering,/function drawStreetPropOcclusion\(data\)/,"Street fixture foreground occlusion must be modular");
@@ -694,7 +694,7 @@ assert.match(rendering,/function drawTreeOcclusion\(data\)/,"Tree foreground occ
 assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors standing behind them/,"Tree foliage must preserve foreground actor depth");
 assert.match(main,/ChaosRendering\.drawTreeOcclusion\(\{/,"Main renderer must delegate tree occlusion");
 assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ Final foreground pass/,"Street props and trees must retain their painter-order slot before building occlusion");
-assert.match(html,/rendering\.js\?v=20270102-coordinated-emergency-scene-1/);
+assert.match(html,/rendering\.js\?v=20270101-compact-police-response-1/);
 assert.match(html,/main\.js\?v=20270102-coordinated-emergency-scene-1/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
 
