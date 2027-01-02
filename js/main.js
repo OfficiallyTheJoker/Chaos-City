@@ -1381,6 +1381,9 @@
       directions.forEach(([dx,dy])=>{
         const x=current.x+dx,y=current.y+dy,nextKey=key(x,y);
         if(x<1||y<1||x>=maxX||y>=maxY||previous.has(nextKey))return;
+        // Cruisers may cross the railway on a perpendicular street, but never
+        // route east-west along the dedicated track row.
+        if(dy===0&&isRailTrackRoad(false,current.y))return;
         const next={x:x*WORLD.block,y:y*WORLD.block};
         const from={x:current.x*WORLD.block,y:current.y*WORLD.block};
         if(!policeRoadSegmentClear(from,next,26))return;
@@ -1425,6 +1428,7 @@
     const hy=clamp(Math.round(y/WORLD.block),1,maxY-1)*WORLD.block;
     const vertical={x:vx,y:clamp(y,WORLD.block,WORLD.h-WORLD.block)};
     const horizontal={x:clamp(x,WORLD.block,WORLD.w-WORLD.block),y:hy};
+    if(Math.abs(hy-1500)<1)return vertical;
     return Math.hypot(vertical.x-x,vertical.y-y)<=Math.hypot(horizontal.x-x,horizontal.y-y)?vertical:horizontal;
   }
   function movePoliceCruiser(car,target,speed,dt){
@@ -2344,7 +2348,7 @@
     const styles=["sedan","hatch","sport","muscle"];
     let id=0;
     const addLane=(vertical,roadIndex,dir,positions)=>{
-      const lane=vertical?(dir>0?-17:17):(roadIndex===5?(dir>0?58:-58):(dir>0?17:-17));
+      const lane=vertical?(dir>0?-17:17):(dir>0?17:-17);
       positions.forEach((along,n)=>{
         const x=vertical?roadIndex*WORLD.block+lane:along;
         const y=vertical?along:roadIndex*WORLD.block+lane;
@@ -2363,7 +2367,7 @@
       return copy;
     };
     const verticalCandidates=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
-    const horizontalCandidates=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n));
+    const horizontalCandidates=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!isRailTrackRoad(false,n)&&!trafficLaneCrossesAttraction(false,n));
     // Re-seed the road network on every fresh session: different streets carry
     // traffic, and vehicles no longer appear in the same repeated grid pattern.
     const verticalRoads=shuffle(verticalCandidates).slice(0,5+Math.floor(Math.random()*4));
@@ -2383,7 +2387,7 @@
     policeUnits.splice(0,policeUnits.length);
     policeVehicles.splice(0,policeVehicles.length);
     const vertical=[2,4,6,8,10,11,12,13].filter(n=>n*WORLD.block<WORLD.w-90&&!trafficLaneCrossesAttraction(true,n));
-    const horizontal=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!trafficLaneCrossesAttraction(false,n));
+    const horizontal=[1,2,5,7,9,11].filter(n=>n*WORLD.block<WORLD.h-90&&!isRailTrackRoad(false,n)&&!trafficLaneCrossesAttraction(false,n));
     const shuffled=list=>{const copy=list.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;};
     const roads=shuffled([...vertical.map(n=>({vertical:true,index:n})),...horizontal.map(n=>({vertical:false,index:n}))]);
     roads.slice(0,8).forEach((road,i)=>{
@@ -2403,6 +2407,10 @@
     // Coordinated 20-second urban signal cycle with an all-red clearance interval.
     const phase=((cityClock+(ix/WORLD.block)*2.3+(iy/WORLD.block)*3.1)%20+20)%20;
     return vertical?(phase<8.8):(phase>=10.2&&phase<19);
+  }
+  function isRailTrackRoad(vertical,roadIndex){
+    // Row 5 is the dedicated railway right-of-way, not a public trolley street.
+    return !vertical&&roadIndex===5;
   }
   function railCrossingActive(x){
     const t=cityTrain;
@@ -2536,9 +2544,8 @@
           reason="lane-change";
         }
       }
-      // Vertical traffic must stop before the trolley/train corridor. Cars
-      // already committed to the crossing are allowed to clear instead of
-      // freezing on the rails.
+      // Road traffic may cross the railway only on perpendicular streets.
+      // It must stop before an active train crossing; no traffic lane runs beside it.
       if(v.vertical&&v.roadIndex>0&&v.roadIndex< WORLD.w/WORLD.block&&railCrossingActive(v.roadIndex*WORLD.block)){
         const crossingDistance=(1500-pos)*v.dir;
         if(crossingDistance>58&&crossingDistance<=130){
@@ -2584,10 +2591,10 @@
             const turnVertical=!v.vertical;
             const turnRoadIndex=Math.round((v.vertical?iy:ix)/WORLD.block);
             const newDir=roll<.12?v.dir:-v.dir;
-            if(!trafficLaneCrossesAttraction(turnVertical,turnRoadIndex)&&v.vertical){
+            if(!isRailTrackRoad(turnVertical,turnRoadIndex)&&!trafficLaneCrossesAttraction(turnVertical,turnRoadIndex)&&v.vertical){
               v.vertical=false;v.dir=newDir;v.roadIndex=Math.round(iy/WORLD.block);
               v.x=ix;v.y=iy+(newDir>0?17:-17);v.lane=newDir>0?17:-17;
-            }else if(!trafficLaneCrossesAttraction(turnVertical,turnRoadIndex)){
+            }else if(!isRailTrackRoad(turnVertical,turnRoadIndex)&&!trafficLaneCrossesAttraction(turnVertical,turnRoadIndex)){
               v.vertical=true;v.dir=newDir;v.roadIndex=Math.round(ix/WORLD.block);
               v.x=ix+(newDir>0?-17:17);v.y=iy;v.lane=newDir>0?-17:17;
             }
@@ -3203,34 +3210,44 @@ function drawTreeOcclusion(){
     ctx.fillStyle="#536579";ctx.fillRect(1120,y-68,160,4);
     ctx.fillStyle="#aebbc8";ctx.fillRect(1122,y-68,156,1.5);
     [1126,1274].forEach(x=>{ctx.fillStyle="#253746";ctx.fillRect(x,y-62,3,17);ctx.fillStyle="#9aa9b8";ctx.fillRect(x+1,y-62,1,17);});
-    // Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers.
-    ctx.fillStyle="#080d14";ctx.fillRect(0,y-27,WORLD.w,54);
-    ctx.fillStyle="#242a31";ctx.beginPath();ctx.moveTo(0,y-24);ctx.lineTo(WORLD.w,y-24);ctx.lineTo(WORLD.w,y+24);ctx.lineTo(0,y+24);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#343a40";ctx.fillRect(0,y-21,WORLD.w,42);
-    ctx.fillStyle="#171d26";ctx.fillRect(0,y-18,WORLD.w,36);
-    ctx.strokeStyle="#66727d";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y-24);ctx.lineTo(WORLD.w,y-24);ctx.moveTo(0,y+24);ctx.lineTo(WORLD.w,y+24);ctx.stroke();
-    for(let x=0;x<WORLD.w;x+=24){
-      ctx.fillStyle="#3b3028";ctx.fillRect(x+2,y-18,15,36);
-      ctx.fillStyle="#755d46";ctx.fillRect(x,y-17,14,34);
-      ctx.fillStyle="#b49a76";ctx.fillRect(x+1,y-16,2,32);
-      ctx.fillStyle="#4a3a2d";ctx.fillRect(x+1,y+15,13,2);
-      // Small fastening plates and bolts are repeated on both rails.
-      [-10,10].forEach(offset=>{
-        ctx.fillStyle="#29343f";ctx.fillRect(x+3,y+offset-4,8,5);
-        ctx.fillStyle="#b5c1cb";ctx.fillRect(x+5,y+offset-3,2,1);
-      });
+    // Dedicated 2.5D railway right-of-way: raised ballast, timber sleepers,
+    // steel rail webs and bright rail heads. This is no longer a trolley road.
+    const trackLeft=Math.max(0,Math.floor((camera.x-60)/24)*24);
+    const trackRight=Math.min(WORLD.w,camera.x+width+60);
+    const trackTop=y-31,trackBottom=y+31,faceDepth=8;
+    ctx.fillStyle="#070c13";ctx.beginPath();ctx.moveTo(trackLeft,trackTop+3);ctx.lineTo(trackRight,trackTop+3);ctx.lineTo(trackRight,trackBottom+3);ctx.lineTo(trackLeft,trackBottom+3);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#343c45";ctx.beginPath();ctx.moveTo(trackLeft,trackTop);ctx.lineTo(trackRight,trackTop);ctx.lineTo(trackRight,trackBottom);ctx.lineTo(trackLeft,trackBottom);ctx.closePath();ctx.fill();
+    // Near-side ballast fascia gives the track bed a visible raised edge.
+    ctx.fillStyle="#171f29";ctx.beginPath();ctx.moveTo(trackLeft,trackBottom-3);ctx.lineTo(trackRight,trackBottom-3);ctx.lineTo(trackRight,trackBottom+faceDepth);ctx.lineTo(trackLeft,trackBottom+faceDepth);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#697783";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(trackLeft,trackTop);ctx.lineTo(trackRight,trackTop);ctx.moveTo(trackLeft,trackBottom);ctx.lineTo(trackRight,trackBottom);ctx.stroke();
+    ctx.fillStyle="#242c35";ctx.fillRect(trackLeft,y-25,trackRight-trackLeft,50);
+    // Repeated timber ties sit across the full bed with a dark front bevel and a worn top edge.
+    for(let x=trackLeft;x<trackRight;x+=24){
+      ctx.fillStyle="#211c1a";ctx.beginPath();ctx.moveTo(x+2,y-24);ctx.lineTo(x+20,y-24);ctx.lineTo(x+20,y+27);ctx.lineTo(x+2,y+27);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#765b43";ctx.fillRect(x+1,y-23,17,47);
+      ctx.fillStyle="#b69a73";ctx.fillRect(x+2,y-22,2,44);
+      ctx.fillStyle="#4b392b";ctx.fillRect(x+2,y+22,16,3);
+      ctx.fillStyle="#8e7558";ctx.fillRect(x+4,y-21,12,1.5);
     }
-    [-10,10].forEach(offset=>{
+    // Twin steel rails: dark shadow, deep web, broad foot and polished raised head.
+    [-13,13].forEach(offset=>{
       const railY=y+offset;
-      ctx.fillStyle="#080d14";ctx.fillRect(0,railY-4,WORLD.w,9);
-      ctx.fillStyle="#687887";ctx.fillRect(0,railY-3,WORLD.w,6);
-      ctx.fillStyle="#c4d0da";ctx.fillRect(0,railY-3,WORLD.w,2);
-      ctx.fillStyle="#eef4f8";ctx.fillRect(0,railY-3,WORLD.w,1);
-      ctx.fillStyle="#303e4b";ctx.fillRect(0,railY+2,WORLD.w,2);
-      ctx.fillStyle="#080d14";ctx.fillRect(0,railY+4,WORLD.w,1);
+      ctx.fillStyle="#090e15";ctx.fillRect(trackLeft,railY-5,trackRight-trackLeft,12);
+      ctx.fillStyle="#34424f";ctx.fillRect(trackLeft,railY-3,trackRight-trackLeft,8);
+      ctx.fillStyle="#758797";ctx.fillRect(trackLeft,railY-3,trackRight-trackLeft,3);
+      ctx.fillStyle="#c8d4dd";ctx.fillRect(trackLeft,railY-4,trackRight-trackLeft,2);
+      ctx.fillStyle="#eef4f7";ctx.fillRect(trackLeft,railY-4,trackRight-trackLeft,1);
+      ctx.fillStyle="#253440";ctx.fillRect(trackLeft,railY+4,trackRight-trackLeft,2);
+      for(let x=trackLeft+5;x<trackRight;x+=24){
+        ctx.fillStyle="#1d2934";ctx.fillRect(x,railY-6,5,4);
+        ctx.fillStyle="#c0cbd3";ctx.fillRect(x+1,railY-5,1.5,1.5);
+      }
     });
-    ctx.fillStyle="#e6b94b";ctx.globalAlpha=.8;
-    ctx.fillRect(0,y-26,WORLD.w,1.5);ctx.fillRect(0,y+25,WORLD.w,1.5);ctx.globalAlpha=1;
+    // Ballast shoulder markers distinguish the permanent railway from asphalt.
+    ctx.fillStyle="#d1a958";ctx.globalAlpha=.85;
+    ctx.fillRect(trackLeft,trackTop-2,trackRight-trackLeft,1.5);
+    ctx.fillRect(trackLeft,trackBottom+faceDepth,trackRight-trackLeft,1.5);
+    ctx.globalAlpha=1;
   }
   function drawRailCrossingSignals(){
     window.ChaosRendering.drawRailCrossingSignals({ctx,WORLD,cityClock,railCrossingActive});
