@@ -136,14 +136,14 @@
   <script src="js/world-generation.js?v=20261230-world-modules-1"></script>
   <script src="js/rendering.js?v=20270101-compact-police-response-1"></script>
   <script src="js/geometry.js?v=20261231-geometry-cache-fix-2"></script>
-  <script src="js/runtime-checks.js?v=20261231-runtime-log-2"></script>
+  <script src="js/runtime-checks.js?v=20270102-frame-metrics-1"></script>
   <script>
     if (!window.ChaosGeometry || typeof window.ChaosGeometry.circleRect !== "function") {
       document.documentElement.dataset.chaosGeometryError = "missing";
       console.error("CHAOS CITY: shared geometry module did not initialize before main.js.");
     }
   </script>
-  <script src="js/main.js?v=20270102-traffic-interaction-polish-2"></script>
+  <script src="js/main.js?v=20270102-interaction-performance-audit-1"></script>
   <script>
   (() => {
     const openButton=document.getElementById("spotify-btn");
