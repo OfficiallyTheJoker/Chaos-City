@@ -222,7 +222,7 @@
       if(unit.responding){
         unit.lastKnownX=player.x;unit.lastKnownY=player.y;
         const responseIndex=selectedCars.indexOf(unit);
-        unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=.14+Math.max(0,responseIndex)*.24;
+        unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=(++roadRouteDispatchSequence%8)*.22;
       }
     });
   }
@@ -1361,23 +1361,22 @@
     const startOptions=[
       {x:clamp(Math.round(car.x/WORLD.block),1,maxX-1)*WORLD.block,y:car.y},
       {x:car.x,y:clamp(Math.round(car.y/WORLD.block),1,maxY-1)*WORLD.block}
-    ];
-    const candidates=[];
-    startOptions.forEach(connector=>{
-      if(!policeRoadSegmentClear(start,connector,26))return;
+    ].sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y));
+    // Try the connector closest to the destination first. The second axis is a
+    // fallback only when the first road graph cannot produce a clear route.
+    for(const connector of startOptions){
+      if(!policeRoadSegmentClear(start,connector,26))continue;
       const startIntersection={x:clamp(Math.round(connector.x/WORLD.block),1,maxX-1),
         y:clamp(Math.round(connector.y/WORLD.block),1,maxY-1)};
       const roadPath=buildPoliceRoadPath(startIntersection,targetIntersection);
-      if(!roadPath)return;
+      if(!roadPath)continue;
       const points=[start,connector,...roadPath,target];
       const clean=[];
       points.forEach(point=>{const p={x:clamp(point.x,0,WORLD.w),y:clamp(point.y,0,WORLD.h)},last=clean[clean.length-1];if(!last||Math.hypot(p.x-last.x,p.y-last.y)>3)clean.push(p);});
-      if(!clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,26)))return;
-      const length=clean.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-clean[index].x,point.y-clean[index].y),0);
-      candidates.push({points:clean,length});
-    });
-    candidates.sort((a,b)=>a.length-b.length);
-    return candidates[0]?.points||[start];
+      if(!clean.slice(1).every((point,index)=>policeRoadSegmentClear(clean[index],point,26)))continue;
+      return clean;
+    }
+    return [start];
   }
   function policeRoadTarget(x,y){
     // Never route a responder to the outer world boundary: cruiser collision
@@ -1443,6 +1442,7 @@
     return d<64&&lineOfSight(car.x,car.y,target.x,target.y);
   }
   const wantedCooldownSeconds=[0,30,45,60,75,90];
+  let roadRouteDispatchSequence=0;
   let policeVisionCacheUntil=0,policeVisionCache=false;
   function policeCanSeePlayer(){
     const now=performance.now();
@@ -1559,7 +1559,7 @@
     const stationIds=type==="fire"?["fire-central","fire-east","fire-north","fire-west"]:["hospital","hospital-west","hospital-north"];
     const station=buildings.filter(b=>stationIds.includes(b.facilityId)).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
     const spawn=nearestEmergencyRoadSpawn(station||{x:x+WORLD.block,y:y+WORLD.block});
-    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:((nextEmergencyVehicleId-1)%5)*.24,roadStuckTime:0,roadHeading:0};
+    const unit={id:nextEmergencyVehicleId++,type:type==="fire"?"fire":"medical",x:spawn.x,y:spawn.y,homeX:spawn.x,homeY:spawn.y,angle:0,health:100,incidentId:incident.id,responding:true,returning:false,roadRoute:null,roadRouteIndex:0,roadRouteTimer:(++roadRouteDispatchSequence%8)*.22,roadStuckTime:0,roadHeading:0};
     emergencyVehicles.push(unit);incident.unitId=unit.id;
     // Fire scenes receive a compact two-officer perimeter; medical calls get
     // one officer for traffic/crowd control. A shared cap prevents city-wide pileups.
@@ -1717,7 +1717,7 @@
     unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds};
     unit.responding=true;
     if(selected.kind==="foot"){unit.navPath=[];unit.navIndex=0;unit.navTimer=0;}
-    else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=.16+((unit.id||0)%5)*.2;unit.roadStuckTime=0;}
+    else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=(++roadRouteDispatchSequence%8)*.22;unit.roadStuckTime=0;}
     worldEventMessage=(selected.kind==="cruiser"?"CRUISER":"OFFICER")+" DISPATCHED · "+reason;
     return unit;
   }
