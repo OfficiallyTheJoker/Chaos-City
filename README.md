@@ -1,45 +1,25 @@
 # CHAOS CITY: THE LAST LAUGH
 
-A neon-noir, top-down open-city action sandbox by OfficiallyTheJoker.
+An original neon-noir, single-player open-city action game by OfficiallyTheJoker.
 
-**Current focus:** explore the city, fight hostile patrols, use stealth to avoid detection, and complete fixer contracts for cash and XP. The previous ten-contract, approximately one-hour showcase campaign was temporary prototype content and has been removed.
+**Play:** https://officiallythejoker.github.io/Chaos-City/
 
-## Current features
+**Current milestone:** 2.5D foundation complete. The game remains a browser-based Canvas experience; the next major technical phase is preparation for a true 3D world.
 
-- Stage 6 living-city ambience: 30 pedestrian NPCs walking sidewalk routes and 16 moving background traffic vehicles
-- District streets stay active while the player explores; ambient traffic and pedestrians are decorative and do not interfere with combat, driving or mission collision
+## Current game
 
-
-- Stage 5 progression: credits, XP-based reputation ranks, persistent character upgrades, and vehicle performance tuning
-- Safehouse hub for health, movement-speed and melee-damage upgrades
-- Vehicle garage hub with fleet-wide repair service and performance upgrades
-- Safehouse, garage, upgrade levels, wallet, XP, contracts and vehicle condition persist in the device-local save
-
-- Procedurally composed 2,400 × 1,800 city with Downtown, Industrial Zone, Carnival District and Outskirts
-- Neon-lit buildings, storefronts, clubs, street grid, crosswalks and environmental details
-- Player movement, running, camera follow, building collision and world boundaries
-- Original Jester / Wildcard player character art and distinct enemy designs
-- Five hostile patrols with patrol, vision-cone detection, building line-of-sight, pursuit, search and attack states
-- Stage 4 fixer contracts with mission markers, minimap objectives, interact-to-complete tasks, cash and XP rewards
-- Three starter contracts: recover encrypted data, disable a relay, and secure a drop site
-- Contract progress, credits, XP and active contract persist in the local save
-- Directional melee combat, dodge burst, health, enemy health bars and defeat feedback
-- Defeated patrols can return after a cooldown; the active city population is capped
-- Periodic health pickups restore 10% health and expire if left uncollected
-- Industrial Zone supply-drop discovery unlocks the Chattering Teeth ability
-- Chattering Teeth seek detected hostiles, bite, then detonate with fire damage
-- Chattering Teeth has a 20-minute cooldown
-- Local minimap shows the player, city blocks, health drops and the undiscovered supply package
-- Pause menu, game-over retry screen, local save, and a device-local wipe-save option
-- Responsive desktop and mobile touch controls
-
-## Stage 6 living city
-
-The city now simulates 30 ambient pedestrians and 16 moving traffic vehicles. Pedestrians follow sidewalk routes and traffic stays in dedicated road lanes. These are background city-life actors and do not participate in combat or collide with the player. The simulation pauses with the game and resumes with the world.
-
-## Stage 5 progression
-
-Visit the green SAFEHOUSE marker to buy character upgrades. Visit the gold GARAGE marker to tune vehicle performance or repair the fleet. Contracts award credits and XP; reputation rank rises as XP accumulates. Upgrades cost credits and have three levels. Saving remains local to the current browser/device.
+- A 4,200 × 3,600 world with a 300-unit city block grid and distinct city districts.
+- A 22-degree 2.5D camera projection, camera-follow and optional over-the-shoulder-style chase camera.
+- Layered building massing, facade depth, shadows, contact shading, atmospheric lighting, neon spill, wet-road reflections and depth-aware actor/prop rendering.
+- Solid building collision and a controlled access policy: garages, ammo markets and strip clubs are enterable; other buildings remain locked.
+- On-foot movement, melee combat, dodge movement, health, hostile patrols, line-of-sight detection, pursuit and search behavior.
+- Drivable vehicles with arcade handling, vehicle condition, mounted weapons, ownership, storage and garage upgrades.
+- Fixer contracts, street encounters, gang activity, territory pressure, races and progression rewards.
+- A living city with 30 ambient pedestrians, moving road traffic and a separate elevated-road traffic layer.
+- Police patrol and pursuit, traffic incidents, fire response, medical response, civilian evacuation and bounded natural-disaster events.
+- A dedicated railway corridor with a diesel locomotive, passenger coaches, raised track bed, sleepers, steel rails and crossing controls. Public traffic does not use the railway as a road.
+- Safehouse and garage progression, credits, XP, upgrades and device-local save data.
+- Responsive touch controls, mobile HUD, minimap, pause/retry flow and optional original synthesized audio.
 
 ## Controls
 
@@ -50,87 +30,64 @@ Visit the green SAFEHOUSE marker to buy character upgrades. Visit the gold GARAG
 | Attack | Space / Q | ATTACK |
 | Dodge | F | DODGE |
 | Interact | E | INTERACT |
-| Chattering Teeth | G (after unlock) | Unlockable on-screen button |
-| Accept / complete contracts | E (near fixer / objective) | INTERACT (near fixer / objective) |
-| Open safehouse / garage | E (near marker) | INTERACT (near marker) |
+| Chattering Teeth | G (after unlock) | On-screen ability button |
+| Switch camera | V | Camera button |
 | Pause | Escape | Pause button |
 
-## Save data
+Some actions and prompts are contextual. Vehicle controls replace on-foot actions while driving.
 
-Progress is stored in browser LocalStorage on the current device. Existing saves retain player position and the Chattering Teeth unlock/cooldown. The old temporary mission counters are no longer used. Use WIPE SAVE & START OVER in the pause menu to erase the local save.
+## Technology and current limits
 
-## Play
+- HTML, CSS and modular JavaScript
+- HTML5 Canvas 2D rendering
+- Browser LocalStorage for local progress
+- GitHub Pages static hosting
+- No paid backend or hosted game service is required for the current single-player build
 
-https://officiallythejoker.github.io/Chaos-City/
+The 2.5D camera is a visual projection over a 2D world simulation. It is **not** a 3D engine, a 3D collision world or a fully navigable isometric map. The current game logic and rendering still share a large main game module, so a deliberate separation is required before a safe 3D conversion.
 
-GitHub Pages deployment: Settings → Pages → Deploy from a branch → main → / (root).
+## 3D transition strategy
 
-## Development direction
+The target is a full 3D single-player open world, while retaining the current game as a playable baseline. Multiplayer remains a later phase and is not a prerequisite for starting 3D.
 
-The game is being built as a 2D single-player experience first. Systems should remain modular so the project can later grow toward a larger 3D single-player world. Multiplayer is a much later possibility, not part of the current build.
+Recommended sequence:
 
-## Technology
+1. **Protect the 2D/2.5D baseline.** Keep the current Pages build and save format stable; tag a known-good milestone and preserve the regression suite.
+2. **Separate simulation from presentation.** Move player, vehicle, NPC, police, mission, incident, economy and save logic behind renderer-independent interfaces. World coordinates and gameplay rules should not depend on Canvas drawing calls.
+3. **Choose the 3D runtime.** Evaluate a browser-friendly engine such as Three.js or Babylon.js against iPhone Safari performance, asset size, physics, animation, input and deployment constraints. Make this choice with a small vertical slice, not by converting the whole city at once.
+4. **Build a 3D vertical slice.** One small street block, one player character, one drivable vehicle, one building with collision, one pedestrian, one camera and one interaction. Prove it works on desktop and iPhone Safari before expanding.
+5. **Establish the asset pipeline.** Use optimized glTF/GLB models, texture atlases, reusable materials, level-of-detail variants, compressed textures, animation clips and a consistent scale/origin convention.
+6. **Port systems in layers.** Start with movement, camera and collision; then vehicles and traffic; then pedestrians and navigation; then police/combat, missions, emergency systems and the wider city.
+7. **Expand the world only after performance is proven.** Add streamed city chunks, occlusion, LOD, pooled actors, navigation data and mobile quality settings before rebuilding the full map.
+8. **Preserve progression.** Version the save data and write an explicit migration path so existing player progress is not silently discarded.
 
-- HTML
-- CSS
-- JavaScript
-- HTML5 Canvas
-- Browser LocalStorage
-- GitHub Pages
+### What we need before the first 3D build
 
-All game-world art and mechanics are original to CHAOS CITY: THE LAST LAUGH.
-## Stage 6.2 — Chaos City comes alive
+- A separate 3D development branch or project folder; do not replace the current live build.
+- A selected engine/runtime after the vertical-slice comparison.
+- A renderer-independent game-state and gameplay interface.
+- A small original 3D asset set: player, one vehicle, one building kit, road props and one pedestrian.
+- A repeatable model/texture/animation export pipeline.
+- Collision and physics conventions, navigation/AI approach, camera rules and a world-unit scale.
+- A mobile performance budget and real-device test checklist.
+- A way to run the existing gameplay regression checks alongside new 3D smoke tests.
 
-- Four gang territories: Velvet Jackals, Iron Serpents, Dust Devils and Laughing Skulls, each with a visible control boundary and influence percentage.
-- Territory trespass can trigger police attention.
-- Random timed street encounters appear around the player and pay cash/XP when answered.
-- Police pursuit escalates through five wanted levels, spawns pursuing officers and pressures the player on foot or in a vehicle. Heat cools after surviving and breaking contact.
-- NIGHT RUN vehicle tournament begins at its marked start point and routes through sequential checkpoints for timed cash/XP rewards.
-- Gang influence, wanted level and best race time are stored in the device-local save.
+**Do not start by modelling the entire city.** The correct first 3D deliverable is a compact, playable street-block prototype that proves movement, collision, camera, vehicle handling, animation and iPhone performance. Once that is stable, the city can grow around it.
 
+## Development and verification
 
-## Stage 7 — District activities and vehicle ownership
+The project includes:
+- `tests/static-audit.mjs` for source, markup, collision, world-system and regression assertions.
+- `tests/runtime-smoke.mjs` for a headless browser boot, world-integrity checks, rendering initialization and interaction probes.
+- `js/runtime-checks.js` for opt-in runtime diagnostics. Add `?debug=1` to the game URL to display diagnostic sampling.
 
-- Police cruiser light bars alternate red/blue strobes while actively responding; neutral patrol lights remain subdued.
-- Fixer contracts cycle indefinitely through the starter job templates and continue awarding cash and XP after the first rotation.
-- The district activity pool rotates through six event types, with more frequent street activity and limited response windows.
-- City auto dealership offers four purchasable vehicle classes; purchases persist in the local save.
-- A personal garage is attached to the home base. Drive an unowned vehicle into its marked bay and interact to store/claim it; owned cars appear on the minimap and in the personal garage roster.
-- Full-city minimap backing resolution and player/vehicle markers are enlarged for improved scale readability.
+GitHub Actions runs the regression audit and deploys the static site through GitHub Pages. Passing the automated browser smoke test does not replace hands-on testing on the target iPhone and Safari versions.
 
-All progression and vehicle ownership remain device-local; no paid service or server is required.
+## Project principles
 
-
-## Stage 7.2 — Polish and launch
-
-- Added an original procedural neon-noir soundtrack composed in-browser with synthesized bass, pads, percussion and a repeating melodic motif. No copyrighted recordings or external audio files are used.
-- Added reactive original sound effects for melee attacks, impacts, dodges, vehicle weapons, police response and completed activities.
-- Added a soundtrack toggle in the top bar. Audio begins after the player’s first touch or key press to comply with browser autoplay rules.
-- Refined mobile safe-area spacing, touch-target minimums, HUD readability, scrollable upgrade panels and reduced-motion preferences.
-- Added canvas containment to limit unnecessary layout/paint work and checked JavaScript syntax and stylesheet structure before release.
-
-### Release validation
-
-The game is published through GitHub Pages from `main`. Static checks cover JavaScript parsing, script references and CSS structure. Actual frame-rate, memory, audio playback and device-specific Safari behavior require real-device testing; these are not claimed as lab-benchmarked here.
-
-
-## Alpha 0.7.3 — scale and diagnostic pass
-
-- Corrected the minimap to preserve the 4:3 city aspect ratio instead of stretching the 2,400 × 1,800 world into a square.
-- Added the hidden BOOM! Flag Gun cache to the minimap.
-- Aligned district HUD names with the four actual 1,200 × 900 territory quadrants.
-- Rescaled player and hostile character artwork to a consistent on-foot scale relative to cars and street geometry.
-- Prevented combat abilities and flag-gun firing while the progression panel or garage interior is active.
-- Added flag-gun firing and impact sound effects and updated the desktop control hint.
-- Static checks cover JavaScript parsing, HTML element references, CSS structure, and asset references. A mocked browser smoke test successfully booted the game and rendered 240 consecutive frames, including a saved Flag Gun load, firing, projectile update, and save write. Real-device FPS, touch behavior, and visual QA still require browser testing.
-
-
-## Phase 2 — 2.5D foundation
-
-- Added dimensional building massing with deeper east/south facade planes, floor bands, lit side windows, and longer directional cast shadows.
-- Added a subtle cool rim light to exposed building sides so rooftops and vertical planes separate more clearly.
-- Anchored character contact shadows to the pavement while adding small stride-linked body lift for more dimensional movement.
-- Preserved the existing world-coordinate collision, driving, missions, and minimap so this visual transition does not invalidate gameplay or saved positions.
-- Added a camera-culled additive lighting pass: warm pools beneath street lamps and subtle district-colored neon spill around building facades. Lighting is decorative and does not alter collision, AI, driving or saved world coordinates.
-
-- This is the first 2.5D visual foundation, not a full isometric camera conversion. A true diamond-grid projection would require a coordinated rewrite of world rendering, camera, input, collision, vehicles, and map navigation.
+- Keep the current game playable while new technology is developed separately.
+- Prefer original assets and modular systems.
+- Preserve solid collision and intentional interaction spaces.
+- Prioritize responsive mobile performance.
+- Keep infrastructure free or low-cost unless a paid option is explicitly approved.
+- Build single-player first; consider multiplayer only after the 3D foundation is established.
