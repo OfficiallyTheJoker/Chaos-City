@@ -617,7 +617,7 @@
   const railwayStationBuilding=makeBuilding(stationParcel.x,stationParcel.y,stationParcel.w,stationParcel.h,91001,1);
   Object.assign(railwayStationBuilding,{
     type:"glass",label:"CENTRAL STATION",neon:"#e6b94b",color:"#1c2a38",roof:"#526579",
-    massHeight:56,railwayStation:true,accessible:true,locked:false,
+    massHeight:56,railwayStation:true,accessible:false,locked:true,
     entryPoint:{x:1200,y:1476},alleyAccess:false
   });
   buildings.push(railwayStationBuilding);
@@ -938,6 +938,14 @@
     if(b){b.label="GARAGE";b.type="industrial";b.neon=i%2?"#39d353":"#e6b94b";b.roof="#40304b";b.color="#251b30";b.publicDealership=true;selectedGarageBuildings.push(b);}
   });
   const homeGarage=nearestOpenGround(390,260,player.r);
+  // Strict building-access policy: only garages, ammo markets and strip clubs are enterable.
+  // Every other parcel (including homes, fuel stations, civic buildings and the station) stays sealed.
+  buildings.forEach(b=>{
+    const publicInterior=!!b.publicDealership||b.type==="shop"||b.type==="stripClub";
+    b.accessible=publicInterior;
+    b.locked=!publicInterior;
+    if(b.type==="stripClub"&&!b.entryPoint)b.entryPoint={x:b.x+b.w*.5,y:b.y+b.h+22};
+  });
   const publicGarages=buildings.filter(b=>b.publicDealership);
   function buildingStreetEntrance(b){
     const entrySeed=seeded(b.id*307+41);
@@ -2132,6 +2140,20 @@
     ctx.fillStyle="#384454";ctx.fillRect(x+roomW*.2,y+roomH*.64,roomW*.6,roomH*.04);
     ctx.fillStyle="#dce6ef";ctx.font="900 18px Inter, sans-serif";ctx.textAlign="center";ctx.fillText(b.label,x+roomW/2,y+roomH*.16);
     ctx.fillStyle="#9caebe";ctx.font="12px Inter, sans-serif";ctx.fillText("OPEN TO THE PUBLIC · NO KEY REQUIRED",x+roomW/2,y+roomH*.9);
+    if(b.type==="stripClub"){
+      // Stylized, fully clothed stage performers: nightlife atmosphere without explicit content.
+      const stageX=x+roomW*.5,stageY=y+roomH*.55;
+      ctx.fillStyle="#17101f";ctx.fillRect(x+roomW*.18,stageY-12,roomW*.64,roomH*.22);
+      ctx.fillStyle="#ff4fa5";ctx.globalAlpha=.28;ctx.fillRect(x+roomW*.18,stageY-12,roomW*.64,roomH*.22);ctx.globalAlpha=1;
+      for(let i=0;i<3;i++){
+        const px=x+roomW*(.34+i*.16),py=stageY+roomH*.035;
+        ctx.fillStyle="#f5c8ad";ctx.beginPath();ctx.arc(px,py-22,7,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=i===1?"#8d55c7":"#29364d";ctx.fillRect(px-8,py-14,16,25);
+        ctx.strokeStyle="#d6a2b5";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px-5,py+10);ctx.lineTo(px-7,py+23);ctx.moveTo(px+5,py+10);ctx.lineTo(px+7,py+23);ctx.stroke();
+        ctx.strokeStyle="#f5c8ad";ctx.beginPath();ctx.moveTo(px-7,py-8);ctx.lineTo(px-15,py+2);ctx.moveTo(px+7,py-8);ctx.lineTo(px+15,py+2);ctx.stroke();
+      }
+      ctx.fillStyle="#ff9acb";ctx.font="900 10px Inter, sans-serif";ctx.fillText("LIVE STAGE",stageX,stageY+roomH*.19);
+    }
     ctx.fillStyle="#fff";ctx.font="bold 14px Inter, sans-serif";ctx.fillText("PRESS E / INTERACT TO EXIT",width/2,height-24);
   }
   function drawHomeInterior(){
