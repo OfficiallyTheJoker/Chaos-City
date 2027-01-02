@@ -799,7 +799,7 @@ assert.match(rendering,/ctx\.moveTo\(-54,8\);ctx\.lineTo\(-70,8\);ctx\.moveTo\(-
 assert.match(rendering,/const vehicles=\[\s*\{x:0,kind:"locomotive",length:108\},\s*\{x:-116,kind:"coach",length:96\},\s*\{x:-220,kind:"coach",length:96\}\s*\]/,"Train must retain one locomotive and two passenger coaches");
 assert.match(rendering,/Raised roof slab and bright edge catch/,"Passenger coaches must have distinct raised 2.5D roof planes");
 assert.match(rendering,/drawBogie\(x-27\);drawBogie\(x\+27\)/,"Passenger coaches must retain detailed bogies and axles");
-assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
+assert.match(main,/Dedicated 2\.5D railway right-of-way: raised ballast, timber sleepers,[\s\S]*?steel rail webs and bright rail heads/,"Rail corridor must have raised 2.5D ballast and track structure");
 assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
 assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
