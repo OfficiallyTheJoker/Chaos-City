@@ -859,7 +859,7 @@ const prompt=main.slice(promptStart,promptEnd);
 const promptStages=[
   'if(progressionPanelOpen)action="CLOSE"',
   'else if(!flagGunFound&&distance(flagGunDrop.x,flagGunDrop.y)<82)',
-  'else if(interiorHome||interiorGarage)',
+  'else if(interiorHome||interiorGarage||interiorBuilding)',
   'else if(activeContract&&contractCarrierDrop&&distance(contractCarrierDrop.x,contractCarrierDrop.y)<62)',
   'else if(activeContract&&distance(activeContract.x,activeContract.y)<58)',
   'else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)',
@@ -870,6 +870,7 @@ const promptStages=[
   'const fuel=gasStations.map(g=>({g,p:gasStationPump(g)}))',
   'const market=flagGunFound&&!activeVehicle',
   'const garage=nearest(publicGarages,b=>garageEntrance(b),42)',
+  'const building=nearest(buildings.filter(b=>b.accessible&&!b.locked&&b.entryPoint),b=>b.entryPoint,38)',
   'const parkRide=nearest(parkRides,r=>r,68)',
   'const midwayGame=nearest(carnivalGames,g=>g,54)',
   'const attraction=nearest(attractionZones,z=>z.entry,76)',
