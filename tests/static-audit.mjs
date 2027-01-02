@@ -786,7 +786,7 @@ assert.match(main,/ChaosRendering\.drawRailCrossingSignals\(\{ctx,WORLD,cityCloc
 assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be modular");
 assert.match(rendering,/CAMERA_PITCH, cityClock = 0/,"Train renderer must receive its animation clock explicitly");
 assert.match(main,/drawCityTrain\(\{ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock\}\)/,"Train animation clock must be passed into the renderer");
-assert.match(rendering,/ctx\.moveTo\(-52,8\);ctx\.lineTo\(-61,8\);ctx\.moveTo\(-162,8\);ctx\.lineTo\(-171,8\);ctx\.stroke\(\)/,"Locomotive and passenger coaches must remain visibly coupled");
+assert.match(rendering,/ctx\.moveTo\(-54,8\);ctx\.lineTo\(-70,8\);ctx\.moveTo\(-162,8\);ctx\.lineTo\(-174,8\);ctx\.stroke\(\)/,"Locomotive and passenger coaches must remain visibly coupled");
 assert.match(rendering,/const vehicles=\[\{x:0,kind:"locomotive",length:108\},\{x:-116,kind:"coach",length:96\},\{x:-220,kind:"coach",length:96\}\]/,"Train must retain one locomotive and two passenger coaches");
 assert.match(rendering,/Raised roof slab and bright edge catch/,"Passenger coaches must have distinct raised 2.5D roof planes");
 assert.match(rendering,/drawBogie\(x-27\);drawBogie\(x\+27\)/,"Passenger coaches must retain detailed bogies and axles");
