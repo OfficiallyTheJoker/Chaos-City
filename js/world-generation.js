@@ -12,27 +12,26 @@
         const bw=WORLD.block-inset*2,bh=WORLD.block-inset*2;
         if(seeded(blockId)>.12){
           const pattern=Math.floor(seeded(blockId*73.17)*3);
-          let lots=[];
-          if(pattern===0){
-            const alley=Math.min(24,bh*.25),lotH=(bh-alley-8)/2;
-            lots=[{x:bx,y:by+4,w:bw,h:lotH},{x:bx,y:by+4+lotH+alley,w:bw,h:lotH}];
-            props.push({x:bx,y:by+4+lotH,w:bw,h:alley,type:"alley",axis:"horizontal",id:blockId*10});
-          }else if(pattern===1){
-            const alley=Math.min(24,bw*.25),lotW=(bw-alley-8)/2;
-            lots=[{x:bx+4,y:by,w:lotW,h:bh},{x:bx+4+lotW+alley,y:by,w:lotW,h:bh}];
-            props.push({x:bx+4+lotW,y:by,w:alley,h:bh,type:"alley",axis:"vertical",id:blockId*10});
-          }else{
-            const alleyX=Math.min(20,bw*.23),alleyY=Math.min(20,bh*.23);
-            const lotW=(bw-alleyX-8)/2,lotH=(bh-alleyY-8)/2;
-            lots=[
-              {x:bx+4,y:by+4,w:lotW,h:lotH},
-              {x:bx+4+lotW+alleyX,y:by+4,w:lotW,h:lotH},
-              {x:bx+4,y:by+4+lotH+alleyY,w:lotW,h:lotH},
-              {x:bx+4+lotW+alleyX,y:by+4+lotH+alleyY,w:lotW,h:lotH}
+          // Keep only two compact structures per occupied block. Opposite-corner
+          // placement creates a broad central pedestrian court and clear access lanes.
+          const lotSize=24,cornerPad=4;
+          const opposite=seeded(blockId*29.41)>.5;
+          const lots=opposite
+            ?[
+              {x:bx+cornerPad,y:by+cornerPad,w:lotSize,h:lotSize},
+              {x:bx+bw-cornerPad-lotSize,y:by+bh-cornerPad-lotSize,w:lotSize,h:lotSize}
+            ]
+            :[
+              {x:bx+bw-cornerPad-lotSize,y:by+cornerPad,w:lotSize,h:lotSize},
+              {x:bx+cornerPad,y:by+bh-cornerPad-lotSize,w:lotSize,h:lotSize}
             ];
-            props.push({x:bx+4+lotW,y:by+4,w:alleyX,h:bh-8,type:"alley",axis:"vertical",id:blockId*10+1});
-            props.push({x:bx+4,y:by+4+lotH,w:bw-8,h:alleyY,type:"alley",axis:"horizontal",id:blockId*10+2});
-          }
+          // Mark the central cross-corridors as pedestrian alleys. They remain
+          // open space, rather than narrow gaps between four building footprints.
+          const alleyWidth=14;
+          props.push(
+            {x:bx+bw/2-alleyWidth/2,y:by+4,w:alleyWidth,h:bh-8,type:"alley",axis:"vertical",id:blockId*10+1},
+            {x:bx+4,y:by+bh/2-alleyWidth/2,w:bw-8,h:alleyWidth,type:"alley",axis:"horizontal",id:blockId*10+2}
+          );
           const chosen=[];
           lots.forEach((lot,index)=>{
             const adjacent=[];
@@ -55,7 +54,8 @@
             building.accessible=true;
             building.locked=false;
             building.alleyAccess=true;
-            building.entryPoint={x:lot.x+lot.w*.5,y:lot.y+lot.h+22};
+            const towardCenter=lot.y<by+bh/2?1:-1;
+            building.entryPoint={x:lot.x+lot.w*.5,y:lot.y+(towardCenter>0?lot.h+18:-18)};
             buildings.push(building);
           });
         }else{
