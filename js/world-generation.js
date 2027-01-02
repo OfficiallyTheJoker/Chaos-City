@@ -55,7 +55,7 @@
             building.accessible=true;
             building.locked=false;
             building.alleyAccess=lots.length>2||pattern!==2;
-            building.entryPoint={x:lot.x+lot.w*.5,y:lot.y+lot.h};
+            building.entryPoint={x:lot.x+lot.w*.5,y:lot.y+lot.h+22};
             buildings.push(building);
           });
         }else{
