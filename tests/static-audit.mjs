@@ -16,6 +16,11 @@ const worldGeneration = read("js/world-generation.js");
 const rendering = read("js/rendering.js");
 const geometry = read("js/geometry.js");
 
+assert.match(html, /<div class="build-tag"><b>2\\.5D<\\/b> FOUNDATION<\\/div>/, "The displayed build tag must identify the completed 2.5D foundation");
+assert.match(html, /aria-label="2\\.5D neon-noir open-city action game"/, "The game canvas must have an accurate accessible description");
+assert.match(main, /const WORLD = \\{ w: 4200, h: 3600, block: 300, road: 144, sidewalk: 24 \\};/, "The documented city scale must match the live world configuration");
+assert.match(main, /const CAMERA_PITCH=window\\.ChaosRendering\\.CAMERA_PITCH/, "The game must use the shared 2.5D camera projection");
+
 for (const [name, source] of [["main.js", main], ["art.js", art], ["audio.js", audio], ["runtime-checks.js", runtimeChecks], ["world-generation.js", worldGeneration], ["rendering.js", rendering], ["geometry.js", geometry]]) {
   new Function(source);
   console.log("PASS JavaScript syntax:", name);
