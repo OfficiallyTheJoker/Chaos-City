@@ -521,7 +521,7 @@
     ];
     const selected={...styles[styleIndex===null?id%styles.length:styleIndex]};
     // Some nightlife venues are adult-only strip clubs; the rest remain regular clubs.
-    if(selected.type==="club" && id%10===4){
+    if(selected.type==="club" && Math.floor(id/10)%4===1){
       selected.label="STRIP CLUB";
       selected.neon="#ff4fa3";
       selected.roof="#48243c";
