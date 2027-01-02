@@ -5235,4 +5235,32 @@ function drawFreewaySupportPlots(){
   // Refresh contextual touch actions as the player approaches usable entrances.
   setInterval(updateMobileInteractionPrompt,120);
   window.addEventListener("beforeunload", () => { if (!resettingSave) saveGame(); });
+  // Test-only stress fixture: it is exposed only when runtime diagnostics are
+  // explicitly enabled (?debug=1 or the local diagnostics switch).
+  if(window.ChaosRuntimeChecks?.enabled){
+    window.ChaosCityDiagnostics=Object.freeze({
+      triggerBusyCityRegressionScenario(){
+        const fireTargets=buildings.filter(b=>!b.onFire&&!b.facilityId&&Number.isFinite(b.x)&&Number.isFinite(b.y)).slice(0,3);
+        const medicalTargets=pedestrians.filter(p=>!p.dead&&!p.injured&&!p.evacuatingUntil&&!p.roadRageId).slice(0,2);
+        let created=0;
+        fireTargets.forEach(building=>{
+          if(startCityIncident("fire",building.x+building.w/2,building.y+building.h/2,{building}))created++;
+        });
+        medicalTargets.forEach(patient=>{
+          if(startCityIncident("medical",patient.x,patient.y,{patient,reason:"BUSY-CITY REGRESSION TEST"}))created++;
+        });
+        wantedLevel=Math.max(wantedLevel,3);policeHeat=0;wantedState="pursuit";lostSightTimer=0;
+        lastKnownPlayer={x:player.x,y:player.y};activatePoliceResponse();
+        return {
+          created,activeIncidents:cityIncidents.filter(i=>i.status!=="resolved").length,
+          emergencyVehicles:emergencyVehicles.length,
+          sceneSupport:[...policeUnits,...policeVehicles].filter(u=>u.health>0&&
+            (u.incidentTarget?.reason==="FIRE SCENE"||u.incidentTarget?.reason==="MEDICAL SCENE")).length,
+          pursuitFoot:policeUnits.filter(u=>u.health>0&&u.responding&&!u.incidentTarget).length,
+          pursuitCruisers:policeVehicles.filter(u=>u.health>0&&u.responding&&!u.incidentTarget).length
+        };
+      }
+    });
+  }
+
 })();
