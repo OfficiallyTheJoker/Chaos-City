@@ -540,12 +540,12 @@ function drawRailCrossingSignals(data) {
 
     // Visible draw order keeps the lead engine in front and each coupling gap legible.
     ctx.strokeStyle="#111923";ctx.lineWidth=5;
-    ctx.beginPath();ctx.moveTo(-52,8);ctx.lineTo(-61,8);ctx.moveTo(-162,8);ctx.lineTo(-171,8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-54,8);ctx.lineTo(-70,8);ctx.moveTo(-162,8);ctx.lineTo(-174,8);ctx.stroke();
     ctx.strokeStyle="#aab7c3";ctx.lineWidth=1.3;
-    ctx.beginPath();ctx.moveTo(-55,5);ctx.lineTo(-61,5);ctx.moveTo(-165,5);ctx.lineTo(-171,5);ctx.stroke();
-    drawCoach(-220,2);
-    drawCoach(-116,1);
-    drawLocomotive(0);
+    ctx.beginPath();ctx.moveTo(-55,5);ctx.lineTo(-69,5);ctx.moveTo(-163,5);ctx.lineTo(-173,5);ctx.stroke();
+    drawCoach(vehicles[2].x,2);
+    drawCoach(vehicles[1].x,1);
+    drawLocomotive(vehicles[0].x);
     ctx.restore();
   }
   function drawFreewaySupportPlots(data) {
