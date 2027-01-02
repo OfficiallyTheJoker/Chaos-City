@@ -4540,7 +4540,13 @@ function drawFreewaySupportPlots(){
           diagnostics.validateWorld({world:WORLD,buildings,props,vehicles,pedestrians,cityTraffic,freewayTraffic,policeUnits,enemies,attractionZones});
           runtimeWorldValidated=true;
         }
-        diagnostics.sampleFrame(dt,frameStartedAt,canvas);
+        diagnostics.sampleFrame(dt,frameStartedAt,canvas,diagnostics.enabled?{
+          pedestrians:pedestrians.length,cityTraffic:cityTraffic.length,freewayTraffic:freewayTraffic.length,
+          footPolice:policeUnits.length,cruisers:policeVehicles.length,hostiles:enemies.length,
+          activeIncidents:cityIncidents.length,emergencyVehicles:emergencyVehicles.length,
+          roadRageEvents:roadRageEvents.length,trafficAccidents:trafficAccidents.length,
+          naturalDisaster:!!activeNaturalDisaster
+        }:null);
       }
     }catch(error){
       runtimeHalted=true;
