@@ -110,7 +110,12 @@ assert.match(main,/massHeight:56,railwayStation:true,accessible:false,locked:tru
 assert.match(main,/if\(b\.railwayStation\)[\s\S]*?PLATFORM 01/,"Central station must render dedicated terminal architecture and wayfinding");
 assert.match(rendering,/const cars=\[\{x:0,engine:true\},\{x:-84,engine:false\},\{x:-168,engine:false\}\]/,"Train must retain its three connected rolling-stock sections");
 assert.match(rendering,/Roof plane, raised roof lip and narrow reflected highlight/,"Train carriages must have a distinct 2.5D roof plane");
-assert.match(rendering,/Two detailed bogies per carriage/,"Train carriages must show detailed wheel bogies and axles");
+assert.match(rendering,/function drawLocomotive\(x\)/,"Train must have a dedicated locomotive renderer");
+assert.match(rendering,/function drawCoach\(x,index\)/,"Locomotive must retain two separate passenger coaches");
+assert.match(rendering,/Raised cab is raised above the long hood/,"Locomotive must have a raised cab distinct from its engine hood");
+assert.match(rendering,/drawBogie\(x-31\);drawBogie\(x\+31\)/,"Locomotive must have two detailed wheel bogies");
+assert.match(rendering,/Front pilot \/ plow and central knuckle coupler/,"Locomotive must have a heavy front pilot and coupler");
+assert.match(rendering,/Roof panels, raised fan housings and exhaust stacks/,"Locomotive must show roof machinery and exhaust details");
 assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
 assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
 assert.match(main,/buildings\.filter\(b=>b\.type==="shop"\)\.forEach\(b=>\{\s*b\.marketOpen=true;b\.accessible=true;b\.locked=false/,"Every ammo market must be visibly open and unlocked");
@@ -593,7 +598,7 @@ assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles mu
 assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
 assert.match(main,/if\(!p\.route\|\|!p\.route\.length\)return;/,"Pedestrians must resume their normal route after completing evacuation");
-assert.match(html,/main\.js\?v=20270102-2.5d-train-1/,"Natural-disaster code must refresh the browser cache");
+assert.match(html,/main\.js\?v=20270102-2.5d-locomotive-1/,"Natural-disaster code must refresh the browser cache");
 assert.match(main,/function startNaturalDisaster\(type\)/,"Natural disasters must start as bounded city events");
 assert.match(main,/function updateNaturalDisasters\(dt\)/,"Natural disasters must progress and clear over time");
 assert.match(main,/type==="storm"[\s\S]*?nextLightningAt=cityClock\+rand\(8,14\)/,"Storms must produce spaced lightning events");
@@ -737,8 +742,8 @@ assert.match(rendering, /const flicker=\.88\+\.12\*Math\.sin\(now\*3\.1/, "Lamp 
 assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must be preserved");
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20270102-2.5d-train-1/);
-assert.match(html, /main\.js\?v=20270102-2.5d-train-1/);
+assert.match(html, /rendering\.js\?v=20270102-2.5d-locomotive-1/);
+assert.match(html, /main\.js\?v=20270102-2.5d-locomotive-1/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
 assert.match(rendering, /function drawBuildingOcclusion\(data\)/, "Foreground building occlusion belongs in rendering.js");
@@ -750,8 +755,8 @@ assert.match(rendering, /const left=camera\.x-100,top=camera\.y-100,right=camera
 assert.match(rendering, /visiblePropsInBounds\(props,left,top,right,bottom\)\.forEach\(p=>\{[\s\S]*?if\(p\.type!=="tree"\)return;/, "Tree occlusion must query camera-local indexed props before actor overlap checks");
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20270102-2.5d-train-1/);
-assert.match(html, /main\.js\?v=20270102-2.5d-train-1/);
+assert.match(html, /rendering\.js\?v=20270102-2.5d-locomotive-1/);
+assert.match(html, /main\.js\?v=20270102-2.5d-locomotive-1/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
 assert.ok(rendering.includes("function drawWetRoadReflections(data)"), "Wet-road reflections belong in rendering.js");
@@ -759,8 +764,8 @@ assert.ok(rendering.includes("const ripple=(cityClock*.22+phase*.13)%1"), "Anima
 assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff63c8"]'), "Wet-road reflection palette must be preserved");
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
-assert.ok(html.includes("rendering.js?v=20270102-2.5d-train-1"));
-assert.ok(html.includes("main.js?v=20270102-2.5d-train-1"));
+assert.ok(html.includes("rendering.js?v=20270102-2.5d-locomotive-1"));
+assert.ok(html.includes("main.js?v=20270102-2.5d-locomotive-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
@@ -771,8 +776,8 @@ assert.match(rendering, /function drawOverheadUtilityCables\(data\)/, "Utility i
 assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\)\*5/);
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
-assert.match(html, /rendering\.js\?v=20270102-2.5d-train-1/);
-assert.match(html, /main\.js\?v=20270102-2.5d-train-1/);
+assert.match(html, /rendering\.js\?v=20270102-2.5d-locomotive-1/);
+assert.match(html, /main\.js\?v=20270102-2.5d-locomotive-1/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
 assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing signal rendering must be modular");
@@ -781,16 +786,16 @@ assert.match(main,/ChaosRendering\.drawRailCrossingSignals\(\{ctx,WORLD,cityCloc
 assert.match(rendering,/function drawCityTrain\(data\)/,"Train rendering must be modular");
 assert.match(rendering,/CAMERA_PITCH, cityClock = 0/,"Train renderer must receive its animation clock explicitly");
 assert.match(main,/drawCityTrain\(\{ctx,cityTrain,WORLD,camera,height,CAMERA_PITCH,cityClock\}\)/,"Train animation clock must be passed into the renderer");
-assert.match(rendering,/ctx\.moveTo\(-40,5\);ctx\.lineTo\(-44,5\);ctx\.moveTo\(-124,5\);ctx\.lineTo\(-128,5\);ctx\.stroke\(\)/,"Train cars must retain visible coupler connections between all three carriages");
+assert.match(rendering,/ctx\.moveTo\(-52,8\);ctx\.lineTo\(-61,8\);ctx\.moveTo\(-162,8\);ctx\.lineTo\(-171,8\);ctx\.stroke\(\)/,"Locomotive and passenger coaches must remain visibly coupled");
 assert.match(rendering,/const cars=\[\{x:0,engine:true\},\{x:-84,engine:false\},\{x:-168,engine:false\}\]/,"Train must retain its three connected rolling-stock sections");
 assert.match(rendering,/Roof plane, raised roof lip and narrow reflected highlight/,"Train carriages must have a distinct 2.5D roof plane");
-assert.match(rendering,/Two detailed bogies per carriage/,"Train carriages must show detailed wheel bogies and axles");
+assert.match(rendering,/drawBogie\(x-27\);drawBogie\(x\+27\)/,"Passenger coaches must retain detailed bogies and axles");
 assert.match(main,/Twin track bed: raised ballast shoulders, sloped edges and repeated timber sleepers/,"Rail corridor must have raised 2.5D ballast and track structure");
 assert.match(main,/Raised lamp columns and a shelter with a roof plane/,"Station platform must retain its raised shelter and lighting structure");
 assert.match(main,/queue\.push\(\{depth:cityTrain\.y\+22,draw:drawCityTrain\}\)/,"Train must retain actor-depth queue placement");
 assert.match(rendering,/function drawFreewaySupportPlots\(data\)/,"Freeway pier reserve plots must be modular");
 assert.match(main,/ChaosRendering\.drawFreewaySupportPlots\(\{ctx,freewayPierPlots,camera,width,height,CAMERA_PITCH\}\)/);
-assert.match(html,/rendering\.js\?v=20270102-2.5d-train-1/);
+assert.match(html,/rendering\.js\?v=20270102-2.5d-locomotive-1/);
 console.log("PASS extracted rail crossing, train and freeway support renderers");
 
 assert.match(rendering,/function drawStreetPropOcclusion\(data\)/,"Street fixture foreground occlusion must be modular");
@@ -808,8 +813,8 @@ assert.match(rendering,/function drawTreeOcclusion\(data\)/,"Tree foreground occ
 assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors standing behind them/,"Tree foliage must preserve foreground actor depth");
 assert.match(main,/ChaosRendering\.drawTreeOcclusion\(\{/,"Main renderer must delegate tree occlusion");
 assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ Final foreground pass/,"Street props and trees must retain their painter-order slot before building occlusion");
-assert.match(html,/rendering\.js\?v=20270102-2.5d-train-1/);
-assert.match(html,/main\.js\?v=20270102-2.5d-train-1/);
+assert.match(html,/rendering\.js\?v=20270102-2.5d-locomotive-1/);
+assert.match(html,/main\.js\?v=20270102-2.5d-locomotive-1/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
 
 // Fixer contracts: temporary faction hostility, moving carriers, security and storm response.
