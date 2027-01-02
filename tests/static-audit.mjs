@@ -145,6 +145,13 @@ assert.match(main,/const intersectionX=v\.vertical\?v\.roadIndex\*WORLD\.block:n
 assert.match(main,/const intersectionY=v\.vertical\?nextIntersection:v\.roadIndex\*WORLD\.block/,"Horizontal traffic must resolve the correct vertical junction coordinate");
 assert.match(main,/Math\.hypot\(o\.x-intersectionX,o\.y-intersectionY\)<48/,"Every intersection must check perpendicular traffic against its actual center");
 
+
+assert.match(main,/function trafficPassLaneClear\(v,targetLane\)/,"Traffic passing must have a dedicated opposing-lane safety check");
+assert.match(main,/other\.dir!==v\.dir\?gap>-55&&gap<245:gap>-85&&gap<125/,"Passing must reject nearby oncoming and same-direction traffic");
+assert.match(main,/v\.congestionTimer>=1\.05&&distance>190&&!v\.passing/,"Traffic must wait for sustained congestion and a clear distance from intersections before passing");
+assert.match(main,/v\.passing=\{originalLane:v\.lane,targetLane,leaderId:blockingLead\.id,startedAt:cityClock,phase:"outbound"\}/,"A lane change must retain its original lane and target vehicle");
+assert.match(main,/if\(pass\.phase==="outbound"&&\(!leader\|\|\(\(pos-leader\[axis\]\)\*v\.dir\)>54\|\|oncoming\|\|cityClock-pass\.startedAt>2\.8\)\)pass\.phase="return"/,"Passing vehicles must return after clearing the lead vehicle or when oncoming traffic approaches");
+assert.match(main,/const turnChance=\(v\.congestionTimer\|\|0\)>2\.5\?\.62:\.24/,"Congested traffic must be more likely to choose an alternate route at a clear intersection");
 console.log("PASS cruiser steering, collision avoidance, and shared road occupancy");
 assert.match(main, /const hostileAnchors=\[([\s\S]*?)\];/);
 const hostileBlock=main.match(/const hostileAnchors=\[([\s\S]*?)\];/)?.[1]||"";
@@ -511,7 +518,7 @@ assert.match(main,/function drawEmergencyVehicle\(unit\)/,"Emergency vehicles mu
 assert.match(main,/if\(p\.dead\|\|p\.injured\)/,"Injured pedestrians must visibly wait for an ambulance");
 assert.match(main,/function drawCityIncidents\(\)/,"Active incidents and building fires must be visible");
 assert.match(main,/if\(!p\.route\|\|!p\.route\.length\)return;/,"Pedestrians must resume their normal route after completing evacuation");
-assert.match(html,/main\.js\?v=20270102-ambient-traffic-accidents-1/,"Natural-disaster code must refresh the browser cache");
+assert.match(html,/main\.js\?v=20270102-traffic-interaction-polish-1/,"Natural-disaster code must refresh the browser cache");
 assert.match(main,/function startNaturalDisaster\(type\)/,"Natural disasters must start as bounded city events");
 assert.match(main,/function updateNaturalDisasters\(dt\)/,"Natural disasters must progress and clear over time");
 assert.match(main,/type==="storm"[\s\S]*?nextLightningAt=cityClock\+rand\(8,14\)/,"Storms must produce spaced lightning events");
@@ -636,7 +643,7 @@ assert.match(rendering, /Math\.min\(105,b\.w\*\.72\)/, "Building neon spill must
 assert.match(main, /ChaosRendering\.drawAtmosphericLighting\(\{ctx,props,buildings,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const glow=\(x,y,rx,ry,color,alpha\)/, "Atmospheric lighting implementation must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20270101-compact-police-response-1/);
-assert.match(html, /main\.js\?v=20270102-ambient-traffic-accidents-1/);
+assert.match(html, /main\.js\?v=20270102-traffic-interaction-polish-1/);
 console.log("PASS extracted atmospheric lamp and building-neon lighting");
 
 assert.match(rendering, /function drawBuildingOcclusion\(data\)/, "Foreground building occlusion belongs in rendering.js");
@@ -649,7 +656,7 @@ assert.match(rendering, /visiblePropsInBounds\(props,left,top,right,bottom\)\.fo
 assert.match(main, /ChaosRendering\.drawBuildingOcclusion\(\{/);
 assert.doesNotMatch(main, /const cornerAccent=b\.district===\"downtown\"/, "Building occlusion drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20270101-compact-police-response-1/);
-assert.match(html, /main\.js\?v=20270102-ambient-traffic-accidents-1/);
+assert.match(html, /main\.js\?v=20270102-traffic-interaction-polish-1/);
 console.log("PASS extracted foreground building occlusion and explicit state contract");
 
 assert.ok(rendering.includes("function drawWetRoadReflections(data)"), "Wet-road reflections belong in rendering.js");
@@ -658,7 +665,7 @@ assert.ok(rendering.includes('const palette=["#55dfff","#b45aff","#f2d995","#ff6
 assert.ok(main.includes("ChaosRendering.drawWetRoadReflections({ctx,camera,width,height,WORLD,cityClock,seeded})"));
 assert.ok(!main.includes("const ripple=(cityClock*.22"), "Wet-road drawing internals must not remain in main.js");
 assert.ok(html.includes("rendering.js?v=20270101-compact-police-response-1"));
-assert.ok(html.includes("main.js?v=20270102-ambient-traffic-accidents-1"));
+assert.ok(html.includes("main.js?v=20270102-traffic-interaction-polish-1"));
 console.log("PASS extracted animated wet-road reflections and explicit state contract");
 
 assert.match(rendering, /function drawTrafficSignals\(data\)/, "Traffic-signal renderer belongs in rendering.js");
@@ -670,7 +677,7 @@ assert.match(rendering, /const sag=Math\.min\(13,len\*\.025\),lift=72\+\(seed%3\
 assert.match(main, /ChaosRendering\.drawOverheadUtilityCables\(\{ctx,WORLD,camera,width,height\}\)/);
 assert.doesNotMatch(main, /const drawSupport=\(x,y\)=>/, "Utility pole and cable drawing internals must not remain in main.js");
 assert.match(html, /rendering\.js\?v=20270101-compact-police-response-1/);
-assert.match(html, /main\.js\?v=20270102-ambient-traffic-accidents-1/);
+assert.match(html, /main\.js\?v=20270102-traffic-interaction-polish-1/);
 console.log("PASS extracted overhead utility infrastructure and traffic-signal renderers");
 
 assert.match(rendering,/function drawRailCrossingSignals\(data\)/,"Rail crossing signal rendering must be modular");
@@ -702,7 +709,7 @@ assert.match(rendering,/2\.5D foliage depth pass: trees redraw over actors stand
 assert.match(main,/ChaosRendering\.drawTreeOcclusion\(\{/,"Main renderer must delegate tree occlusion");
 assert.match(main,/drawStreetPropOcclusion\(\);\s*drawTreeOcclusion\(\);\s*\/\/ Final foreground pass/,"Street props and trees must retain their painter-order slot before building occlusion");
 assert.match(html,/rendering\.js\?v=20270101-compact-police-response-1/);
-assert.match(html,/main\.js\?v=20270102-ambient-traffic-accidents-1/);
+assert.match(html,/main\.js\?v=20270102-traffic-interaction-polish-1/);
 console.log("PASS extracted street-prop and tree foreground occlusion renderers");
 
 // Fixer contracts: temporary faction hostility, moving carriers, security and storm response.
@@ -778,6 +785,24 @@ assert.ok(main.includes("findExclusiveEventPoint(e.x,e.y,82,145,0,false)"),"Reco
 assert.ok(main.includes("const fallbackCandidates=[];"),"Event point placement must have a city-wide safe fallback when the local search is blocked");
 assert.ok(main.includes("if(isClear(candidate))fallbackCandidates.push({point:candidate,distance:Math.hypot(scanX-x,scanY-y)});"),"The global fallback must apply every interaction and reservation exclusion");
 assert.ok(main.includes("const fallback=fallbackCandidates[0]?.point||nearestOpenGround("),"The nearest valid exclusive fallback must be preferred over an unchecked local point");
+
+const promptStart=main.indexOf("function updateMobileInteractionPrompt()");
+const promptEnd=main.indexOf("function updateVehicleButton()",promptStart);
+const prompt=main.slice(promptStart,promptEnd);
+const promptStages=[
+  'if(progressionPanelOpen)action="CLOSE"',
+  'else if(!flagGunFound&&distance(flagGunDrop.x,flagGunDrop.y)<82)',
+  'else if(interiorHome||interiorGarage)',
+  'else if(activeContract&&contractCarrierDrop&&distance(contractCarrierDrop.x,contractCarrierDrop.y)<62)',
+  'else if(activeContract&&distance(activeContract.x,activeContract.y)<58)',
+  'else if(!activeContract&&distance(contractContact.x,contractContact.y)<72)',
+  'else if(encounter&&distance(encounter.x,encounter.y)<62)',
+  'else if(!tournament.active&&distance(raceStart.x,raceStart.y)<76)',
+  'else if(!specialUnlocked&&distance(packageDrop.x,packageDrop.y)<105)'
+].map(fragment=>prompt.indexOf(fragment));
+assert.ok(promptStages.every((position,index)=>position>=0&&(index===0||position>promptStages[index-1])),"Mobile interaction prompts must mirror mission, event, race, pickup and exit priority");
+assert.match(prompt,/const fuel=gasStations\.map\(g=>\(\{g,p:gasStationPump\(g\)\}\)\)[\s\S]*?Math\.hypot\(\(activeVehicle\|\|player\)\.x-entry\.p\.x/,"Fuel prompts must measure from the active vehicle when driving");
+assert.match(prompt,/const market=flagGunFound&&!activeVehicle/,"Market prompts must only appear when the player can actually use the market");
 console.log("PASS exclusive mission and event endpoints, interaction priority, reservation cleanup, and city-wide safe fallback");
 
 // Fixed world collectibles and spontaneous road-rage scenes use the same reserved safe-point system.
