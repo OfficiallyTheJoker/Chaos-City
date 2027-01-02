@@ -625,7 +625,7 @@
   // Every ammo market is visibly open and remains an unlocked public storefront.
   buildings.filter(b=>b.type==="shop").forEach(b=>{
     b.marketOpen=true;b.accessible=true;b.locked=false;
-    b.label="AMMO MARKET";
+    b.label="MARKET";
     if(!b.entryPoint)b.entryPoint={x:b.x+b.w*.5,y:b.y+b.h+22};
   });
 
