@@ -54,6 +54,8 @@
   const emergencyVehicles=[];
   const roadRageEvents=[];
   let nextRoadRageAt=95,nextRoadRageId=1;
+  let nextTrafficAccidentAt=205,nextTrafficAccidentId=1;
+  const trafficAccidents=[];
   let nextCivilianMedicalAt=105;
   let nextCityIncidentId=1,nextEmergencyVehicleId=1;
   let activeNaturalDisaster=null,nextNaturalDisasterAt=150;
@@ -1821,6 +1823,48 @@
       }
     }
   }
+  function startTrafficAccident(){
+    if(trafficAccidents.length>=1)return false;
+    const candidates=cityTraffic.filter(car=>!car.offMap&&!car.accidentUntil&&!car.roadRageUntil&&
+      (car.currentSpeed??car.cruiseSpeed??car.speed??0)>28&&Math.hypot(car.x-player.x,car.y-player.y)>340);
+    if(!candidates.length)return false;
+    const car=candidates[Math.floor(Math.random()*candidates.length)];
+    const x=car.x,y=car.y,id=nextTrafficAccidentId++;
+    const nearbyPedestrians=pedestrians.filter(p=>!p.dead&&!p.injured&&!p.evacuatingUntil&&!p.roadRageId&&
+      Math.hypot(p.x-x,p.y-y)<86&&Math.hypot(p.x-player.x,p.y-player.y)>260);
+    const patient=nearbyPedestrians.length?nearbyPedestrians.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]:null;
+    car.accidentUntil=cityClock+12;car.currentSpeed=0;car.braking=true;
+    const event={id,car,x,y,startedAt:cityClock,endsAt:cityClock+12,patient,medicalDispatched:false,policeDispatched:false};
+    trafficAccidents.push(event);
+    if(patient){
+      const incident=startCityIncident("medical",patient.x,patient.y,{patient,reason:"TRAFFIC ACCIDENT"});
+      if(incident){incident.cause="traffic-accident";event.medicalDispatched=true;}
+    }
+    dispatchPoliceToIncident(x,y,"TRAFFIC ACCIDENT");event.policeDispatched=true;
+    pedestrians.filter(p=>p!==patient&&!p.dead&&!p.injured&&!p.evacuatingUntil&&Math.hypot(p.x-x,p.y-y)<118)
+      .slice(0,4).forEach(p=>{
+        const away=Math.atan2(p.y-y,p.x-x),distance=rand(78,125);
+        p.evacuationTarget=nearestOpenGround(clamp(p.x+Math.cos(away)*distance,35,WORLD.w-35),
+          clamp(p.y+Math.sin(away)*distance,35,WORLD.h-35),CIVILIAN_RADIUS);
+        p.evacuatingUntil=cityClock+8;p.walking=true;
+      });
+    worldEventMessage=patient&&event.medicalDispatched?
+      "TRAFFIC ACCIDENT · POLICE & AMBULANCE DISPATCHED":"TRAFFIC ACCIDENT · POLICE RESPONDING";
+    return true;
+  }
+  function updateTrafficAccidents(){
+    if(cityClock>=nextTrafficAccidentAt){
+      if(startTrafficAccident())nextTrafficAccidentAt=cityClock+rand(185,270);
+      else nextTrafficAccidentAt=cityClock+rand(28,42);
+    }
+    for(let i=trafficAccidents.length-1;i>=0;i--){
+      const event=trafficAccidents[i];
+      if(cityClock<event.endsAt)continue;
+      if(event.car){event.car.accidentUntil=0;event.car.braking=false;event.car.currentSpeed=0;}
+      trafficAccidents.splice(i,1);
+      worldEventMessage="TRAFFIC ACCIDENT CLEARED · TRAFFIC FLOW RESTORED";
+    }
+  }
   function updateCivilianMedicalCalls(){
     if(cityClock<nextCivilianMedicalAt)return;
     // Rare, off-screen civilian emergencies add life to the city without
@@ -1840,6 +1884,7 @@
     updateNaturalDisasters(dt);
     updateEmergencyServices(dt);
     updateCivilianMedicalCalls();
+    updateTrafficAccidents();
     updateRoadRageEvents(dt);
     if(cityClock>=nextGangConflictAt){
       if(startGangSkirmish())nextGangConflictAt=cityClock+rand(42,72);
@@ -2291,6 +2336,7 @@
     const obstacles=[...vehicles.filter(v=>v.health>0),...policeVehicles.filter(v=>v.health>0)];
     const emergencyResponders=[...emergencyVehicles.filter(unit=>unit.responding),...policeVehicles.filter(unit=>unit.health>0&&unit.responding)];
     cars.forEach(v=>{
+      if(v.accidentUntil){if(cityClock<v.accidentUntil){v.currentSpeed=0;v.braking=true;return;}v.accidentUntil=0;v.braking=false;}
       if(v.roadRageUntil){if(cityClock<v.roadRageUntil){v.currentSpeed=0;v.braking=true;return;}v.roadRageUntil=0;v.braking=false;}
       // A temporary road perimeter keeps ordinary traffic out of an active
       // earthquake/storm danger zone; the flag clears automatically afterward.
