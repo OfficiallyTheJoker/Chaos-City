@@ -548,6 +548,7 @@
     return { x,y,w,h,id,...selected,district,architecture,massHeight,wear:seeded(id*31+Math.round(x*.3)+Math.round(y*.7)) };
   }
   window.ChaosWorldGeneration.generateBaseCityGeometry({WORLD,buildings,props,makeBuilding,clamp,seeded});
+  const alleyways=props.filter(prop=>prop.type==="alley");
 
   // Carnival and circus campuses are temporarily withdrawn for a future 2.5D rebuild.
   // Their parcels return to the normal city generator; no attractions, rides or footprints
@@ -3478,8 +3479,8 @@ function drawFreewaySupportPlots(){
     drawStreetNameSigns();
     drawFreewaySupportPlots();
     // Pedestrian-only alley cuts between mixed-use parcels; kept clear of road lanes.
-    props.forEach(p=>{
-      if(p.type!=="alley"||p.x+p.w<camera.x-40||p.y+p.h<camera.y-40||p.x>camera.x+width+40||p.y>camera.y+height/CAMERA_PITCH+40)return;
+    alleyways.forEach(p=>{
+      if(p.x+p.w<camera.x-40||p.y+p.h<camera.y-40||p.x>camera.x+width+40||p.y>camera.y+height/CAMERA_PITCH+40)return;
       ctx.fillStyle="#171c22";ctx.fillRect(p.x,p.y,p.w,p.h);
       ctx.fillStyle="#2b3038";ctx.fillRect(p.x+2,p.y+2,Math.max(0,p.w-4),Math.max(0,p.h-4));
       ctx.strokeStyle="#8b929d35";ctx.lineWidth=1;ctx.setLineDash([5,7]);ctx.strokeRect(p.x+4,p.y+4,Math.max(0,p.w-8),Math.max(0,p.h-8));ctx.setLineDash([]);
