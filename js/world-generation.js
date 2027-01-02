@@ -51,8 +51,8 @@
             }
             chosen.push({lot,style});
             const building=makeBuilding(lot.x,lot.y,lot.w,lot.h,blockId*10+index,style);
-            building.accessible=true;
-            building.locked=false;
+            building.accessible=false;
+            building.locked=true;
             building.alleyAccess=true;
             const towardCenter=lot.y<by+bh/2?1:-1;
             building.entryPoint={x:lot.x+lot.w*.5,y:lot.y+(towardCenter>0?lot.h+18:-18)};
