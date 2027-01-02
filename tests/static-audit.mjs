@@ -292,7 +292,8 @@ console.log("ALL STATIC AUDIT CHECKS PASSED");
 
 // Ambient traffic lane discipline and vehicle separation.
 assert.match(main,/laneKey:/,"traffic cars need stable lane assignments");
-assert.match(main,/const lane=vertical\?\(dir>0\?-17:17\):\(roadIndex===5\?\(dir>0\?58:-58\):\(dir>0\?17:-17\)\)/,"traffic directions must use right-hand lanes and keep clear of the shared rail corridor");
+assert.match(main,/const lane=vertical\?\(dir>0\?-17:17\):\(dir>0\?17:-17\)/,"traffic directions must use right-hand lanes without trolley-road offsets");
+assert.match(main,/horizontalCandidates=\[1,2,5,7,9,11\]\.filter\(n=>n\*WORLD\.block<WORLD\.h-90&&!isRailTrackRoad\(false,n\)/,"Ambient traffic must exclude the dedicated railway row");
 assert.match(main,/function updateCityTraffic\(dt\)/,"traffic needs a lane-aware update");
 assert.match(main,/const activeResponders=\[\.\.\.emergencyVehicles\.filter\(unit=>unit\.responding\),\.\.\.policeVehicles\.filter\(unit=>unit\.health>0&&unit\.responding\)\]/,"Pedestrians must detect approaching emergency responders");
 assert.match(main,/if\(p\.emergencyYieldUntil\)[\s\S]*?p\.emergencyYieldTarget=null/,"Pedestrians must clear the road-side path and return to their route");
