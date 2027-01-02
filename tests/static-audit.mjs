@@ -231,7 +231,7 @@ assert.match(main,/actor\.policeFleeTarget=nearestOpenGround/,"Non-injured road-
 assert.match(main,/if\(p\.policeFleeUntil\)[\s\S]*?p\.policeFleeTarget=null/,"Dispersing drivers must move away before returning to normal city life");
 assert.match(main,/const trafficByLane=new Map\(\)/,"Traffic following must be grouped by lane before movement updates");
 assert.match(main,/for\(const lead of trafficByLane\.get\(v\.laneKey\)\|\|\[\]\)/,"Traffic following must inspect only same-lane vehicles");
-assert.match(main,/let responder=null,responderDistance=108;[\s\S]*?for\(const unit of emergencyResponders\)/,"Emergency-yield selection must avoid per-car map/filter/sort allocations");
+assert.match(main,/let responder=null,responderDistance=132;[\s\S]*?for\(const unit of emergencyResponders\)/,"Emergency-yield selection must avoid per-car map/filter/sort allocations");
 assert.match(main,/gap-76/,"same-lane traffic must preserve a safe following gap");
 assert.match(main,/const obstacles=\[/,"traffic must yield to occupied road space");
 assert.match(main,/const emergencyResponders=\[\.\.\.emergencyVehicles\.filter\(unit=>unit\.responding\),\.\.\.policeVehicles\.filter\(unit=>unit\.health>0&&unit\.responding\)\]/,"EMS, fire crews and responding cruisers must trigger traffic yielding");
