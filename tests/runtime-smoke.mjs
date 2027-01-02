@@ -228,6 +228,7 @@ try {
   }
   console.log("PASS foreground tree and building occlusion respect player, vehicle, pedestrian and traffic depth");
 
+  const busyFramesBefore = await page.evaluate(() => window.ChaosRuntimeChecks?.getState().frames || 0);
   const busyCityScenario = await page.evaluate(() =>
     window.ChaosCityDiagnostics?.triggerBusyCityRegressionScenario() || null
   );
@@ -243,10 +244,15 @@ try {
     const state = window.ChaosRuntimeChecks?.getState();
     return {
       frames: state?.frames || 0, p95: state?.frameP95Ms ?? null, max: state?.frameMaxMs ?? null,
+      fatal: state?.fatal ?? null, issues: state?.issues?.length ?? 0,
       sceneLoad: state?.sceneLoad ?? null
     };
   });
-  assert.ok(busyCityPerformance.frames >= 150, "Busy-city scenario did not continue rendering");
+  console.log("BUSY-CITY PERFORMANCE:", JSON.stringify({ before: busyFramesBefore, ...busyCityPerformance }));
+  assert.ok(busyCityPerformance.frames >= busyFramesBefore + 30,
+    "Busy-city scenario did not sustain at least 30 additional frames: " + JSON.stringify(busyCityPerformance));
+  assert.equal(busyCityPerformance.fatal, null,
+    "Busy-city scenario triggered a fatal game-loop error: " + JSON.stringify(busyCityPerformance));
   assert.ok(Number.isFinite(busyCityPerformance.p95) && Number.isFinite(busyCityPerformance.max),
     "Busy-city scenario did not produce frame-time metrics");
   assert.ok(busyCityPerformance.p95 < 120 && busyCityPerformance.max < 500,
