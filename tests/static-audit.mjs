@@ -799,8 +799,8 @@ assert.ok(main.includes("cop.route=makePoliceSearchRoute(lastKnownPlayer.x,lastK
 assert.ok(main.includes("car.searchRoute=makePoliceSearchRoute(lastKnownPlayer.x,lastKnownPlayer.y)"),"Cruisers must receive their own search sweep");
 assert.ok(main.includes("car.searchRouteIndex=(index+1)%route.length"),"Cruisers must advance through search waypoints instead of camping at one point");
 assert.ok(main.includes("policeUnits.filter(cop=>cop.responding&&cop.health>0).length<4"),"Pursuit backup must respect the four-officer active response cap");
-assert.match(main,/foot\\.slice\\(0,4\\)/,"Only four foot officers should be assigned to a standard pursuit");
-assert.match(main,/cars\\.slice\\(0,2\\)/,"Only two cruisers should be assigned to a standard pursuit");
+assert.match(main,/foot\.slice\(0,4\)/,"Only four foot officers should be assigned to a standard pursuit");
+assert.match(main,/cars\.slice\(0,2\)/,"Only two cruisers should be assigned to a standard pursuit");
 assert.ok(main.includes("activatePoliceResponse(footWitness,cruiserWitness)"),"Crime response should prioritize witnessing units");
 assert.ok(main.includes("backup:true"),"New pursuit reinforcements must be initialized as coordinated backup units");
 console.log("PASS coordinated multi-unit pursuit reinforcements and expanding police search sweeps");
