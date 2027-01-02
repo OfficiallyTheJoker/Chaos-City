@@ -1563,7 +1563,7 @@
     emergencyVehicles.push(unit);incident.unitId=unit.id;
     // Fire scenes receive a compact two-officer perimeter; medical calls get
     // one officer for traffic/crowd control. A shared cap prevents city-wide pileups.
-    dispatchEmergencySceneSupport(x,y,type);
+    dispatchEmergencySceneSupport(x,y,type,incident.id);
     worldEventMessage=(type==="fire"?"STRUCTURE FIRE":"CIVILIAN INJURED")+" · "+(type==="fire"?"FIRE & RESCUE":"EMS")+" DISPATCHED";
     return incident;
   }
@@ -1704,7 +1704,7 @@
     if(flash){ctx.fillStyle="#dcefff42";ctx.fillRect(0,0,width,height);}
     ctx.restore();
   }
-  function dispatchPoliceToIncident(x,y,reason="CIVILIAN DISTURBANCE"){
+  function dispatchPoliceToIncident(x,y,reason="CIVILIAN DISTURBANCE",sceneIncidentId=null){
     const candidates=[
       ...policeUnits.filter(unit=>unit.health>0&&!unit.incidentTarget&&!unit.responding).map(unit=>({unit,kind:"foot",distance:Math.hypot(unit.x-x,unit.y-y)})),
       ...policeVehicles.filter(unit=>unit.health>0&&!unit.incidentTarget&&!unit.responding).map(unit=>({unit,kind:"cruiser",distance:Math.hypot(unit.x-x,unit.y-y)*1.12}))
@@ -1714,14 +1714,14 @@
     const unit=selected.unit;
     const holdSeconds=reason==="NATURAL DISASTER PERIMETER"?14:
       reason==="FIRE SCENE"?12:reason==="MEDICAL SCENE"?9:5;
-    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds};
+    unit.incidentTarget={x,y,reason,arriveAt:0,kind:selected.kind,holdSeconds,sceneIncidentId};
     unit.responding=true;
     if(selected.kind==="foot"){unit.navPath=[];unit.navIndex=0;unit.navTimer=0;}
     else{unit.roadRoute=null;unit.roadRouteIndex=0;unit.roadRouteTimer=(++roadRouteDispatchSequence%8)*.22;unit.roadStuckTime=0;}
     worldEventMessage=(selected.kind==="cruiser"?"CRUISER":"OFFICER")+" DISPATCHED · "+reason;
     return unit;
   }
-  function dispatchEmergencySceneSupport(x,y,type){
+  function dispatchEmergencySceneSupport(x,y,type,incidentId=null){
     const reason=type==="fire"?"FIRE SCENE":"MEDICAL SCENE";
     const activeSceneResponders=[...policeUnits,...policeVehicles]
       .filter(unit=>unit.health>0&&unit.incidentTarget&&
@@ -1733,7 +1733,7 @@
     const dispatched=[];
     for(let i=0;i<count;i++){
       const angle=(i/count)*Math.PI*2+(type==="fire"?Math.PI/2:0);
-      const unit=dispatchPoliceToIncident(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,reason);
+      const unit=dispatchPoliceToIncident(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,reason,incidentId);
       if(unit)dispatched.push(unit);
     }
     return dispatched;
