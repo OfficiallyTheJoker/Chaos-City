@@ -59,6 +59,11 @@ assert.match(worldGeneration,/building\.locked=false/,"Generated buildings must 
 assert.match(worldGeneration,/const pattern=Math\.floor\(seeded\(blockId\*73\.17\)\*3\)/,"City blocks must use varied deterministic parcel layouts");
 assert.match(main,/styleIndex===null\?id%styles\.length:styleIndex/,"Building styles must accept randomized adjacency-safe selections");
 assert.match(main,/p\.type!=="alley"/,"Alley corridors must be rendered as pedestrian-only city space");
+assert.match(main,/let interiorGarage=null,interiorHome=null,interiorBuilding=null/,"All active buildings must have a supported interior state");
+assert.match(main,/buildings\.filter\(b=>b\.accessible&&!b\.locked&&b\.entryPoint\)/,"Only unlocked, accessible buildings may be entered");
+assert.match(main,/function drawBuildingInterior\(\)/,"Unlocked buildings must have a visible interior");
+assert.match(main,/if\(interiorBuilding\)\{const building=interiorBuilding;interiorBuilding=null/,"Every unlocked building interior must have a working exit");
+
 
 
 assert.match(art, /const playerSide=Math\.abs\(Math\.cos\(playerAngle\)\)>Math\.abs\(Math\.sin\(playerAngle\)\)/);
