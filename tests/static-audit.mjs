@@ -84,7 +84,8 @@ for(let i=0;i<generatedBuildings.length;i++)for(let j=i+1;j<generatedBuildings.l
 }
 console.log("PASS generated city variety, non-repeating neighbors, unlocked entrances and alley network");
 
-assert.match(main,/p\.type!=="alley"/,"Alley corridors must be rendered as pedestrian-only city space");
+assert.match(main,/const alleyways=props\.filter\(prop=>prop\.type==="alley"\)/,"Alley geometry must be cached outside the frame loop");
+assert.match(main,/alleyways\.forEach\(p=>/,"Alley corridors must be rendered as pedestrian-only city space");
 assert.match(main,/let interiorGarage=null,interiorHome=null,interiorBuilding=null/,"All active buildings must have a supported interior state");
 assert.match(main,/buildings\.filter\(b=>b\.accessible&&!b\.locked&&b\.entryPoint\)/,"Only unlocked, accessible buildings may be entered");
 assert.match(main,/function drawBuildingInterior\(\)/,"Unlocked buildings must have a visible interior");
